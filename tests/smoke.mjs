@@ -1,0 +1,235 @@
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { pathToFileURL } from 'node:url'
+import { openBrowser } from '../scripts/browser.mjs'
+
+const browser = await openBrowser()
+const problems = []
+try {
+  const page = await browser.newPage({ viewport: { width: 1320, height: 810 }, reducedMotion: 'reduce' })
+  page.setDefaultTimeout(9000)
+  page.on('pageerror', (e) => problems.push(e.message))
+  page.on('request', (r) => {
+    if (/^https?:/.test(r.url())) problems.push('Remote load ' + r.url())
+  })
+  const click = (s) => page.locator(s).click()
+  const read = (s) => page.locator(s).textContent()
+  const waitFor = async (state) => page.locator('#status[data-status="' + state + '"]').waitFor()
+  const runToHalt = async () => {
+    await click('#run')
+    await waitFor('halted')
+  }
+  const pick = async (text) => {
+    await click('#pick')
+    await page.locator('#list').getByRole('button', { name: text, exact: true }).click()
+  }
+  await page.goto(pathToFileURL('dist/index.html').href)
+  await page.evaluate(() => document.fonts.ready)
+  await waitFor('ready')
+  assert.equal(await page.locator('#fallback').isVisible(), false)
+  await click('#run')
+  await page.waitForFunction(() => parseInt(document.querySelector('#count').textContent) > 6)
+  await click('[data-action="sense0"]')
+  await click('#run')
+  await waitFor('paused')
+  await click('#reset')
+  await click('#step')
+  assert.equal(await read('#r2'), '000101')
+  await click('#reset')
+  await click('#panel')
+  await page.waitForTimeout(300)
+  // Projected coordinates of physical bit 1 in the panel preset.
+  const stage = await page.locator('#model').boundingBox()
+  const pos = [stage.x + stage.width * 0.108, stage.y + stage.height * 0.46]
+  await page.mouse.move(...pos)
+  assert.match(await read('#tip'), /^Bit 1 ·/)
+  await page.mouse.click(...pos)
+  assert.equal(await read('#r0'), '061420')
+  await click('#power')
+  assert.equal(await page.isDisabled('#run'), true)
+  await click('#power')
+  await click('#overview')
+  await page.locator('#speed').press('End')
+  await pick('Fibonacci sequence')
+  for (const n of [1, 1, 2, 3, 5]) {
+    await runToHalt()
+    assert.equal(parseInt(await read('#r0'), 8), n)
+  }
+  await pick('Guess the number')
+  let low = 1,
+    high = 63
+  for (let i = 0; i < 6; i++) {
+    const guess = (low + high) >> 1
+    await page.fill('#guess', String(guess))
+    await runToHalt()
+    const hint = await read('#result')
+    if (hint.includes('Correct')) break
+    if (hint.includes('higher')) low = guess + 1
+    else high = guess - 1
+  }
+  assert.match(await read('#run'), /New game/)
+  await click('#run')
+  assert.equal(await read('#result'), '')
+  await click('#kitchen')
+  await click('#covers')
+  assert.equal(await page.locator('#cover-dialog img').count(), 2)
+  await click('[data-cover="harvest"]')
+  await page.locator('#book[aria-pressed="true"]').waitFor()
+  assert.equal(await page.locator('#covers').getAttribute('title'), 'Choose book cover · Harvest Kitchen')
+  await page.selectOption('#meal', '5')
+  await runToHalt()
+  assert.equal(parseInt(await read('#r0'), 8), 0x4537)
+  await click('#recipe-open')
+  assert.match(await read('#recipe'), /Ratatouille/)
+  assert.deepEqual(await page.locator('.course-bits').allTextContents(), ['0100', '0101', '0011', '0111'])
+  await page.keyboard.press('Escape')
+  await click('#printer')
+  await click('#line-view')
+  assert.ok(await page.isVisible('#line-info'))
+  await click('#line-view')
+  await click('#read-paper')
+  assert.ok(await page.isEnabled('#paper-finish'))
+  await click('#paper-finish')
+  const roll = await read('#paper-text')
+  assert.match(roll, /KITCHEN COMPUTER    MENU 05/)
+  assert.match(roll, /RATATOUILLE/)
+  const saved = page.waitForEvent('download')
+  await click('#paper-save')
+  assert.equal(await readFile(await (await saved).path(), 'utf8'), roll)
+  // Exercise the print-only layout without opening the host printer dialog.
+  await page.evaluate(() => {
+    window.print = () => window.dispatchEvent(new Event('beforeprint'))
+  })
+  await click('#paper-print')
+  await page.emulateMedia({ media: 'print' })
+  assert.equal(await read('#paper-copy'), roll)
+  assert.ok(await page.isVisible('#paper-copy'))
+  assert.ok(await page.isHidden('main'))
+  await page.emulateMedia({ media: 'screen' })
+  await click('#paper-new')
+  assert.equal(await read('#paper-text'), '')
+  await page.keyboard.press('Escape')
+  await click('#book')
+  await click('[data-action="bit12"]')
+  assert.equal(await page.inputValue('#meal'), '8')
+  await runToHalt()
+  assert.equal(parseInt(await read('#r0'), 8), 0x5874)
+  await click('#covers')
+  await click('[data-cover="supper"]')
+  await page.locator('[data-cover="supper"][aria-pressed="true"]').waitFor({ state: 'attached' })
+  assert.equal(parseInt(await read('#r0'), 8), 0x5874, 'Changing cover preserves the program result')
+  await click('#standard')
+  assert.equal(await page.locator('#covers').isVisible(), false)
+  assert.equal(await read('#title'), 'Guess the number')
+  await pick('Teletype greeting')
+  await page.locator('#printer[aria-pressed="true"]').waitFor()
+  await click('#read-paper')
+  await click('#paper-new')
+  await page.keyboard.press('Escape')
+  // Physical Line / Off / Local knob is wired to the same selector.
+  await page.mouse.click(stage.x + stage.width * 0.801, stage.y + stage.height * 0.808)
+  assert.equal(await page.inputValue('#tty-mode'), 'off')
+  await click('#run')
+  await page.waitForFunction(() => parseInt(document.querySelector('#count').textContent) > 20)
+  assert.equal(await read('#result pre'), 'Waiting for output')
+  await page.selectOption('#tty-mode', 'line')
+  await waitFor('halted')
+  assert.equal(await read('#result pre'), 'HELLO FROM THE H316!\n')
+  // The physical sheet opens the live roll. RAM reset leaves the paper intact.
+  await click('#reset')
+  await page.mouse.click(stage.x + stage.width * 0.48, stage.y + stage.height * 0.32)
+  await page.locator('#paper-dialog[open]').waitFor()
+  await page.waitForFunction(
+    () => document.querySelector('#paper-text').textContent === 'HELLO FROM THE H316!\n',
+  )
+  await page.keyboard.press('Escape')
+  await click('#fast')
+  await pick('Teletype echo')
+  await click('#run')
+  await page.keyboard.type('H 316')
+  await page.keyboard.press('Enter')
+  await waitFor('halted')
+  assert.equal(await read('#result pre'), 'H 316\n')
+  await click('#read-paper')
+  assert.equal(await read('#paper-text'), 'HELLO FROM THE H316!\nH 316\n')
+  await click('#paper-new')
+  await page.keyboard.press('Escape')
+  await page.selectOption('#tty-mode', 'local')
+  await page.mouse.click(stage.x + stage.width * 0.404, stage.y + stage.height * 0.665)
+  await page.keyboard.type('local')
+  await click('#read-paper')
+  await page.waitForFunction(() => document.querySelector('#paper-text').textContent === 'ALOCAL')
+  await page.keyboard.press('Escape')
+  await page.selectOption('#tty-mode', 'line')
+  await click('[data-tab="editor"]')
+  await page.fill('#source', 'LDA MISSING')
+  await click('#assemble')
+  assert.match(await read('#report'), /Unknown label/)
+  await click('#example')
+  await click('#assemble')
+  await runToHalt()
+  await click('#dec')
+  assert.equal(await read('#r0'), '42')
+  await click('[data-tab="memory"]')
+  await page.fill('#address', '0105')
+  await click('#seek')
+  await page.fill('#word', '000001')
+  await click('#write')
+  await click('[data-tab="console"]')
+  await runToHalt()
+  assert.equal(await read('#r0'), '31')
+  await click('[data-tab="editor"]')
+  const download = page.waitForEvent('download')
+  await click('#save')
+  const exported = await (await download).path()
+  await page.fill('#source', '')
+  await page.locator('#file').setInputFiles(exported)
+  await page.waitForFunction(() => document.querySelector('#source').value.includes('DEC 30'))
+  await click('#guide')
+  assert.ok(await page.isVisible('#guide-dialog'))
+  await page.keyboard.press('Escape')
+  for (const width of [320, 390, 800, 820, 1280, 1920]) {
+    await page.setViewportSize({ width, height: 850 })
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
+  }
+  await click('#kitchen')
+  await click('#covers')
+  await click('[data-cover="harvest"]')
+  await page.waitForFunction(() => localStorage.getItem('h316.bookCover') === 'harvest')
+  await page.reload()
+  await click('#kitchen')
+  assert.equal(await page.locator('#covers').getAttribute('title'), 'Choose book cover · Harvest Kitchen')
+  const flat = await browser.newPage()
+  flat.on('pageerror', (e) => problems.push(e.message))
+  await flat.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (kind, ...opts) {
+      if (kind === 'webgl2') return null
+      return original.call(this, kind, ...opts)
+    }
+  })
+  await flat.goto(pathToFileURL('dist/index.html').href)
+  await flat.locator('#poster').waitFor()
+  await flat.click('#kitchen')
+  await flat.waitForFunction(() => document.querySelector('#poster').naturalWidth > 0)
+  const image = await flat.locator('#poster').evaluate((img) => img.src.length)
+  await flat.click('#covers')
+  await flat.click('[data-cover="harvest"]')
+  await flat.waitForFunction(
+    (old) =>
+      document.querySelector('#poster').src.length !== old &&
+      document.querySelector('#poster').naturalWidth > 0,
+    image,
+  )
+  await flat.click('#run')
+  await flat.locator('#recipe-open').waitFor()
+  await flat.click('#print-status')
+  await flat.click('#paper-finish')
+  assert.match(await flat.textContent('#paper-text'), /ORANGE-GLAZED HAM/)
+  assert.deepEqual(problems, [])
+  console.log(
+    'Offline UI passed · 3D hit testing, controls, game, menu, teletype, editor, memory, responsive layout',
+  )
+} finally {
+  await browser.close()
+}

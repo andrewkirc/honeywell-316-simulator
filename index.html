@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#faf9f5" />
+    <title>Honeywell 316 Simulator</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect rx='8' width='40' height='40' fill='%23c43321'/%3E%3Cpath fill='white' d='M8 7h8v10h8V7h8v26h-8V23h-8v10H8z'/%3E%3C/svg%3E"
+    />
+  </head>
+  <body>
+    <header>
+      <h1><span class="logo">Honeywell</span> <b>316</b><span class="title-tail">Simulator</span></h1>
+      <div class="tools">
+        <button id="guide"><i data-i="book"></i><span>Operator guide</span></button>
+        <span class="separator"></span>
+        <button class="square" id="audio" aria-label="Turn sound off" title="Turn sound off">
+          <i data-i="audio"></i>
+        </button>
+        <button class="square" id="fullscreen" aria-label="Full screen" title="Full screen">
+          <i data-i="maximize"></i>
+        </button>
+      </div>
+    </header>
+    <main>
+      <section class="stage" aria-label="3D model">
+        <div class="grid"></div>
+        <canvas
+          id="model"
+          tabindex="-1"
+          aria-label="Interactive Honeywell 316. Drag to rotate, scroll to zoom or use the camera buttons."
+        ></canvas>
+        <div id="fallback" hidden>
+          <img id="poster" alt="Honeywell 316 pedestal model" />
+          <p>Still view · Enable WebGL 2 to rotate the model.</p>
+        </div>
+        <div class="configuration switchbar" aria-label="Computer configuration">
+          <button id="standard" aria-pressed="true"><i data-i="cpu"></i>Standard</button>
+          <button id="kitchen" aria-pressed="false"><i data-i="kitchen"></i>Kitchen Computer</button>
+          <button
+            id="covers"
+            hidden
+            aria-haspopup="dialog"
+            aria-label="Choose book cover"
+            title="Choose book cover"
+          >
+            <img id="cover-thumb" alt="" />
+            <span>Book cover</span><i data-i="down"></i>
+          </button>
+        </div>
+        <div id="mouse-hint"><i data-i="mouse"></i>Drag to rotate<span>·</span>Scroll to zoom</div>
+        <div id="line-info" hidden>Device 04 &nbsp;·&nbsp; Two-wire current loop &nbsp;·&nbsp; 110 baud</div>
+        <div id="tty-tools" hidden>
+          <button
+            id="line-view"
+            title="Inspect rear cable"
+            aria-label="Inspect rear cable"
+            aria-pressed="false"
+          >
+            <i data-i="cable"></i><span>Cable</span>
+          </button>
+          <span class="separator"></span>
+          <select id="tty-mode" aria-label="Teletype selector">
+            <option value="line">Line</option>
+            <option value="off">Off</option>
+            <option value="local">Local</option>
+          </select>
+          <button id="fast" title="Switch between 10 and 80 characters per second" aria-pressed="false">
+            1×
+          </button>
+          <button id="read-paper"><i data-i="paper"></i><span>Read paper</span></button>
+        </div>
+        <div class="camera">
+          <div class="switchbar">
+            <button id="overview" aria-pressed="true"><i data-i="box"></i>Overview</button>
+            <button id="panel" aria-pressed="false"><i data-i="panel"></i>Front panel</button>
+            <button id="book" title="Cookbook" hidden aria-pressed="false">
+              <i data-i="book"></i>Cookbook
+            </button>
+            <button id="printer" title="Teletype" aria-pressed="false"><i data-i="printer"></i>Teletype</button>
+          </div>
+          <span class="separator"></span>
+          <button class="square" id="out" aria-label="Zoom out" title="Zoom out"><i data-i="minus"></i></button>
+          <button class="square" id="in" aria-label="Zoom in" title="Zoom in"><i data-i="plus"></i></button>
+          <button class="square" id="home" aria-label="Reset view" title="Reset view">
+            <i data-i="focus"></i>
+          </button>
+        </div>
+        <div id="tip" role="tooltip" hidden></div>
+      </section>
+
+      <aside>
+        <nav aria-label="Simulator tools">
+          <button data-tab="console" aria-pressed="true"><i data-i="console"></i>Console</button>
+          <button data-tab="memory"><i data-i="memory"></i>Memory</button>
+          <button data-tab="editor"><i data-i="code"></i>Editor</button>
+        </nav>
+        <div id="content">
+          <section id="console" class="page">
+            <div class="row">
+              <h2>Program</h2>
+              <span id="status" role="status"></span>
+            </div>
+            <div class="picker">
+              <button id="pick" aria-expanded="false" aria-controls="list">
+                <span id="glyph"></span><span id="title"></span><i data-i="down"></i>
+              </button>
+              <div id="list" hidden></div>
+            </div>
+            <p class="desc" id="desc"></p>
+            <div id="extra"></div>
+            <button id="print-status" class="plain" hidden>
+              <i data-i="printer"></i><span></span><i data-i="right"></i>
+            </button>
+            <div class="row transport">
+              <button id="run" class="primary"><i data-i="play"></i>Run</button>
+              <button id="step" class="outline" title="Execute one instruction">
+                <i data-i="step"></i>Step
+              </button>
+              <button id="reset" class="outline" title="Reload the program"><i data-i="reset"></i>Reset</button>
+            </div>
+            <div class="row clock">
+              <label for="speed">Speed</label
+              ><input type="range" id="speed" min="0" max="7" value="4" step="1" />
+              <output for="speed" id="rate" title="Instructions per second">24 IPS</output>
+            </div>
+            <div id="error" hidden role="alert"></div>
+            <hr />
+            <div class="row">
+              <h2>Front panel</h2>
+              <button class="plain" id="expand-panel" title="View the front panel up close">
+                <i data-i="scan"></i>Inspect
+              </button>
+            </div>
+            <div id="bank">
+              <div class="row">
+                <button id="lampSelect" title="Cycle displayed register">Register A</button>
+                <span id="lampValue"></span>
+              </div>
+              <div id="lamps"></div>
+            </div>
+            <div class="row senses">
+              <span>Sense switches</span>
+              <div id="switches"></div>
+            </div>
+            <div id="mechanics" hidden>
+              <div class="selector" id="rselect"></div>
+              <div class="row">
+                <button class="outline" data-action="mode" id="mode"></button>
+                <button class="outline" data-action="clear">Clear</button>
+                <button class="outline" data-action="start">Start</button>
+              </div>
+            </div>
+            <hr />
+            <div class="row">
+              <h2>Registers</h2>
+              <div class="switchbar radix">
+                <button id="oct" aria-pressed="true">OCT</button
+                ><button id="dec" aria-pressed="false">DEC</button>
+              </div>
+            </div>
+            <div id="registers"></div>
+          </section>
+          <section class="page" id="memory" hidden>
+            <div class="row">
+              <h2>Core memory</h2>
+              <small>4,096 × 16 bits</small>
+            </div>
+            <p class="desc">Select a word to edit it. Addresses and words use octal notation.</p>
+            <div class="row go">
+              <input id="address" aria-label="Octal address" autocomplete="off" maxlength="4" value="0100" />
+              <button class="outline" id="seek">Go</button>
+              <button class="outline" id="follow">Go to P</button>
+              <button class="square" id="prev" title="Previous page" aria-label="Previous page">
+                <i data-i="left"></i>
+              </button>
+              <button class="square" id="next" title="Next page" aria-label="Next page">
+                <i data-i="right"></i>
+              </button>
+            </div>
+            <div class="mem-head"><span>Addr</span><span>Word</span><span>Instruction</span></div>
+            <div id="words"></div>
+            <div class="row write">
+              <label for="word" id="write-addr"></label>
+              <input id="word" aria-label="Octal word" maxlength="6" />
+              <button class="primary" id="write">Deposit</button>
+              <button class="outline" id="set-p">Set P</button>
+            </div>
+            <div class="support" id="memory-info"></div>
+          </section>
+          <section class="page" id="editor" hidden>
+            <div class="row">
+              <h2>Assembly editor</h2>
+              <div class="row">
+                <button class="plain" id="example">Load example</button><span class="separator"></span
+                ><button class="plain" id="open">Open file</button
+                ><input type="file" hidden accept=".asm,.s,.txt,text/plain" id="file" />
+              </div>
+            </div>
+            <p class="desc">
+              Edit the loaded program or write your own. Assembly replaces the current contents of core.
+            </p>
+            <textarea
+              spellcheck="false"
+              autocapitalize="off"
+              autocomplete="off"
+              aria-label="Assembly source"
+              id="source"
+            ></textarea>
+            <div class="row code-actions">
+              <button class="primary" id="assemble"><i data-i="load"></i>Assemble &amp; load</button>
+              <button class="outline" id="save" title="Download source"><i data-i="save"></i>Save</button>
+            </div>
+            <div id="report" role="alert"></div>
+            <div class="row">
+              <h2>Teletype</h2>
+              <small id="queue"></small>
+            </div>
+            <pre id="terminal" aria-label="Teletype output"></pre>
+            <form class="row" id="send">
+              <input aria-label="Teletype input" placeholder="Type a line of input" id="keyboard" />
+              <button type="submit" class="outline">Send</button>
+            </form>
+            <details>
+              <summary>Assembler quick reference</summary>
+              <p>
+                Addresses and WORD values are octal. Use DEC for decimal constants. Use labels followed by a
+                colon. Begin comments with a semicolon.
+              </p>
+              <p>
+                ORG sets the load address. END sets the entry point. LDA and STA transfer A. ADD and SUB operate
+                on A. JMP branches, SZE skips on zero, and HLT stops until the next Run.
+              </p>
+              <p>
+                Use <code>LDA TABLE,X</code> for indexing and <code>LDA* PTR</code> for indirection.
+                <code>OTA 4</code> prints A as ASCII, skipping the next word on success.
+                <code>OCP 4</code> selects input, <code>INA 1004</code> reads a character, and
+                <code>OCP 104</code> returns to output.
+              </p>
+            </details>
+          </section>
+        </div>
+        <footer>
+          <button id="power" aria-pressed="true" title="Toggle power">
+            <i data-i="power"></i><span>Power on</span>
+          </button>
+          <span id="count"></span>
+        </footer>
+      </aside>
+    </main>
+    <dialog id="guide-dialog">
+      <div class="row modal-title">
+        <h3>Operator guide</h3>
+        <button class="square close" aria-label="Close guide"><i data-i="x"></i></button>
+      </div>
+      <div class="body">
+        <p>
+          The 1969 Honeywell 316 stores 16 bits in each word. This simulator has 4,096 words of magnetic core
+          memory. Its panel lights show the contents of one register at a time.
+        </p>
+        <h4>Reading the output</h4>
+        <p>
+          The H316 had no built-in screen. Read each panel lamp as 1 when lit and 0 when dark. The Kitchen
+          program leaves a 16-bit code in register A. <strong>View menu &amp; recipe</strong> breaks that code
+          into four groups and looks up each dish. The card is a reading aid in this simulator.
+        </p>
+        <p>
+          Run <strong>Teletype greeting</strong> to watch the ASR-33 print each character the computer sends. In
+          <strong>Teletype</strong>, click the paper or choose <strong>Read paper</strong> to finish, save,
+          print or replace the roll. The last 400 lines stay on the roll across resets and program changes. The
+          simulator also prints a readable copy of each menu, guess and Fibonacci result. These are teaching
+          aids. The Light chaser uses only the lamps.
+        </p>
+        <h4>Connecting the teletype</h4>
+        <p>
+          Choose <strong>Cable</strong> in the Teletype view to inspect the rear signal line. The model uses a
+          two-wire current loop. The rear routing is a reconstruction based on the related 516 installation. At
+          110 baud, 11 bit times carry each character, including start and stop bits. Set the selector to
+          <strong>Line</strong> for computer I/O. The printer accepts ten characters per second at 1×. The 8×
+          setting speeds up the mechanism independently of CPU speed. Click the selector knob or use the list to
+          choose <strong>Local</strong> for typing on paper, or <strong>Off</strong> to stop the printer. A
+          program retrying an output waits for Line.
+        </p>
+        <p>
+          Run <strong>Teletype echo</strong> for a two-way line test. Click a letter on the 3D keyboard or type
+          in the Teletype view. In Line, a program that has selected input receives your keys. Otherwise they
+          print locally. Use the Editor to queue a line of input in advance. The paper tape, modifier keys and
+          special service keys are decorative.
+        </p>
+        <h4>First run</h4>
+        <p>
+          Press <strong>Run</strong> to start the light chaser. Flip sense switch 1 to change direction. Press
+          <strong>Pause</strong>, then <strong>Step</strong> to execute one instruction. Reset reloads the
+          selected program, including its original data.
+        </p>
+        <p>
+          Drag the model to rotate it. Use the wheel or pinch to zoom. In <strong>Front panel</strong>, click
+          any of the 16 data keys to toggle a bit while paused. Bit 1 on the left is the sign bit. The rightmost
+          bit is worth one. Each group of three after the first bit is an octal digit.
+        </p>
+        <h4>Program library</h4>
+        <p>
+          Click the program name to choose a different program. Fibonacci halts after each term. Run it again to
+          advance. In Guess the number, enter a decimal value from 1 to 63 or set the six rightmost keys. Try to
+          find the secret in six guesses.
+        </p>
+        <p>
+          In <strong>Kitchen Computer</strong>, select an entrée or set the last four keys to a book number from
+          1 to 8. Run looks up a four-course menu. Each group of four lamps gives one course number in the
+          companion cookbook. Click the book or the recipe card to look closer. Use <strong>Book cover</strong>
+          to compare two original designs inspired by 1969 cookbooks.
+        </p>
+        <details>
+          <summary>Operating the physical switches</summary>
+          <p>
+            Select A or B for arithmetic, OP for the operation display, P/Y for the address, or M for the
+            buffer. Clear zeroes the selected writable register. MSTR CLEAR resets the processor while retaining
+            core. Power acts as a standby switch in this simulator.
+          </p>
+          <p>
+            The mode lever cycles through RUN, SI and MA. The Start button runs, executes one instruction or
+            accesses core according to that setting. In MA, set an address in P/Y. Select M. Set FETCH to read
+            or STORE to write. Set P+1 to increment the address first. Press Start. The sidebar Run and Step
+            shortcuts select their respective modes automatically.
+          </p>
+          <p>
+            The simulator combines P and Y at the next instruction address. SI reads its instruction directly
+            from core. OP timing lamps show a representative phase. Panel data keys toggle bits and the memory
+            switches select MA automatically.
+          </p>
+        </details>
+        <details>
+          <summary>Writing your own program</summary>
+          <p>
+            In Editor, choose Load example, then Assemble &amp; load. Run the program and look at A in decimal.
+            The example adds 30 and 12. Use Save to keep your source before switching programs. Open file reads
+            a saved text or assembly file.
+          </p>
+          <p>
+            Memory displays every word as a possible instruction, including data. Pause the processor, select an
+            address and deposit a six-digit octal word. Set P starts the next instruction there. The X register
+            shares memory location 0000.
+          </p>
+        </details>
+        <details>
+          <summary>History and simulation limits</summary>
+          <p>
+            Neiman Marcus offered the pedestal model for $10,600 in its 1969 Christmas catalog. The offer
+            included a programming course. Our menu cross-reference, dishes and book are an original
+            reconstruction of the advertised idea. Both configurations use the same pedestal machine.
+          </p>
+          <p>
+            The enclosure is modeled by eye from photographs. The simulator uses normal addressing, selected
+            Series 16 instructions and a virtual teletype. It omits device interrupts, DMA, extended addressing
+            and physical tapes. Its speed is adjustable for observation.
+          </p>
+          <p>
+            <a
+              href="https://www.computerhistory.org/revolution/minicomputers/11/362"
+              target="_blank"
+              rel="noopener"
+              >Computer History Museum</a
+            >
+            ·
+            <a
+              href="https://www.bitsavers.org/pdf/computerControlCompany/series16/h316/70130072165F_S16_Oper_Nov73.pdf"
+              target="_blank"
+              rel="noopener"
+              >Operator’s manual</a
+            >
+            ·
+            <a
+              href="https://walden-family.com/impcode/70130072156_316_516_PgmrRef_Nov70.pdf"
+              target="_blank"
+              rel="noopener"
+              >Programmer’s reference</a
+            >
+          </p>
+        </details>
+        <p class="keys">
+          Outside the Teletype view<br /><kbd>Space</kbd> Run / pause <kbd>S</kbd> Step <kbd>1</kbd> Overview
+          <kbd>2</kbd> Panel <kbd>3</kbd> Teletype
+        </p>
+      </div>
+    </dialog>
+    <dialog id="cover-dialog" aria-labelledby="cover-heading">
+      <div class="row modal-title">
+        <h3 id="cover-heading">Choose a book cover</h3>
+        <button class="square close" aria-label="Close covers"><i data-i="x"></i></button>
+      </div>
+      <div class="cover-options">
+        <button data-cover="supper" aria-pressed="true">
+          <img alt="Kitchen Computer with a photographic holiday supper" />
+          <span>Holiday Supper<i data-i="check"></i></span>
+        </button>
+        <button data-cover="harvest" aria-pressed="false">
+          <img alt="Kitchen Computer with a graphic kitchen still life" />
+          <span>Harvest Kitchen<i data-i="check"></i></span>
+        </button>
+      </div>
+      <p>Two original designs inspired by 1969 cookbooks. Select a cover to see it on the counter.</p>
+    </dialog>
+    <dialog id="recipe-dialog">
+      <div class="row modal-title">
+        <h3>Kitchen Computer</h3>
+        <button class="square close" aria-label="Close recipe"><i data-i="x"></i></button>
+      </div>
+      <div class="body" id="recipe"></div>
+    </dialog>
+    <div id="toast" hidden role="status"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
