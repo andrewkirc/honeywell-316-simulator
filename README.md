@@ -23,7 +23,7 @@ The in-app **Operator guide** covers the switches and keyboard shortcuts. [CPU.m
 
 ## Choosing the cookbook and reading results
 
-In **Kitchen Computer**, open **Book cover** next to the configuration buttons. On narrow screens it appears as a small cover thumbnail. Select **Holiday Supper** for the red photo cover or **Harvest Kitchen** for the illustrated one. The camera moves to the book and the current menu stays in place. The choice persists when local storage is available. Both covers are new designs for the simulator. [Artwork and generation prompts](src/covers/README.md) are included.
+In **Kitchen Computer**, open **Book cover** next to the configuration buttons. On narrow screens it appears as a small cover thumbnail. Select **Holiday Supper** for the red photo cover or **Harvest Kitchen** for the illustrated one. The camera moves to the book and the current menu stays in place. The choice persists when local storage is available.
 
 The pedestal has no built-in screen. Operators read numbers from the register lamps. In Kitchen mode, **View menu & recipe** translates the 16 lamps into four cookbook references. The simulator also sends a copy of the decoded menu and the recipe to the ASR-33. That printout and the guided results for Guess and Fibonacci are modern conveniences. The Light chaser uses the lamps alone.
 
