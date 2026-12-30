@@ -98,6 +98,16 @@ MSG:    TEXT "HELLO FROM THE 316\n"
         END START
 ~~~
 
+## Tape formats
+
+Each byte of a `.tap` file is a frame, in feed order, with no header. Channel 1 is the least significant bit and channel 8 the most significant. The small feed holes have no data bit. The viewer and the one-inch print templates place channel 8 at the top, following [ECMA-10, figure 1](https://www.polyomino.org.uk/computer/ECMA-10/figa1.png). Hole pitch and offsets follow [USAS X3.18-1967](https://nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub26.pdf#page=7).
+
+**Source.** The guided punch writes ten zero frames at each end. Each source line uses octal 212 (LF), the text with channel 8 set, 215 (CR), 223 (X-OFF) and 377 (rubout), following [BX48 §VI](https://www.bitsavers.org/pdf/computerControlCompany/series16/h316/70130072165F_S16_Oper_Nov73.pdf#page=92). The modern assembler preserves case and literal backslashes and transliterates accented comments for ASCII. The guided reader handles record boundaries automatically. It can also assemble a plain ASCII listing. Source loads assemble after the last frame and preserve the old core on an assembly error. This is a convenience for the simulator’s syntax. Original DAP-16 programs may need conversion.
+
+**Device 04.** In Line mode, `OCP 4` selects input. The reader presents one frame to the existing input register and waits for software to remove it before offering another. `INA 1004` clears A first, while `INA 4` ORs the new bits into A. ASCII mode clears the eighth channel. Raw mode preserves it, even on zero frames. Both modes pass control bytes through. On output, `OTA 4` sends the low byte of A. The printer uses the seven low bits for characters and the live punch retains all eight bits. Guided output and local typing punch their ASCII bytes at impression time.
+
+**Key-in loader.** The Boot action installs the ASR routine from [BX47 figure 2-15](https://walden-family.com/impcode/70130072156_316_516_PgmrRef_Nov70.pdf#page=29) at 0001–0017 and starts at 0001. It skips zero leader, takes the first nonzero frame as a pointer, then packs pairs of bytes high first. This demonstration expects octal 020 followed by the word 002010 at 0020. That jump loops to 0010 after each nonzero word. Storing the first zero word skips the jump and transfers to 0021. The supplied demo loads 004023, 002024, 000474 and 000000 at 0021–0024. Inspect the listing in Editor and the deposited words in Memory. Boot runs the tape program and replaces core. Use raw input to experiment with other loaders. There is no built-in decoder for later 4/6/6 object blocks.
+
 ## Integrating the processor
 
 `H316`, `assemble`, `disassemble` and `oct` are exported by [src/cpu.ts](src/cpu.ts). An assembled image has a map of addresses to words, an entry address and a dictionary of uppercase labels. The example executes at most 1,000 instructions even if the source contains an endless loop.
