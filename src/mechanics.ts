@@ -1,5 +1,5 @@
 // Recordings, sample edits and Creative Commons terms are in sounds/CREDITS.md.
-// The build embeds every clip. Decode once on the first user gesture.
+// The build embeds every clip. Decode once on the first action that makes sound.
 const clips = import.meta.glob<string>('./sounds/*.wav', { eager: true, query: '?url', import: 'default' })
 const volume = {
   print1: 0.49,
@@ -19,9 +19,11 @@ const volume = {
 }
 type Effect = keyof typeof volume
 type Loop = { voice: AudioBufferSourceNode; gain: GainNode }
+type SessionNavigator = Navigator & { audioSession?: { type: string } }
 
 export class Mechanics {
   private context?: AudioContext
+  private previousSession?: string
   private master?: GainNode
   private samples = new Map<Effect, Promise<AudioBuffer | undefined>>()
   private motor?: Loop
@@ -31,33 +33,68 @@ export class Mechanics {
   private strike = 0
   private key = false
 
-  unlock() {
-    if (!this.enabled || !window.AudioContext) return
-    if (!this.context) {
-      let ctx: AudioContext
-      try {
-        ctx = this.context = new AudioContext()
-      } catch {
-        return
+  // Safari otherwise treats Web Audio as ambient sound, muted by the ring switch.
+  // Give back the previous session when the simulator is muted or in the background.
+  private playback(active: boolean) {
+    try {
+      const session = (navigator as SessionNavigator).audioSession
+      if (!session) return
+      if (active && session.type !== 'playback') {
+        const previous = session.type
+        session.type = 'playback'
+        this.previousSession = previous
+      } else if (!active && this.previousSession !== undefined) {
+        if (session.type === 'playback') session.type = this.previousSession
+        this.previousSession = undefined
       }
-      this.master = ctx.createGain()
-      this.master.connect(ctx.destination)
-      for (const name of Object.keys(volume) as Effect[]) {
-        const url = clips['./sounds/' + name + '.wav']
-        const load = async () => {
-          if (url.startsWith('data:')) {
-            const data = atob(url.slice(url.indexOf(',') + 1))
-            return ctx.decodeAudioData(Uint8Array.from(data, (ch) => ch.charCodeAt(0)).buffer)
-          }
-          return ctx.decodeAudioData(await (await fetch(url)).arrayBuffer())
-        }
-        this.samples.set(
-          name,
-          load().catch(() => undefined),
-        )
-      }
+    } catch {
+      // Audio Session is optional. Web Audio still works with the browser's default policy.
     }
-    if (this.context.state === 'suspended') void this.context.resume().catch(() => {})
+  }
+
+  private resume(ctx: AudioContext) {
+    // WebKit can also report "interrupted" after a call or switching apps.
+    // A rejected automatic resume must not prevent a retry on the next gesture.
+    if (ctx.state !== 'running' && ctx.state !== 'closed') void ctx.resume().catch(() => {})
+  }
+
+  visibility(visible: boolean) {
+    if (!this.context) return
+    if (visible) this.unlock()
+    else {
+      this.playback(false)
+      if (this.context.state === 'running') void this.context.suspend().catch(() => {})
+    }
+  }
+
+  unlock() {
+    if (!this.enabled || document.hidden || !window.AudioContext) return
+    this.playback(true)
+    if (this.context) return this.resume(this.context)
+    let ctx: AudioContext
+    try {
+      ctx = this.context = new AudioContext()
+    } catch {
+      this.playback(false)
+      return
+    }
+    this.resume(ctx)
+    this.master = ctx.createGain()
+    this.master.connect(ctx.destination)
+    for (const name of Object.keys(volume) as Effect[]) {
+      const url = clips['./sounds/' + name + '.wav']
+      const load = async () => {
+        if (url.startsWith('data:')) {
+          const data = atob(url.slice(url.indexOf(',') + 1))
+          return ctx.decodeAudioData(Uint8Array.from(data, (ch) => ch.charCodeAt(0)).buffer)
+        }
+        return ctx.decodeAudioData(await (await fetch(url)).arrayBuffer())
+      }
+      this.samples.set(
+        name,
+        load().catch(() => undefined),
+      )
+    }
   }
 
   enable(value: boolean) {
@@ -65,12 +102,15 @@ export class Mechanics {
     if (value) this.unlock()
     if (this.master && this.context)
       this.master.gain.setTargetAtTime(value ? 1 : 0, this.context.currentTime, 0.006)
-    if (!value) this.spin(false)
+    if (!value) {
+      this.spin(false)
+      this.playback(false)
+    }
   }
 
   async play(name: Effect, group: string = name, interval = 0) {
     const ctx = this.context
-    if (!this.enabled || !ctx || !this.master) return
+    if (!this.enabled || document.hidden || !ctx || !this.master) return
     const start = ctx.currentTime
     if (start - (this.last.get(group) ?? -Infinity) < interval) return
     this.last.set(group, start)

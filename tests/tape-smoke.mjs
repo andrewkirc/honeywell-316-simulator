@@ -43,7 +43,6 @@ try {
   const select = (label) => page.selectOption('#tape-reel', { label })
   await page.goto(process.env.H316_SITE || pathToFileURL('dist/index.html').href)
   await tape()
-  await page.waitForFunction(() => window.decoded === 14)
   assert.ok(await page.isVisible('#model'))
   const stage = await page.locator('#model').boundingBox()
   const hit = async (x, y, title) => {
@@ -60,6 +59,7 @@ try {
     await page.mouse.click(...coords)
   }
   await hit(505, 532, 'Start reader')
+  await page.waitForFunction(() => window.decoded === 14)
   await page.waitForFunction(() => parseInt(document.getElementById('tape-counter').textContent) >= 3)
   await hit(510, 553, 'Stop reader')
   await wait('#tape-state', 'Paused')

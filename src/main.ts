@@ -130,8 +130,11 @@ let tab = 'console',
 let viewer: ReturnType<typeof createViewer> | undefined
 const mechanics = new Mechanics()
 let threaded = false
-document.addEventListener('pointerdown', () => mechanics.unlock(), { once: true })
-document.addEventListener('keydown', () => mechanics.unlock(), { once: true })
+// Only sound-producing actions open audio, on click, 3D pointerup or a keypress.
+// Opening the guide or moving the camera shouldn't interrupt other media.
+document.addEventListener('visibilitychange', () => mechanics.visibility(!document.hidden))
+window.addEventListener('pagehide', () => mechanics.visibility(false))
+window.addEventListener('pageshow', () => mechanics.visibility(true))
 let currentRun = '',
   lastResult = '',
   lastSource = '',
