@@ -22,6 +22,7 @@ import {
   Dices,
   Download,
   Focus,
+  Github,
   ListOrdered,
   Maximize,
   MemoryStick,
@@ -55,6 +56,7 @@ import { createViewer, type View } from './scene'
 
 const icons: Record<string, IconNode> = {
   book: BookOpen,
+  github: Github,
   printer: Printer,
   cable: Cable,
   paper: ScrollText,
@@ -1037,7 +1039,7 @@ document.addEventListener('keydown', (e) => {
     e.altKey ||
     e.ctrlKey ||
     e.metaKey ||
-    (e.target as HTMLElement).closest('input,textarea,select,summary') ||
+    (e.target as HTMLElement).closest('a,input,textarea,select,summary') ||
     e.repeat
   )
     return

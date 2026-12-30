@@ -188,8 +188,12 @@ try {
   await click('#guide')
   assert.ok(await page.isVisible('#guide-dialog'))
   await page.keyboard.press('Escape')
+  const repo = page.getByRole('link', { name: /GitHub repository/ })
+  assert.equal(await repo.getAttribute('href'), 'https://github.com/andrewkirc/honeywell-316-simulator')
+  assert.equal(await repo.getAttribute('target'), '_blank')
   for (const width of [320, 390, 800, 820, 1280, 1920]) {
     await page.setViewportSize({ width, height: 850 })
+    assert.ok(await repo.isVisible())
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
   }
   await click('#kitchen')
