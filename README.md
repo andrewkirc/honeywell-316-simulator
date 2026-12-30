@@ -66,6 +66,8 @@ The reader and punch share one simulated path. Software threads the strip and ad
 
 The sound button controls the entire mechanism. Printer strikes, keys, spacing, carriage return, platen, bell and motor use modern recordings of a working ASR-33 by [Hugh Pyle](https://github.com/hughpyle/ASR33/tree/master/sounds). The punch layers a spacing cycle and a key strike. The reader uses a [Lorenz Lo 133 reading punched tape](https://www.soundsofchanges.eu/sound/konrad-gutkowski-63/) recorded by Konrad Gutkowski for Sounds of Changes. Panel buttons also use the ASR key samples. All clips play locally. The simulator works silently when Web Audio is unavailable.
 
+On iPhone, leave the speaker button on, turn up **media volume** and tap **Step** to hear a key click. Safari on iOS 17 and later supports [media playback in Silent Mode](https://bugs.webkit.org/show_bug.cgi?id=237322#c6). This can pause music from other apps. Muting the simulator or leaving the page releases the playback request. If a call interrupts the sound, tap a control to resume it. Older versions of Safari may require turning Silent Mode off.
+
 ## What is simulated
 
 - A 16-bit Series 16 processor with 4,096 words of core and high-speed arithmetic. The six examples assemble to executable words. The switches, lamp display, editor and virtual teletype share a single processor.
