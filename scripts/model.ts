@@ -7,6 +7,21 @@ import { makeCookbook, type CoverId } from '../src/cookbook'
 import { makeTeletype } from '../src/teletype'
 import { makeConnection, placeTeletype } from '../src/connection'
 
+function checkPanel(group: THREE.Group) {
+  // Probe the dark lamp surround and the light label strip in panel space.
+  // A second surface within this thin slab can flicker through at a distance.
+  group.updateMatrixWorld(true)
+  for (const [x, y] of [[1.7, 0.435], [-0.88, 0.265]]) {
+    const ray = new THREE.Raycaster(new THREE.Vector3(x, y, 0.005), new THREE.Vector3(0, 0, -1), 0, 0.01)
+    const hits = ray.intersectObject(group)
+    if (hits.length !== 1) throw new Error('Expected a single operator panel surface')
+    const { object, uv } = hits[0]
+    const expected = new THREE.Vector2(x / 4 + 0.5, y / 1.22 + 0.5)
+    if (!(object instanceof THREE.Mesh) || !object.material.map || !uv || uv.distanceTo(expected) > 0.0001)
+      throw new Error('Panel printing is out of alignment with the controls')
+  }
+}
+
 function checkSpine(group: THREE.Group) {
   const spine = group.getObjectByName('Foil-stamped spine')
   if (!(spine instanceof THREE.Mesh) || !spine.material.map) throw new Error('Missing cookbook spine artwork')
@@ -31,6 +46,7 @@ export async function generate(model: CoverId | null | 'tty' | 'system') {
     cabinet.children[0].name = 'Pedestal'
     cabinet.children[1].name = 'Counter'
     const panel = makePanel()
+    checkPanel(panel.group)
     panel.group.name = 'Control panel'
     panel.group.rotation.x = panelTilt
     panel.group.position.copy(panelCenter)

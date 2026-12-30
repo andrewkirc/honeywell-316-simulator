@@ -17,7 +17,11 @@ export function createViewer(
   changed: (view: View) => void,
 ) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' })
-  const camera = new T.PerspectiveCamera(26, 1, 0.05, 150)
+  const camera = new T.PerspectiveCamera(26)
+  // Both machines and the cable fit within this distance of any orbit
+  // target. Move the clipping planes with the camera to retain depth
+  // precision on small details even at maximum zoom-out on narrow screens.
+  const sceneRadius = 16
   const scene = new T.Scene()
   const cabinet = makeCabinet(),
     panel = makePanel(),
@@ -123,6 +127,11 @@ export function createViewer(
     cable.visible = tty.group.visible && computer.visible
     if (dirty || moving) {
       const radius = (0.5 * Math.max(height, width / camera.aspect)) / Math.tan((camera.fov * Math.PI) / 360)
+      if (camera.far !== radius + sceneRadius) {
+        camera.near = Math.max(0.05, radius - sceneRadius)
+        camera.far = radius + sceneRadius
+        camera.updateProjectionMatrix()
+      }
       const xz = Math.cos(pitch) * radius
       camera.position.set(x + Math.sin(yaw) * xz, y + Math.sin(pitch) * radius, z + Math.cos(yaw) * xz)
       camera.lookAt(x, y, z)

@@ -238,18 +238,21 @@ export function makePanel() {
   function hit(x: number, y: number, w: number, h: number, z: number, action: string) {
     part(new THREE.PlaneGeometry(w, h), hitMaterial, x, y, z, action)
   }
-  part(rounded(width, height, 3.4, 0.75), plastic(0xbeb6a3), 200, 61, -1.75)
-  part(
-    new THREE.PlaneGeometry(width, height),
-    new THREE.MeshStandardMaterial({
-      map: faceTexture(),
-      roughness: 0.59,
-      metalness: 0.06,
-    }),
-    200,
-    61,
-    0,
-  )
+  // Print directly on the metal. A decal just above the plate competes with
+  // it for the same depth samples when viewed from across the room.
+  const thickness = 3.4
+  const plate = rounded(width, height, thickness, 0.75)
+  const { position, uv } = plate.attributes
+  for (const side of plate.groups) {
+    for (let i = side.start; i < side.start + side.count; i++) {
+      // Project the +Z face in the switches' coordinate system, including
+      // its bevel. The sides and back sample a bare patch of enamel.
+      if (side.materialIndex === 4) uv.setXY(i, 0.5 + position.getX(i) / width, 0.5 + position.getY(i) / height)
+      else uv.setXY(i, 4 / width, 1 - 90 / height)
+    }
+  }
+  const enamel = new THREE.MeshStandardMaterial({ map: faceTexture(), roughness: 0.59, metalness: 0.06 })
+  part(plate, enamel, width / 2, height / 2, -thickness / 2).name = 'Printed operator plate'
   const screw = new THREE.CylinderGeometry(2.25, 2.7, 0.75, 24).rotateX(Math.PI / 2)
   const slot = new THREE.BoxGeometry(3.75, 0.58, 0.12)
   for (const x of [5, width - 5]) {
