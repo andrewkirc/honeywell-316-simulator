@@ -13,13 +13,54 @@ function printed(w: number, h: number, paint: (ctx: CanvasRenderingContext2D) =>
   return new T.MeshStandardMaterial({ map, roughness: 0.7 })
 }
 
-// One-inch stock, ten rows per inch. The small feed holes divide the
-// eight data tracks into groups of five and three. Cut through the paper
-// with an alpha mask so the metal bed shows through the perforations.
+export type TapeState = {
+  bytes: ArrayLike<number>
+  position: number // number of completed rows
+  mode: 'read' | 'punch'
+  running: boolean
+}
+
+// Cut all 256 possible rows into a single atlas. The feed holes are
+// 0.392" from the left edge as the tape travels towards the operator.
+// Updating the strip only changes UVs, even when the file is very long.
+function tapeStock() {
+  const dpi = 160
+  const paper = printed(dpi, (dpi / 10) * 256, (c) => {
+    const tint = c.createLinearGradient(0, 0, dpi, 0)
+    tint.addColorStop(0, '#c8b380')
+    tint.addColorStop(0.03, '#fff2c9')
+    tint.addColorStop(0.6, '#fff9df')
+    tint.addColorStop(0.98, '#fff5d7')
+    tint.addColorStop(1, '#c3aa74')
+    c.fillStyle = tint
+    c.fillRect(0, 0, dpi, c.canvas.height)
+    c.beginPath()
+    for (let byte = 0; byte < 256; byte++) {
+      for (let track = 0; track < 9; track++) {
+        const bit = track < 3 ? track : track - 1
+        if (track !== 3 && !(byte & (1 << bit))) continue
+        const x = dpi * (0.092 + track / 10)
+        const y = (byte + 0.5) * (dpi / 10)
+        const r = dpi * (track === 3 ? 0.023 : 0.036)
+        c.moveTo(x + r, y)
+        c.arc(x, y, r, 0, 2 * Math.PI)
+      }
+    }
+    c.strokeStyle = '#987d55'
+    c.lineWidth = 2.5
+    c.stroke()
+    c.globalCompositeOperation = 'destination-out'
+    c.fill()
+  })
+  paper.alphaTest = 0.45
+  paper.side = T.DoubleSide
+  return paper
+}
+
 function punchedPaper() {
   const path = new T.CatmullRomCurve3(
     [
-      [0.04, 5.795, 0.773],
+      [0.04, 5.787, 0.795],
       [0.04, 5.746, 0.885],
       [0.04, 5.698, 1.005],
       [0.04, 5.675, 1.155],
@@ -39,75 +80,92 @@ function punchedPaper() {
       [0.001, 0.171, 2.545],
     ].map(([x, y, z]) => new T.Vector3(x, y, z)),
   )
+  // One model unit is five inches. Sample an edge every 0.1" of arc
+  // length so the ten rows per inch keep their pitch around the lip.
+  path.arcLengthDivisions = 1000
   const rows = Math.round(path.getLength() / 0.02)
-  const paper = printed(100, rows * 10, (c) => {
-    const tint = c.createLinearGradient(0, 0, 100, 0)
-    tint.addColorStop(0, '#c8b380')
-    tint.addColorStop(0.03, '#fff2c9')
-    tint.addColorStop(0.6, '#fff9df')
-    tint.addColorStop(0.98, '#fff5d7')
-    tint.addColorStop(1, '#c3aa74')
-    c.fillStyle = tint
-    c.fillRect(0, 0, 100, rows * 10)
-    const sample = 'HONEYWELL 316\r\n  LDA NUM\r\n  ADD ONE\r\n  STA NUM\r\n  HLT\r\n'
-    c.beginPath()
-    for (let i = 0; i < rows; i++) {
-      const byte = i < rows - 12 ? sample.charCodeAt(i % sample.length) | 128 : 128
-      for (let track = 0; track < 9; track++) {
-        const bit = track < 5 ? 7 - track : 8 - track
-        if (track !== 5 && !(byte & (1 << bit))) continue
-        const x = 10 * (track + 1),
-          y = i * 10 + 5,
-          r = track === 5 ? 2.25 : 3.6
-        c.moveTo(x + r, y)
-        c.arc(x, y, r, 0, 2 * Math.PI)
-      }
-    }
-    c.strokeStyle = '#96784e'
-    c.lineWidth = 1.8
-    c.stroke()
-    c.globalCompositeOperation = 'destination-out'
-    c.fill()
-  })
-  paper.alphaTest = 0.45
-  paper.side = T.DoubleSide
-
-  // Space sections by arc length to keep the pitch uniform over the lip.
   const vertices: number[] = [],
-    uv: number[] = [],
+    normals: number[] = [],
     indices: number[] = []
-  const steps = 144
-  for (let i = 0; i <= steps; i++) {
-    const u = i / steps,
+  for (let i = 0; i <= rows; i++) {
+    const u = i / rows,
       center = path.getPointAt(u),
       axis = path.getTangentAt(u)
     const twist = T.MathUtils.smoothstep(u, 0.18, 0.45) * Math.sin(7 * u) * 0.62
     const across = new T.Vector3(1, 0, 0).projectOnPlane(axis).normalize().applyAxisAngle(axis, twist)
-    for (const side of [-1, 1]) {
-      vertices.push(
-        ...center
-          .clone()
-          .addScaledVector(across, 0.1 * side)
-          .toArray(),
-      )
-      uv.push(side === 1 ? 1 : 0, 1 - u)
+    const normal = axis.cross(across).toArray()
+    const left = center.clone().addScaledVector(across, -0.1)
+    const right = center.clone().addScaledVector(across, 0.1)
+    // Adjacent rows share their position and normal but have independent UVs.
+    const copies = i === 0 || i === rows ? 1 : 2
+    for (let j = 0; j < copies; j++) {
+      vertices.push(...left.toArray(), ...right.toArray())
+      normals.push(...normal, ...normal)
     }
-    const n = i * 2
-    if (i) indices.push(n - 2, n, n - 1, n - 1, n, n + 1)
+    const n = i * 4
+    if (i < rows) indices.push(n, n + 2, n + 1, n + 1, n + 2, n + 3)
   }
   const geometry = new T.BufferGeometry()
+  const uv = new T.BufferAttribute(new Float32Array(rows * 8), 2).setUsage(T.DynamicDrawUsage)
   geometry.setAttribute('position', new T.Float32BufferAttribute(vertices, 3))
-  geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  geometry.setAttribute('normal', new T.Float32BufferAttribute(normals, 3))
+  geometry.setAttribute('uv', uv)
   geometry.setIndex(indices)
-  geometry.computeVertexNormals()
-  const tape = new T.Mesh(geometry, paper)
-  tape.name = 'Eight-track paper tape'
-  return tape
+  // At the start of a feed stroke each quad occupies the previous row,
+  // with the incoming row folded into the slot. The GPU slides it forward.
+  const back = vertices.slice()
+  back.copyWithin(12, 0)
+  back.copyWithin(6, 0, 6)
+  geometry.morphAttributes.position = [new T.Float32BufferAttribute(back, 3)]
+  const mesh = new T.Mesh(geometry, tapeStock())
+  mesh.name = 'Eight-track paper tape'
+  const feed = mesh.morphTargetInfluences!
+  let last: TapeState | undefined
+  function set(state: TapeState, instant: boolean) {
+    const { position, bytes, mode, running } = state
+    if (
+      last &&
+      position === last.position &&
+      mode === last.mode &&
+      bytes === last.bytes &&
+      running === last.running
+    )
+      return false
+    // The reader's sensing pins sit 17 pitches in front of the punch.
+    // Extend the visible end with a blank threading leader.
+    const cursor = position + (mode === 'read' ? 17 : 0)
+    const length = Math.min(rows, cursor + 65)
+    for (let i = 0; i < length; i++) {
+      const byte = bytes[cursor - 1 - i] ?? 0
+      const v = 1 - byte / 256
+      const j = i * 4
+      uv.setXY(j, 0, v)
+      uv.setXY(j + 1, 1, v)
+      uv.setXY(j + 2, 0, v - 1 / 256)
+      uv.setXY(j + 3, 1, v - 1 / 256)
+    }
+    geometry.setDrawRange(0, length * 6)
+    uv.needsUpdate = true
+    feed[0] = !instant && last?.mode === mode && position > last.position ? 1 : 0
+    last = { position, bytes, mode, running }
+    return true
+  }
+  function update(dt: number) {
+    if (!feed[0]) return false
+    feed[0] = Math.max(0, feed[0] - dt / 0.065)
+    return feed[0] > 0
+  }
+  // Leave a representative strip installed for static 3D exports.
+  const sample = 'HONEYWELL 316\r\n  LDA NUM\r\n  ADD ONE\r\n  STA NUM\r\n  HLT\r\n'
+  const bytes = Uint8Array.from({ length: rows - 12 }, (_, i) => sample.charCodeAt(i % sample.length) | 128)
+  set({ mode: 'punch', bytes, position: bytes.length, running: false }, true)
+  return { mesh, set, update }
 }
 
-export function makeTape(): T.Group {
+export function makeTape() {
   const group = new T.Group()
   group.name = 'Paper tape punch and reader'
+  group.userData.action = 'tape'
   const finish = (color: number, roughness = 0.44, metalness = 0) =>
     new T.MeshStandardMaterial({ color, roughness, metalness })
   const tan = finish(0xb69e7d),
@@ -136,8 +194,28 @@ export function makeTape(): T.Group {
     const geo = r ? new RoundedBoxGeometry(w, h, d, 1, r) : new T.BoxGeometry(w, h, d)
     add(m, geo.rotateX(angle).translate(x, y, z))
   }
-  function pin(m: T.Material, x: number, y: number, z: number, r: number, h: number, angle = 0) {
-    add(m, new T.CylinderGeometry(r, r, h, 16).rotateZ(angle).translate(x, y, z))
+  function pin(
+    m: T.Material,
+    x: number,
+    y: number,
+    z: number,
+    r: number,
+    h: number,
+    angle = 0,
+    key?: T.Group,
+  ) {
+    const geo = new T.CylinderGeometry(r, r, h, 16).rotateZ(angle).translate(x, y, z)
+    if (key) key.add(new T.Mesh(geo, m))
+    else add(m, geo)
+  }
+  // Extend the hit area of each small key to include its printed legend.
+  const hitMaterial = new T.MeshBasicMaterial({ visible: false })
+  function hit(action: string, x: number, y: number, z: number, w: number, d: number, angle: number) {
+    const region = new T.Mesh(new T.BoxGeometry(w, 0.008, d), hitMaterial)
+    region.position.set(x, y, z)
+    region.rotation.x = angle
+    region.userData.action = action
+    group.add(region)
   }
   function casting(m: T.Material, profile: T.Shape, x: number, width: number, bevel = 0.012) {
     const geo = new T.ExtrudeGeometry(profile, {
@@ -192,13 +270,22 @@ export function makeTape(): T.Group {
     }
   })
   add(controls, new T.PlaneGeometry(0.584, 0.61).rotateX(slope - Math.PI / 2).translate(0, 6.134, 0.129))
+  const on = new T.Group(),
+    off = new T.Group()
+  on.name = 'Punch ON'
+  on.userData.action = 'tape-on'
+  off.name = 'Punch OFF'
+  off.userData.action = 'tape-off'
+  group.add(on, off)
   for (const x of [-0.146, 0.146]) {
     for (const z of [-0.046, 0.259]) {
       const y = 6.172 - 0.285 * z
       pin(dark, x, y, z, 0.055, 0.028)
       pin(nickel, x, y + 0.016, z, 0.046, 0.012)
-      pin(steel, x, y + 0.043, z, 0.03, 0.045)
-      pin(nickel, x, y + 0.071, z, 0.034, 0.015)
+      const key = x < 0 ? undefined : z > 0 ? on : off
+      pin(steel, x, y + 0.043, z, 0.03, 0.045, 0, key)
+      pin(nickel, x, y + 0.071, z, 0.034, 0.015, 0, key)
+      if (key) hit(key.userData.action, x, y + 0.004, z + 0.027, 0.29, 0.305, slope)
     }
   }
   box(dark, 0.04, 5.785, 0.789, 0.291, 0.062, 0.013)
@@ -233,6 +320,11 @@ export function makeTape(): T.Group {
   }
   pin(steel, 0.04, 5.724, 1.105, 0.033, 0.362, Math.PI / 2)
   box(nickel, 0.04, 5.731, 1.052, 0.334, 0.02, 0.107, 0.009, tilt)
+  const gate = finish(0xe8e3cb, 0.19, 0.17)
+  gate.transparent = true
+  gate.depthWrite = false
+  gate.opacity = 0.29
+  box(gate, 0.04, bed(1.19) + 0.065, 1.19, 0.297, 0.02, 0.208, 0.008, tilt)
   box(steel, 0.229, 5.713, 1.232, 0.071, 0.025, 0.185, 0.01, tilt)
   box(khaki, 0.229, 5.717, 1.292, 0.087, 0.041, 0.072, 0.014, tilt)
   const labels = printed(144, 320, (c) => {
@@ -249,8 +341,21 @@ export function makeTape(): T.Group {
   )
   box(steel, -0.279, bed(1.437) + 0.002, 1.437, 0.063, 0.012, 0.288, 0.006, tilt)
   box(dark, -0.279, bed(1.437) + 0.009, 1.437, 0.034, 0.009, 0.246, 0.004, tilt)
-  box(nickel, -0.279, bed(1.437) + 0.06, 1.437, 0.022, 0.112, 0.038, 0.006)
-  box(khaki, -0.279, bed(1.437) + 0.118, 1.437, 0.097, 0.041, 0.062, 0.013, tilt)
+  const lever = new T.Group()
+  lever.name = 'Reader lever'
+  lever.userData.action = 'tape-start'
+  lever.position.set(-0.279, bed(1.437) - 0.04, 1.437)
+  lever.add(
+    new T.Mesh(new RoundedBoxGeometry(0.022, 0.16, 0.038, 1, 0.006).translate(0, 0.08, 0), nickel),
+    new T.Mesh(
+      new RoundedBoxGeometry(0.097, 0.041, 0.062, 1, 0.013).rotateX(tilt).translate(0, 0.158, 0),
+      khaki,
+    ),
+  )
+  group.add(lever)
+  hit('tape-start', -0.222, bed(1.315) + 0.016, 1.315, 0.22, 0.145, tilt)
+  hit('tape-stop', -0.222, bed(1.437) + 0.016, 1.437, 0.22, 0.097, tilt)
+  hit('tape-free', -0.222, bed(1.559) + 0.016, 1.559, 0.22, 0.145, tilt)
 
   // Batch the stationary hardware by finish, including the small fasteners.
   for (const [material, geometries] of parts) {
@@ -258,6 +363,15 @@ export function makeTape(): T.Group {
     mesh.castShadow = mesh.receiveShadow = true
     group.add(mesh)
   }
-  group.add(punchedPaper())
-  return group
+  const tape = punchedPaper()
+  group.add(tape.mesh)
+  function set(state: TapeState, instant: boolean) {
+    if (!tape.set(state, instant)) return false
+    const reading = state.mode === 'read' && state.running
+    lever.rotation.x = reading ? -0.65 : 0
+    lever.userData.action = reading ? 'tape-stop' : 'tape-start'
+    on.position.y = state.mode === 'punch' && state.running ? -0.033 : 0
+    return true
+  }
+  return { group, set, update: tape.update }
 }

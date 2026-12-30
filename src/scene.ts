@@ -5,10 +5,11 @@ import { makePanel, type PanelState } from './panel'
 import { makeCookbook, type CoverId } from './cookbook'
 import type { Menu } from './programs'
 import { makeTeletype } from './teletype'
+import type { TapeState } from './tape'
 import type { Paper } from './paper'
 import { makeConnection, placeTeletype, placement, cableShadow } from './connection'
 
-export type View = 'overview' | 'panel' | 'book' | 'printer' | 'cable'
+export type View = 'overview' | 'panel' | 'book' | 'printer' | 'cable' | 'tape'
 
 export function createViewer(
   canvas: HTMLCanvasElement,
@@ -88,6 +89,15 @@ export function createViewer(
     overview: { yaw: -0.299, pitch: 0.38, x: 2.55, y: 3.46, z: 0.22, height: 11.57, width: 13.75 },
     panel: { x: 0, yaw: 0, pitch: 0.883, y: panelCenter.y, z: panelCenter.z, height: 2.7, width: 4.7 },
     cable: { x: 4.14, yaw: Math.PI - 0.115, pitch: 0.31, y: 2.71, z: -2.82, height: 9.25, width: 11.3 },
+    tape: {
+      x: tx - 1.82 * Math.cos(angle) + 0.85 * Math.sin(angle),
+      yaw: angle - 0.29,
+      pitch: 0.96,
+      y: 5.89,
+      z: tz + 1.82 * Math.sin(angle) + 0.85 * Math.cos(angle),
+      height: 3.12,
+      width: 1.75,
+    },
     printer: {
       x: tx - 0.085,
       yaw: angle - 0.15,
@@ -122,8 +132,9 @@ export function createViewer(
     }
     const { yaw, pitch, x, y, z, height, width } = state
     const between = Math.abs(goal.x - x) > 0.1
-    computer.visible = view !== 'printer' || between
-    tty.group.visible = view === 'overview' || view === 'printer' || view === 'cable' || between
+    const terminal = view === 'printer' || view === 'tape'
+    computer.visible = !terminal || between
+    tty.group.visible = view === 'overview' || terminal || view === 'cable' || between
     cable.visible = tty.group.visible && computer.visible
     if (dirty || moving) {
       const radius = (0.5 * Math.max(height, width / camera.aspect)) / Math.tan((camera.fov * Math.PI) / 360)
@@ -184,6 +195,10 @@ export function createViewer(
       const closeness = T.MathUtils.clamp((1 - scale) * 2.2, 0, 1)
       goal.y = presets.printer.y + 0.6 * closeness
       goal.z = presets.printer.z - 0.4 * closeness
+    } else if (view === 'tape') {
+      const closeness = T.MathUtils.clamp((1 - scale) * 2.2, 0, 1)
+      goal.y = presets.tape.y - 0.2 * closeness
+      goal.z = presets.tape.z + 0.43 * closeness
     }
     invalidate()
   }
@@ -204,10 +219,14 @@ export function createViewer(
     const object = ray
       .intersectObjects(targets, true)
       .find((v) => v.object.visible && v.object !== standShadow)?.object
-    if (view !== 'printer' && object && tty.group.getObjectById(object.id)) return 'printer'
+    if (view !== 'printer' && view !== 'tape' && object && tty.group.getObjectById(object.id))
+      return 'printer'
     let obj: T.Object3D | null | undefined = object
     while (obj) {
-      if (obj.userData.action) return String(obj.userData.action)
+      if (obj.userData.action) {
+        const action = String(obj.userData.action)
+        return view !== 'tape' && action.startsWith('tape-') ? 'tape' : action
+      }
       if (obj === panel.group && view !== 'panel') return 'panel'
       obj = obj.parent
     }
@@ -295,6 +314,9 @@ export function createViewer(
   function paper(p: Paper) {
     if (tty.setPaper(p, instant)) invalidate()
   }
+  function tape(state: TapeState) {
+    if (tty.setTape(state, instant)) invalidate()
+  }
   function press(key: string) {
     if (!instant) tty.press(key)
     invalidate()
@@ -303,5 +325,5 @@ export function createViewer(
     tty.selector(mode)
     invalidate()
   }
-  return { lookAt, zoom, update, setCover, paper, press, selector, reset: () => lookAt(view) }
+  return { lookAt, zoom, update, setCover, paper, tape, press, selector, reset: () => lookAt(view) }
 }

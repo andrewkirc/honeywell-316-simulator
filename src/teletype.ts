@@ -344,8 +344,8 @@ export function makeTeletype() {
     box(khaki, x, 5.266, 1.864, 0.232, 0.249, 0.012, 0.005)
   }
   const tape = makeTape()
-  tape.position.x = -1.85
-  group.add(tape)
+  tape.group.position.x = -1.85
+  group.add(tape.group)
   const keys = makeKeys()
   const incline = 0.446
   keys.group.position.set(center, 5.803, 1.265)
@@ -532,11 +532,12 @@ export function makeTeletype() {
   function update(dt: number) {
     const moving = keys.update(dt)
     const feeding = sheet.update(dt)
+    const advancing = tape.update(dt)
     const delta = destination - head.position.x
     head.position.x += Math.sign(delta) * Math.min(Math.abs(delta), dt * (Math.abs(delta) > 0.1 ? 7 : 1.05))
     impact = Math.max(0, impact - dt)
     hammer.position.z = 0.093 - 0.068 * Math.sin((pi * impact) / 0.082)
-    return moving || feeding || head.position.x !== destination || impact > 0
+    return moving || feeding || advancing || head.position.x !== destination || impact > 0
   }
-  return { group, setPaper, update, press: keys.press, selector }
+  return { group, setPaper, setTape: tape.set, update, press: keys.press, selector }
 }
