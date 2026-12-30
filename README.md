@@ -1,5 +1,7 @@
 # Honeywell 316 simulator
 
+**[Launch the simulator in your browser](https://andrewkirc.github.io/honeywell-316-simulator/)**
+
 Operate a 16-bit Honeywell 316 from its switches, step through assembly in core memory, or plan dinner on the Kitchen Computer. A separate ASR-33 prints the results on a moving roll of paper.
 
 **[Download the offline simulator](https://github.com/andrewkirc/honeywell-316-simulator/raw/refs/heads/main/dist/index.html)** and open the saved HTML file in a modern browser. If you cloned the repository, open [dist/index.html](dist/index.html). No installation, account or server is needed. WebGL 2 enables the interactive model. If unavailable, a still view appears and the console, memory and editor remain usable. The model also supports touch rotation and pinch zoom.
@@ -81,6 +83,10 @@ npm run model
 ~~~
 
 The browser tests and model exporters use Edge on Windows or Chrome elsewhere. Set BROWSER_CHANNEL or BROWSER_PATH to use another installed Chromium build. Use npm run dev for live editing. If you change the model, run npm run posters before building to refresh the WebGL fallback images. The offline HTML includes the licenses for Three.js, Lucide, Inter, IBM Plex Mono and Roboto Slab.
+
+## GitHub Pages
+
+GitHub Pages serves the root of the `gh-pages` branch. The live simulator and offline download use the same self-contained HTML. To publish a new version, build and test it on `main`, then copy `dist/index.html` to the root of `gh-pages` as `index.html`. Keep the empty `.nojekyll` file alongside it. Pushing that branch triggers deployment.
 
 ## Historical references
 
