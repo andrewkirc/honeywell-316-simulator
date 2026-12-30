@@ -151,7 +151,7 @@ export class H316 {
   error: string | null = null
   output = ''
   input = ''
-  onOutput?: (char: string) => void
+  onOutput?: (char: string, frame: number) => void
   teletypeIdle?: () => boolean
   doublePrecision = false
   interruptsEnabled = false
@@ -486,7 +486,7 @@ export class H316 {
           const char = String.fromCharCode(this.a & 0x7f)
           this.output = (this.output + char).slice(-8192)
           this.advance()
-          this.onOutput?.(char)
+          this.onOutput?.(char, this.a & 0xff)
         }
         break
       default:

@@ -1,5 +1,6 @@
 import { H316, assemble, type Image, oct } from './cpu'
 import { Paper, menuPrintout } from './paper'
+import { TapeDeck, printerTest } from './paper-tape'
 import { menuForCode, programs, type ProgramId, type Menu } from './programs'
 import type { PanelState } from './panel'
 
@@ -58,8 +59,10 @@ export const modes = ['Run', 'Single instruction', 'Memory access']
 export class Machine {
   cpu = new H316()
   readonly paper = new Paper()
+  readonly tape = new TapeDeck(printerTest())
   ttyMode: TtyMode = 'line'
   timedTeletype = false
+  onImpression?: (frame: number) => void
   power = true
   running = false
   program: Job = 'chase'
@@ -78,7 +81,11 @@ export class Machine {
   submitted?: number
   constructor() {
     this.cpu.teletypeIdle = () => this.ttyMode === 'line' && (!this.timedTeletype || !this.paper.pending)
-    this.cpu.onOutput = (char) => this.paper.enqueue(char)
+    this.cpu.onOutput = (_, frame) => this.paper.enqueueFrame(frame)
+    this.paper.onStrike = (frame) => {
+      this.tape.capture(frame)
+      this.onImpression?.(frame)
+    }
     this.load('chase')
   }
 
@@ -105,6 +112,7 @@ export class Machine {
     this.reset()
   }
   reset() {
+    if (this.tape.activity === 'read' && this.tape.reel.destination !== 'list') this.tape.stop()
     this.power = true
     this.cpu.load(this.image)
     this.initialize()

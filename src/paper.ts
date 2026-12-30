@@ -11,6 +11,7 @@ export class Paper {
   column = 0
   revision = 0
   feeds = 0
+  onStrike?: (frame: number) => void
 
   private readonly buffer = new Uint8Array(8192)
   private head = 0
@@ -28,8 +29,8 @@ export class Paper {
   get needsLineFeed() {
     for (let i = this.queued - 1; i >= 0; i--) {
       const code = this.buffer[(this.head + i) % this.buffer.length]
-      if (code === 10) return false
-      if (advancesCarriage(code)) return true
+      if ((code & 127) === 10) return false
+      if (advancesCarriage(code & 127)) return true
     }
     return this.lines[this.lines.length - 1].length > 0
   }
@@ -42,19 +43,24 @@ export class Paper {
 
   enqueue(text: string) {
     for (const ch of text) {
-      // Fast-forward the oldest strike if a program outruns the entire spool.
-      // This also keeps the carriage position correct for subsequent output.
-      if (this.queued === this.buffer.length) this.advance(1)
       const code = ch.charCodeAt(0)
-      this.buffer[(this.head + this.queued) % this.buffer.length] = code < 128 ? code : 63
-      this.queued++
+      this.enqueueFrame(code < 128 ? code : 63)
     }
+  }
+
+  enqueueFrame(frame: number) {
+    // Print from seven bits, but preserve channel eight for the punch.
+    if (this.queued === this.buffer.length) this.advance(1)
+    this.buffer[(this.head + this.queued) % this.buffer.length] = frame
+    this.queued++
   }
 
   advance(count: number) {
     const n = Math.min(this.queued, Math.floor(count))
     for (let i = 0; i < n; i++) {
-      this.strike(this.buffer[this.head])
+      const frame = this.buffer[this.head]
+      this.strike(frame & 127)
+      this.onStrike?.(frame)
       this.head = (this.head + 1) % this.buffer.length
       this.queued--
     }
