@@ -70,7 +70,17 @@
           <button id="fast" title="Switch between 10 and 80 characters per second" aria-pressed="false">
             1×
           </button>
-          <button id="read-paper"><i data-i="paper"></i><span>Read paper</span></button>
+          <button
+            id="tape-view"
+            aria-label="Inspect paper tape"
+            title="Inspect paper tape"
+            aria-pressed="false"
+          >
+            <i data-i="tape"></i><span>Tape</span>
+          </button>
+          <button id="read-paper" aria-label="Read paper">
+            <i data-i="paper"></i><span>Read paper</span>
+          </button>
         </div>
         <div class="camera">
           <div class="switchbar">
@@ -79,10 +89,14 @@
             <button id="book" title="Cookbook" hidden aria-pressed="false">
               <i data-i="book"></i>Cookbook
             </button>
-            <button id="printer" title="Teletype" aria-pressed="false"><i data-i="printer"></i>Teletype</button>
+            <button id="printer" title="Teletype" aria-pressed="false">
+              <i data-i="printer"></i>Teletype
+            </button>
           </div>
           <span class="separator"></span>
-          <button class="square" id="out" aria-label="Zoom out" title="Zoom out"><i data-i="minus"></i></button>
+          <button class="square" id="out" aria-label="Zoom out" title="Zoom out">
+            <i data-i="minus"></i>
+          </button>
           <button class="square" id="in" aria-label="Zoom in" title="Zoom in"><i data-i="plus"></i></button>
           <button class="square" id="home" aria-label="Reset view" title="Reset view">
             <i data-i="focus"></i>
@@ -96,6 +110,7 @@
           <button data-tab="console" aria-pressed="true"><i data-i="console"></i>Console</button>
           <button data-tab="memory"><i data-i="memory"></i>Memory</button>
           <button data-tab="editor"><i data-i="code"></i>Editor</button>
+          <button data-tab="tape"><i data-i="tape"></i>Tape</button>
         </nav>
         <div id="content">
           <section id="console" class="page">
@@ -114,12 +129,17 @@
             <button id="print-status" class="plain" hidden>
               <i data-i="printer"></i><span></span><i data-i="right"></i>
             </button>
+            <button id="tape-status" class="plain" hidden>
+              <i data-i="tape"></i><span></span><i data-i="right"></i>
+            </button>
             <div class="row transport">
               <button id="run" class="primary"><i data-i="play"></i>Run</button>
               <button id="step" class="outline" title="Execute one instruction">
                 <i data-i="step"></i>Step
               </button>
-              <button id="reset" class="outline" title="Reload the program"><i data-i="reset"></i>Reset</button>
+              <button id="reset" class="outline" title="Reload the program">
+                <i data-i="reset"></i>Reset
+              </button>
             </div>
             <div class="row clock">
               <label for="speed">Speed</label
@@ -162,6 +182,93 @@
               </div>
             </div>
             <div id="registers"></div>
+          </section>
+          <section class="page" id="tape" hidden aria-label="Paper tape">
+            <div class="row">
+              <h2>Paper tape</h2>
+              <button id="tape-focus" class="plain"><i data-i="scan"></i>Inspect</button>
+            </div>
+            <div class="row tape-select">
+              <select id="tape-reel" aria-label="Mounted tape"></select>
+              <button id="tape-open" class="outline"><i data-i="load"></i>Open</button>
+              <input id="tape-file" type="file" hidden />
+            </div>
+            <div class="tape-deck">
+              <div class="row">
+                <span id="tape-state" role="status"></span><span id="tape-counter"></span>
+              </div>
+              <canvas
+                id="tape-window"
+                width="930"
+                height="222"
+                aria-label="Punched tape at the reading head"
+              ></canvas>
+              <div class="row tape-code">
+                <output id="tape-bits"></output><output id="tape-char"></output>
+              </div>
+            </div>
+            <div class="tape-progress"><div id="tape-progress"></div></div>
+            <div class="row tape-controls">
+              <button id="tape-rewind" class="plain"><i data-i="reset"></i>Rewind</button>
+              <span id="tape-length"></span>
+              <button id="tape-speed" class="plain" title="Change teletype speed"></button>
+            </div>
+            <div id="tape-ready">
+              <div class="row tape-select">
+                <label for="tape-route">Read as</label>
+                <select id="tape-route">
+                  <option value="load">Assembly source</option>
+                  <option value="list">Teletype listing</option>
+                  <option value="input">Device 04 · ASCII</option>
+                  <option value="raw">Device 04 · raw bytes</option>
+                  <option value="boot">Binary · key-in loader</option>
+                </select>
+              </div>
+              <p id="tape-hint" class="support"></p>
+              <button id="tape-read" class="primary"><i data-i="play"></i><span>Load program</span></button>
+            </div>
+            <div id="tape-busy" hidden>
+              <div class="row">
+                <button id="tape-pause" class="primary"></button>
+                <button id="tape-stop" class="outline"><i data-i="stop"></i>Stop</button>
+                <button id="tape-finish" class="outline">Finish</button>
+              </div>
+              <p class="support" id="tape-operation"></p>
+              <div class="row">
+                <button class="plain" id="tape-jam">Simulate jam</button>
+                <button class="plain" id="tape-cpu"></button>
+              </div>
+            </div>
+            <p role="status" id="tape-message"></p>
+            <div id="tape-make">
+              <hr />
+              <div class="row">
+                <h2>Punch a tape</h2>
+                <small>ASR-33</small>
+              </div>
+              <div class="row tape-select">
+                <select id="tape-from" aria-label="Punch from">
+                  <option value="program">Loaded program</option>
+                  <option value="editor">Editor draft</option>
+                  <option value="output">Live printout</option>
+                </select>
+                <button class="outline" id="tape-punch"><i data-i="tape"></i>Punch</button>
+              </div>
+              <p class="support" id="tape-punch-hint"></p>
+            </div>
+            <div id="tape-export">
+              <hr />
+              <div class="row">
+                <h2>Keep this tape</h2>
+                <small id="tape-sheets"></small>
+              </div>
+              <div class="row">
+                <button id="tape-save" class="outline"><i data-i="save"></i>Save .tap</button>
+                <button id="tape-svg" class="outline">SVG</button>
+                <button id="tape-print-open" class="outline"><i data-i="printer"></i>Print</button>
+              </div>
+              <p class="support">Tapes stay here until reload. Print at 100% for one-inch strips.</p>
+            </div>
           </section>
           <section class="page" id="memory" hidden>
             <div class="row">
@@ -230,8 +337,8 @@
                 colon. Begin comments with a semicolon.
               </p>
               <p>
-                ORG sets the load address. END sets the entry point. LDA and STA transfer A. ADD and SUB operate
-                on A. JMP branches, SZE skips on zero, and HLT stops until the next Run.
+                ORG sets the load address. END sets the entry point. LDA and STA transfer A. ADD and SUB
+                operate on A. JMP branches, SZE skips on zero, and HLT stops until the next Run.
               </p>
               <p>
                 Use <code>LDA TABLE,X</code> for indexing and <code>LDA* PTR</code> for indirection.
@@ -267,28 +374,81 @@
           into four groups and looks up each dish. The card is a reading aid in this simulator.
         </p>
         <p>
-          Run <strong>Teletype greeting</strong> to watch the ASR-33 print each character the computer sends. In
-          <strong>Teletype</strong>, click the paper or choose <strong>Read paper</strong> to finish, save,
-          print or replace the roll. The last 400 lines stay on the roll across resets and program changes. The
-          simulator also prints a readable copy of each menu, guess and Fibonacci result. These are teaching
-          aids. The Light chaser uses only the lamps.
+          Run <strong>Teletype greeting</strong> to watch the ASR-33 print each character the computer sends.
+          In <strong>Teletype</strong>, click the paper or choose <strong>Read paper</strong> to finish, save,
+          print or replace the roll. The last 400 lines stay on the roll across resets and program changes.
+          The simulator also prints a readable copy of each menu, guess and Fibonacci result. These are
+          teaching aids. The Light chaser uses only the lamps.
         </p>
         <h4>Connecting the teletype</h4>
         <p>
           Choose <strong>Cable</strong> in the Teletype view to inspect the rear signal line. The model uses a
-          two-wire current loop. The rear routing is a reconstruction based on the related 516 installation. At
-          110 baud, 11 bit times carry each character, including start and stop bits. Set the selector to
+          two-wire current loop. The rear routing is a reconstruction based on the related 516 installation.
+          At 110 baud, 11 bit times carry each character, including start and stop bits. Set the selector to
           <strong>Line</strong> for computer I/O. The printer accepts ten characters per second at 1×. The 8×
-          setting speeds up the mechanism independently of CPU speed. Click the selector knob or use the list to
-          choose <strong>Local</strong> for typing on paper, or <strong>Off</strong> to stop the printer. A
+          setting speeds up the mechanism independently of CPU speed. Click the selector knob or use the list
+          to choose <strong>Local</strong> for typing on paper, or <strong>Off</strong> to stop the printer. A
           program retrying an output waits for Line.
         </p>
         <p>
-          Run <strong>Teletype echo</strong> for a two-way line test. Click a letter on the 3D keyboard or type
-          in the Teletype view. In Line, a program that has selected input receives your keys. Otherwise they
-          print locally. Use the Editor to queue a line of input in advance. The paper tape, modifier keys and
-          special service keys are decorative.
+          Run <strong>Teletype echo</strong> for a two-way line test. Click a letter on the 3D keyboard or
+          type in the Teletype view. In Line, a program that has selected input receives your keys. Otherwise
+          they print locally. Use the Editor to queue a line of input in advance. Modifier keys and special
+          service keys are decorative.
         </p>
+        <h4>Paper tape</h4>
+        <p>
+          Open <strong>Tape</strong> or click the reader beside the keyboard. Try the
+          <strong>Bell &amp; printer test</strong> first. Choose <strong>Print listing</strong> to hear the
+          mechanism, then <strong>Read paper</strong> to see the message. The red window follows each frame in
+          binary, octal and ASCII. The small holes advance the paper.
+        </p>
+        <details>
+          <summary>Load, punch and save tapes</summary>
+          <p>
+            Set the selector to Line. Choose a program tape and press <strong>Load program</strong>. At the
+            end of the tape the simulator assembles the source and replaces core. Press Run in Console. Use 8×
+            or Finish to skip the wait on long listings.
+          </p>
+          <p>
+            For a binary demonstration, select <strong>Key-in loader · 316</strong> and choose
+            <strong>Boot from tape</strong>. This replaces core and runs the 15-word reader routine at 0001.
+            It loads a tiny program that leaves decimal 316 in A. To send characters to an existing program
+            instead, load Teletype echo, then read the Line test tape as Device 04 · ASCII and choose Run CPU.
+          </p>
+          <p>
+            Punch the loaded source or an editor draft. For a live recording, press the punch ON button, type
+            in Local or run a printing program in Line, then press OFF after the last strike. START and STOP
+            operate the reader. FREE rewinds it here. A simulated jam holds the current frame until you clear
+            it. The reader and punch share one path.
+          </p>
+          <p>
+            Open accepts raw eight-channel tapes up to 65,536 frames. Save .tap keeps one byte per frame. Use
+            SVG or Print at actual size for one-inch templates. Tapes stay in this session until reload.
+          </p>
+        </details>
+        <details>
+          <summary>Mechanical recordings and credits</summary>
+          <p>
+            The keys, printing, motor, carriage, platen and bell come from
+            <a href="https://github.com/hughpyle/ASR33/tree/master/sounds" target="_blank" rel="noopener"
+              >Hugh Pyle’s ASR-33 recordings</a
+            >
+            (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener"
+              >CC BY-SA 4.0</a
+            >). The punch combines two of these recordings. The reader uses a
+            <a href="https://www.soundsofchanges.eu/sound/konrad-gutkowski-63/" target="_blank" rel="noopener"
+              >Lorenz Lo 133 recorded by Konrad Gutkowski</a
+            >
+            for Sounds of Changes (<a
+              href="https://creativecommons.org/licenses/by/4.0/"
+              target="_blank"
+              rel="noopener"
+              >CC BY 4.0</a
+            >). Clips were trimmed, filtered, mixed to mono and levelled. Each adaptation keeps its source
+            license.
+          </p>
+        </details>
         <h4>First run</h4>
         <p>
           Press <strong>Run</strong> to start the light chaser. Flip sense switch 1 to change direction. Press
@@ -297,27 +457,28 @@
         </p>
         <p>
           Drag the model to rotate it. Use the wheel or pinch to zoom. In <strong>Front panel</strong>, click
-          any of the 16 data keys to toggle a bit while paused. Bit 1 on the left is the sign bit. The rightmost
-          bit is worth one. Each group of three after the first bit is an octal digit.
+          any of the 16 data keys to toggle a bit while paused. Bit 1 on the left is the sign bit. The
+          rightmost bit is worth one. Each group of three after the first bit is an octal digit.
         </p>
         <h4>Program library</h4>
         <p>
-          Click the program name to choose a different program. Fibonacci halts after each term. Run it again to
-          advance. In Guess the number, enter a decimal value from 1 to 63 or set the six rightmost keys. Try to
-          find the secret in six guesses.
+          Click the program name to choose a different program. Fibonacci halts after each term. Run it again
+          to advance. In Guess the number, enter a decimal value from 1 to 63 or set the six rightmost keys.
+          Try to find the secret in six guesses.
         </p>
         <p>
-          In <strong>Kitchen Computer</strong>, select an entrée or set the last four keys to a book number from
-          1 to 8. Run looks up a four-course menu. Each group of four lamps gives one course number in the
-          companion cookbook. Click the book or the recipe card to look closer. Use <strong>Book cover</strong>
+          In <strong>Kitchen Computer</strong>, select an entrée or set the last four keys to a book number
+          from 1 to 8. Run looks up a four-course menu. Each group of four lamps gives one course number in
+          the companion cookbook. Click the book or the recipe card to look closer. Use
+          <strong>Book cover</strong>
           to compare two original designs inspired by 1969 cookbooks.
         </p>
         <details>
           <summary>Operating the physical switches</summary>
           <p>
             Select A or B for arithmetic, OP for the operation display, P/Y for the address, or M for the
-            buffer. Clear zeroes the selected writable register. MSTR CLEAR resets the processor while retaining
-            core. Power acts as a standby switch in this simulator.
+            buffer. Clear zeroes the selected writable register. MSTR CLEAR resets the processor while
+            retaining core. Power acts as a standby switch in this simulator.
           </p>
           <p>
             The mode lever cycles through RUN, SI and MA. The Start button runs, executes one instruction or
@@ -334,14 +495,14 @@
         <details>
           <summary>Writing your own program</summary>
           <p>
-            In Editor, choose Load example, then Assemble &amp; load. Run the program and look at A in decimal.
-            The example adds 30 and 12. Use Save to keep your source before switching programs. Open file reads
-            a saved text or assembly file.
+            In Editor, choose Load example, then Assemble &amp; load. Run the program and look at A in
+            decimal. The example adds 30 and 12. Use Save to keep your source before switching programs. Open
+            file reads a saved text or assembly file.
           </p>
           <p>
-            Memory displays every word as a possible instruction, including data. Pause the processor, select an
-            address and deposit a six-digit octal word. Set P starts the next instruction there. The X register
-            shares memory location 0000.
+            Memory displays every word as a possible instruction, including data. Pause the processor, select
+            an address and deposit a six-digit octal word. Set P starts the next instruction there. The X
+            register shares memory location 0000.
           </p>
         </details>
         <details>
@@ -353,8 +514,8 @@
           </p>
           <p>
             The enclosure is modeled by eye from photographs. The simulator uses normal addressing, selected
-            Series 16 instructions and a virtual teletype. It omits device interrupts, DMA, extended addressing
-            and physical tapes. Its speed is adjustable for observation.
+            Series 16 instructions and a virtual teletype. It omits device interrupts, DMA, extended
+            addressing and high-speed peripherals. Its speed is adjustable for observation.
           </p>
           <p>
             <a
@@ -380,8 +541,8 @@
           </p>
         </details>
         <p class="keys">
-          Outside the Teletype view<br /><kbd>Space</kbd> Run / pause <kbd>S</kbd> Step <kbd>1</kbd> Overview
-          <kbd>2</kbd> Panel <kbd>3</kbd> Teletype
+          Outside the Teletype and Tape views<br /><kbd>Space</kbd> Run / pause <kbd>S</kbd> Step
+          <kbd>1</kbd> Overview <kbd>2</kbd> Panel <kbd>3</kbd> Teletype
         </p>
       </div>
     </dialog>

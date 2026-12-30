@@ -1,4 +1,6 @@
 import './style.css'
+import { Mechanics } from './mechanics'
+import { setupTape } from './tape-controls'
 import { setupTranscript } from './printout'
 import kitchenPoster from './kitchen.png'
 import harvestPoster from './kitchen-harvest.png'
@@ -36,6 +38,8 @@ import {
   RotateCcw,
   Scan,
   SlidersHorizontal,
+  Film,
+  Square,
   Mouse,
   SquareTerminal,
   StepForward,
@@ -54,6 +58,8 @@ const icons: Record<string, IconNode> = {
   printer: Printer,
   cable: Cable,
   paper: ScrollText,
+  tape: Film,
+  stop: Square,
   audio: Volume2,
   mute: VolumeX,
   maximize: Maximize,
@@ -122,7 +128,10 @@ let tab = 'console',
   camera: View = 'overview',
   lastStandard: Job = 'chase'
 let viewer: ReturnType<typeof createViewer> | undefined
-let audio: AudioContext | undefined
+const mechanics = new Mechanics()
+let threaded = false
+document.addEventListener('pointerdown', () => mechanics.unlock(), { once: true })
+document.addEventListener('keydown', () => mechanics.unlock(), { once: true })
 let currentRun = '',
   lastResult = '',
   lastSource = '',
@@ -197,25 +206,12 @@ const values = () => [cpu.a, cpu.b, cpu.pc, cpu.x]
 const valueText = (n: number) => (decimal ? String(n) : oct(n))
 const memoryValue = (addr: number) => oct(cpu.memory[addr])
 function clickSound() {
-  if (!sound || !window.AudioContext) return
-  const context = (audio ??= new AudioContext())
-  if (context.state === 'suspended') void context.resume()
-  // Two short, differently damped impacts for the lever and its return.
-  const pcm = context.createBuffer(1, Math.floor(context.sampleRate * 0.065), context.sampleRate)
-  const data = pcm.getChannelData(0)
-  let low = 0
-  for (let i = 0; i < data.length; i++) {
-    const t = i / context.sampleRate
-    low = low * 0.69 + (Math.random() - 0.5) * 0.31
-    data[i] = low * (Math.exp(-t * 280) + (t > 0.028 ? 0.52 * Math.exp(-(t - 0.028) * 230) : 0))
-  }
-  const node = context.createBufferSource()
-  node.buffer = pcm
-  node.connect(context.destination)
-  node.start()
+  mechanics.click()
 }
 listen('audio', () => {
   sound = !sound
+  mechanics.enable(sound)
+  refreshPrinter()
   $('audio').replaceChildren(icon(sound ? 'audio' : 'mute'))
   keyName('audio', sound ? 'Turn sound off' : 'Turn sound on')
   if (sound) clickSound()
@@ -242,6 +238,10 @@ function showTab(name: string) {
   all('[data-tab]').forEach((el) => pressed(el, el.dataset.tab === name))
   $('content').scrollTop = 0
   if (name === 'memory') selectAddress(cpu.pc)
+  if (name === 'tape') {
+    threaded = true
+    look('tape')
+  }
   if (name === 'editor' && lastSource !== m.source) {
     source.value = lastSource = m.source
     setText('report', '')
@@ -252,9 +252,10 @@ all('[data-tab]').forEach((el) => (el.onclick = () => showTab(el.dataset.tab!)))
 
 function changeView(view: View) {
   camera = view
+  const close = view === 'printer' || view === 'cable' || view === 'tape'
   for (const id of ['overview', 'panel', 'book', 'printer'])
-    pressed($(id), id === view || (id === 'printer' && view === 'cable'))
-  const close = view === 'printer' || view === 'cable'
+    pressed($(id), id === view || (id === 'printer' && close))
+  pressed($('tape-view'), view === 'tape')
   $('tty-tools').hidden = !close
   document.querySelector('.stage')!.classList.toggle('tty', close)
   pressed($('line-view'), view === 'cable')
@@ -288,6 +289,12 @@ const actionNames: Record<string, string> = {
   cable: 'Inspect rear cable',
   line: 'Line / Off / Local',
   paper: 'Read paper',
+  tape: 'Inspect paper tape',
+  'tape-start': 'Start reader',
+  'tape-stop': 'Stop reader',
+  'tape-free': 'Free tape · rewind',
+  'tape-on': 'Punch on · record printout',
+  'tape-off': 'Punch off · keep tape',
   start: 'Start / pause',
   panel: 'Inspect panel',
   cookbook: 'Menu card',
@@ -372,6 +379,11 @@ function animatePress(name: string) {
 }
 function physical(name: string) {
   if (name === 'paper') return transcript.open()
+  if (name === 'tape') return showTab('tape')
+  if (name.startsWith('tape-')) {
+    if (tab !== 'tape') showTab('tape')
+    return tapeUI.physical(name)
+  }
   if (name === 'printer' || name === 'cable') return look(name)
   if (name === 'line') return setMode(m.ttyMode === 'line' ? 'off' : m.ttyMode === 'off' ? 'local' : 'line')
   if (name.startsWith('ttykey:')) return typeKey(name.slice(7))
@@ -501,18 +513,20 @@ function programUI() {
     extra.append(result)
   }
 }
-function loadProgram(id: Job, custom?: string) {
+function loadProgram(id: Job, custom?: string, boot = false) {
   const kitchenChange = (id === 'kitchen') !== isKitchen()
   m.load(id, custom)
   // Keep completed pages. Finish any old job before acquiring the line.
   if (m.paper.pending && m.ttyMode !== 'off') m.paper.advance(m.paper.pending)
   if (!isKitchen()) lastStandard = id
-  if ((id === 'tty' || id === 'echo') && viewer) look('printer')
-  else if (kitchenChange) look('overview')
+  if (!boot) {
+    if ((id === 'tty' || id === 'echo') && viewer) look('printer')
+    else if (kitchenChange || camera === 'tape') look('overview')
+  }
   if (id !== lastProgram) lastSource = ''
   lastProgram = id
   programUI()
-  showTab('console')
+  if (!boot) showTab('console')
 }
 listen('kitchen', () => {
   if (!isKitchen()) loadProgram('kitchen')
@@ -569,19 +583,39 @@ let fast = false,
   printerFrame = 0,
   printTime = 0
 
+const tapeUI = setupTape(m, {
+  load: loadProgram,
+  render,
+  showConsole: () => showTab('console'),
+  run,
+  draft: () => (lastSource === m.source ? source.value : m.source),
+  click: clickSound,
+  fast: () => fast,
+  mode: setMode,
+  notice: notify,
+})
+listen('tape-status', () => showTab('tape'))
+listen('tape-focus', () => look('tape'))
+listen('tape-view', () => showTab('tape'))
+listen('tape-speed', () => button('fast').click())
+
 function typeKey(key: string) {
   if (m.ttyMode === 'off') return notify('Set the teletype to Line or Local')
   $('model').focus({ preventScroll: true })
   viewer?.press(key)
   m.ttyKey(key)
-  if (cpu.receiving && m.ttyMode === 'line') clickSound()
+  clickSound()
   render()
 }
 function setMode(mode: Machine['ttyMode']) {
+  const previous = m.ttyMode
   m.ttyMode = mode
   modeSelect.value = mode
   viewer?.selector(mode)
-  clickSound()
+  mechanics.unlock()
+  if (mode === 'off') void mechanics.play('off')
+  else if (previous === 'off') void mechanics.play('on')
+  else clickSound()
   refreshPrinter()
   notify(
     mode === 'line'
@@ -595,13 +629,15 @@ modeSelect.onchange = () => setMode(modeSelect.value as Machine['ttyMode'])
 listen('line-view', () => look(camera === 'cable' ? 'printer' : 'cable'))
 listen('fast', () => {
   fast = !fast
+  printTime = performance.now()
+  tapeUI.update()
   pressed($('fast'), fast)
   setText('fast', fast ? '8×' : '1×')
   notify(fast ? 'Fast · 80 characters per second' : 'Normal · 10 characters per second')
 })
 listen('read-paper', transcript.open)
 listen('print-status', () => {
-  if (!viewer || camera === 'printer' || camera === 'cable') transcript.open()
+  if (!viewer || camera === 'printer' || camera === 'tape' || camera === 'cable') transcript.open()
   else look('printer')
 })
 function updatePrinterStatus() {
@@ -616,6 +652,7 @@ function updatePrinterStatus() {
     !m.paper.lines[0] &&
     m.paper.lines.length === 1 &&
     camera !== 'printer' &&
+    camera !== 'tape' &&
     camera !== 'cable' &&
     m.program !== 'tty'
   const head =
@@ -630,7 +667,11 @@ function updatePrinterStatus() {
     ? 'Printing · ' + pending + ' queued'
     : standby
       ? head + ' · computer offline'
-      : head + ' · ' + (camera === 'printer' || camera === 'cable' || !viewer ? 'Read paper' : 'View output')
+      : head +
+        ' · ' +
+        (camera === 'printer' || camera === 'tape' || camera === 'cable' || !viewer
+          ? 'Read paper'
+          : 'View output')
   const caption = status.querySelector('span')!
   if (caption.textContent !== text) caption.textContent = text
   $('printer').classList.toggle('busy', printing)
@@ -639,7 +680,14 @@ function refreshPrinter() {
   viewer?.paper(m.paper)
   transcript.update()
   updatePrinterStatus()
-  if (m.paper.pending && m.ttyMode !== 'off') {
+  const tape = m.tape
+  tapeUI.update()
+  if (threaded)
+    viewer?.tape({ bytes: tape.bytes, position: tape.position, mode: tape.mode, running: tape.engaged(m) })
+  const feeding = tape.running && tape.activity !== 'record' && !tape.waiting(m)
+  const active = m.ttyMode !== 'off' && (m.paper.pending > 0 || feeding)
+  mechanics.spin(active || (tape.streaming && tape.engaged(m) && m.cpu.receiving))
+  if (active) {
     if (!printerFrame) {
       printTime = performance.now()
       printerFrame = requestAnimationFrame(advancePrinter)
@@ -655,38 +703,16 @@ function advancePrinter(time: number) {
   printerFrame = requestAnimationFrame(advancePrinter)
   if (count < 1) return
   printTime += count * spacing
-  const before = m.paper.feeds,
-    rev = m.paper.revision
+  const tape = m.tape
+  const before = tape.position
+  const complete = tape.advance(m, count)
   m.paper.advance(count)
-  if (m.paper.revision !== rev) impactSound(before !== m.paper.feeds)
+  if (tape.position > before) void mechanics.play(tape.mode === 'read' ? 'read' : 'punch', 'tape', 0.045)
+  if (complete) tapeUI.complete()
   refreshPrinter()
 }
-let lastClack = -Infinity
-function impactSound(feed: boolean) {
-  if (!sound || !window.AudioContext) return
-  const ctx = (audio ??= new AudioContext())
-  if (ctx.state === 'suspended') void ctx.resume()
-  if (!feed && ctx.currentTime - lastClack < 0.045) return
-  lastClack = ctx.currentTime
-  const duration = feed ? 0.132 : 0.055
-  const pcm = ctx.createBuffer(1, Math.floor(ctx.sampleRate * duration), ctx.sampleRate)
-  const samples = pcm.getChannelData(0)
-  const resonance = 850 + Math.random() * 180
-  let low = 0
-  for (let i = 0; i < samples.length; i++) {
-    const t = i / ctx.sampleRate
-    low = low * 0.6 + 0.4 * (Math.random() - 0.5)
-    // Pawl chatter on return, a short typewheel impact on a normal strike.
-    const strike = feed
-      ? (0.7 + 0.3 * Math.cos(331 * t)) * Math.exp(-t * 15)
-      : Math.exp(-t * 211) + (t > 0.014 ? 0.32 * Math.exp(-(t - 0.014) * 140) : 0)
-    samples[i] = strike * (low * 0.61 + 0.037 * Math.sin(t * 2 * Math.PI * resonance))
-  }
-  const voice = ctx.createBufferSource()
-  voice.buffer = pcm
-  voice.connect(ctx.destination)
-  voice.start()
-}
+
+m.onImpression = (frame) => mechanics.frame(frame, m.paper.column)
 
 function showResults() {
   const job = m.program
@@ -1013,7 +1039,10 @@ document.addEventListener('keydown', (e) => {
   )
     return
   if (e.code === 'Space' && (e.target as Element).closest('button')) return
-  if (camera === 'printer' && (e.key.length === 1 || e.key === 'Enter' || e.key === 'Backspace')) {
+  if (
+    (camera === 'printer' || camera === 'tape') &&
+    (e.key.length === 1 || e.key === 'Enter' || e.key === 'Backspace')
+  ) {
     if (e.key === 'Enter' && (e.target as Element).closest('button')) return
     e.preventDefault()
     typeKey(e.key === 'Enter' ? '\r' : e.key === 'Backspace' ? '\b' : e.key.toUpperCase())
@@ -1043,5 +1072,6 @@ try {
   $('mouse-hint').hidden = true
   $('mechanics').hidden = false
   $('expand-panel').hidden = true
+  $('tape-focus').hidden = true
   updatePrinterStatus()
 }
