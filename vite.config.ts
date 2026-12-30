@@ -11,6 +11,7 @@ export default defineConfig({
       transformIndexHtml(html) {
         const licenses = [
           readFileSync('LICENSE', 'utf8'),
+          readFileSync('src/sounds/CREDITS.md', 'utf8'),
           ...[
             'three',
             'lucide',
