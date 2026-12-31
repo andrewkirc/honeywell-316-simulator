@@ -377,3 +377,194 @@ test('Altair · type a line, punch the device stream, read it back and halt on E
   assert.match(run(reader), /HARBOR REPORT/)
   assert.equal(reader.running, false)
 })
+
+test('88-DCDD · disk geometry, checked replacement, protection and independent snapshots', () => {
+  const { drive } = new Altair()
+  assert.equal(drive.mounted, false)
+  assert.throws(() => drive.readBlock(0))
+  assert.throws(() => drive.exportImage())
+  const image = new Uint8Array(337568)
+  image[0] = 0x4d
+  drive.mount(image)
+  image.fill(0)
+  assert.equal(drive.readBlock(0)[0], 0x4d)
+  const last = drive.capacity - 1
+  drive.seek(last)
+  drive.writeBlock(last, new Uint8Array(137).fill(0xab))
+  const snap = drive.exportImage()
+  assert.equal(snap.length, 77 * 32 * 137)
+  assert.equal(snap.at(-1), 0xab)
+  snap.fill(0)
+  drive.readBlock(last).fill(0)
+  drive.protected = true
+  const revision = drive.revision
+  assert.throws(() => drive.mount(new Uint8Array(337569)))
+  assert.throws(() => drive.writeBlock(last, new Uint8Array(137)))
+  assert.ok(drive.protected)
+  assert.equal(drive.position, last)
+  assert.equal(drive.revision, revision)
+  assert.equal(drive.readBlock(last)[0], 0xab)
+  drive.protected = false
+  assert.throws(() => drive.writeBlock(last, new Uint8Array(138)))
+  for (const n of [NaN, 1.5, -1, last + 1]) {
+    assert.throws(() => drive.seek(n))
+    assert.throws(() => drive.readBlock(n))
+    assert.throws(() => drive.writeBlock(n, new Uint8Array(137)))
+  }
+  drive.eject()
+  assert.ok(!drive.mounted && drive.revision > revision)
+  assert.throws(() => drive.seek(0))
+  drive.mount()
+  assert.deepEqual(drive.exportImage(), new Uint8Array(337568))
+})
+
+test('88-DCDD · the drive example homes from the innermost track and reads byte zero', () => {
+  const m = new Altair()
+  const disk = new Uint8Array(337568)
+  disk[0] = 0x4d
+  m.drive.mount(disk)
+  m.drive.seek(m.drive.capacity - 1)
+  m.drive.protected = true
+  const revision = m.drive.revision
+  m.load(assemble(m.drive.example.source))
+  assert.equal(run(m), 'M')
+  assert.equal(m.cpu.a, 0x4d)
+  assert.ok(!m.running && m.drive.protected)
+  assert.equal(m.drive.position, 0)
+  assert.equal(m.drive.revision, revision)
+  m.drive.eject()
+  m.action('reset')
+  assert.equal(run(m), '')
+  assert.equal(m.running, false)
+})
+
+test('88-DCDD · select, step, load, unload, sector gap and active-low status', () => {
+  const m = machine(`MVI A,1
+OUT 08H
+IN 08H
+XRA A
+OUT 08H
+IN 08H
+IN 09H
+MVI A,5
+OUT 09H
+IN 08H
+IN 09H
+IN 09H
+IN 09H
+MVI A,8
+OUT 09H
+IN 08H
+IN 0AH
+MVI A,80H
+OUT 08H
+IN 08H
+HLT`)
+  m.drive.mount()
+  const values = []
+  m.action('run')
+  for (let i = 0; i < 32 && m.running; i++) {
+    const input = m.memory[m.pc] === 0xdb
+    m.step()
+    if (input) values.push(m.cpu.a)
+  }
+  assert.deepEqual(values, [255, 0xa5, 255, 0x61, 0, 1, 2, 0xe5, 255, 255])
+  assert.equal(m.drive.position, 33)
+})
+
+test('88-DCDD · 8080 writes a sector, skips padding, then reads it from a remounted image', () => {
+  const setup = `XRA A
+OUT 08H
+MVI A,5
+OUT 09H
+WAIT: IN 09H
+ANI 3FH
+CPI 62
+JNZ WAIT`
+  const m = machine(setup + `
+MVI A,80H
+OUT 09H
+MVI B,137
+WRITE: IN 08H
+ANI 1
+JNZ WRITE
+MOV A,B
+OUT 0AH
+DCR B
+JNZ WRITE
+XRA A
+OUT 0AH
+HLT`)
+  m.drive.mount()
+  const revision = m.drive.revision
+  run(m)
+  assert.equal(m.running, false)
+  assert.ok(m.drive.revision > revision)
+  const expected = Uint8Array.from({ length: 137 }, (_, i) => 137 - i)
+  assert.deepEqual(m.drive.readBlock(63), expected)
+  const image = m.drive.exportImage()
+  assert.ok(image.slice(0, 63 * 137).every(n => n === 0))
+  assert.ok(image.slice(64 * 137).every(n => n === 0))
+  m.drive.mount(image)
+  m.load(assemble(setup + `
+LXI H,200H
+MVI B,137
+READ: IN 08H
+ANI 80H
+JNZ READ
+IN 0AH
+MOV M,A
+INX H
+DCR B
+JNZ READ
+IN 08H
+HLT`))
+  run(m)
+  assert.equal(m.running, false)
+  assert.deepEqual(m.memory.slice(0x200, 0x200 + 137), expected)
+  assert.equal(m.cpu.a & 128, 128)
+})
+
+test('88-DCDD · protection and reset prevent stray CPU writes', () => {
+  const m = machine(`XRA A
+OUT 08H
+MVI A,84H
+OUT 09H
+IN 08H
+MVI A,42
+OUT 0AH
+HLT`)
+  m.drive.mount()
+  m.drive.protected = true
+  const revision = m.drive.revision
+  run(m)
+  assert.equal(m.drive.revision, revision)
+  m.drive.protected = false
+  m.action('reset')
+  for (let n = 0; n < 5; n++) m.step()
+  assert.equal(m.cpu.a & 1, 0)
+  const next = m.pc
+  m.action('reset')
+  m.pc = next
+  run(m)
+  assert.equal(m.drive.readBlock(0)[0], 0)
+  assert.equal(m.drive.revision, revision)
+})
+
+test('88-DCDD · a sector interrupt wakes a polling 8080 via RST 7', () => {
+  const m = machine(`LXI SP,1000H
+XRA A
+OUT 08H
+MVI A,14H
+OUT 09H
+EI
+JMP $
+ORG 38H
+IN 09H
+HLT`)
+  m.drive.mount()
+  run(m)
+  assert.ok(!m.running)
+  assert.equal(m.cpu.sp, 0xffe)
+  assert.equal(m.cpu.a, 2)
+})

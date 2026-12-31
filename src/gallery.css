@@ -111,7 +111,6 @@ body:has(#gallery[open]) { overflow: hidden }
 .gallery-art::before, .gallery-art::after { position: absolute; content: ''; z-index: -1; opacity: .65 }
 .gallery-art::before { width: 73%; aspect-ratio: 1; top: 11%; border-radius: 50%; background: var(--sun) }
 .gallery-art::after { inset: 0; background-image: radial-gradient(#261e1330 .6px, transparent .8px); background-size: 8px 8px }
-.gallery-monogram { font: 900 3em 'Roboto Slab', serif; letter-spacing: -.06em }
 .gallery-year { position: absolute; left: 1.2em; top: 1em; letter-spacing: .04em }
 .gallery-art img { position: absolute; width: 94%; height: 86%; top: 11%; object-fit: contain; filter: drop-shadow(0 .65em .4em #44220e25); transition: transform .32s }
 [data-machine=h316] img { width: 100%; height: 105%; top: 1% }
@@ -211,7 +210,6 @@ body:has(#gallery[open]) { overflow: hidden }
   .gallery-art img { height: 77%; width: 98%; top: 15% }
   [data-machine=h316] img { height: 93%; width: 105%; top: 7% }
   .gallery-art .gallery-year { font-size: 10px; top: .7em; left: .85em }
-  .gallery-monogram { font-size: 2em }
   .machine-card .gallery-info { padding: 1.05em .92em .2em; min-width: 0 }
   .gallery-spec { font-size: 10px; padding-right: 1.6em; letter-spacing: .03em }
   .gallery-name { font-size: clamp(16px,4.6vw,21px); margin: .28em 0 .45em }

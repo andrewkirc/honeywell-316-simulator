@@ -392,3 +392,177 @@ test('8/E: remounting a reel discards a prefetched byte and preserves a pending 
   cpu.step()
   assert.equal(cpu.ac, 24)
 })
+
+test('TC08: operator images validate atomically and retain all twelve bits', () => {
+  const d = new PDP8E().drive
+  assert.equal(d.mounted, false)
+  assert.throws(() => d.exportImage(), /Mount/)
+  const bytes = new Uint8Array(380292)
+  bytes.set([0xbc, 0x0a], bytes.length - 2)
+  d.mount(bytes)
+  d.seek(42)
+  assert.equal(d.readWords(1473)[128], 0xabc)
+  assert.throws(() => d.readBlock(1473), /12-bit/)
+  assert.throws(() => d.seek(1474), /range/)
+  assert.throws(() => d.writeBlock(0, new Uint8Array(128)), /129/)
+  d.protected = true
+  assert.throws(() => d.writeBlock(0, new Uint8Array(129)), /protected/)
+  assert.throws(() => d.mount(bytes.slice(0, -1)), /380,292/)
+  bytes[1] = 16
+  assert.throws(() => d.mount(bytes), /12 bits/)
+  bytes[1] = 0
+  assert.deepEqual(d.exportImage(), bytes)
+  assert.equal(d.position, 42)
+  assert.ok(d.protected)
+  d.eject()
+  assert.throws(() => d.readBlock(0), /Mount/)
+})
+
+const writeTwo = `*0200
+        TAD (-2
+        DCA I (7754
+        TAD (0377
+        DCA I (7755
+        TAD (0340
+        DTLA
+        DTSF
+        JMP .-1
+        DTCA
+        DTRB
+        HLT
+*0400
+        1234
+        7654
+$ 0200`
+
+test('TC08: write data, pad to a full block, rewind and read back through the CPU', () => {
+  const {cpu, run} = boot(writeTwo)
+  const d = cpu.drive
+  d.mount()
+  d.writeBlock(0, new Uint8Array(129).fill(42))
+  const revision = d.revision
+  run()
+  assert.equal(cpu.running, false)
+  assert.equal(cpu.ac, 1)
+  assert.equal(cpu.memory[0o7754], 0)
+  assert.equal(cpu.memory[0o7755], 0o401)
+  assert.equal(d.revision, revision + 1)
+  assert.deepEqual(d.readWords(0), Uint16Array.of(0o1234, 0o7654, ...Array(127).fill(0)))
+  const raw = d.exportImage()
+  assert.deepEqual([...raw.slice(0, 4)], [0x9c, 2, 0xac, 15])
+  d.eject()
+  d.mount(raw)
+  d.seek(122)
+  cpu.load(assemble(d.example.source))
+  run()
+  assert.equal(cpu.ac, 0o1234)
+  assert.equal(cpu.memory[0o401], 0) // only the first word was requested
+  assert.equal(d.position, 0)
+  cpu.action('reset')
+  const block = new Uint8Array(129)
+  block.set([77, 67, 48, 49])
+  d.writeBlock(0, block)
+  d.protected = true
+  cpu.load(assemble(d.example.source))
+  run()
+  assert.equal(cpu.ac, 0o115)
+  assert.equal(cpu.running, false)
+})
+
+test('TC08: continuous search uses a fixed CA then reads the found block with incrementing CA', () => {
+  const {cpu, run} = boot(`TAD (-3; DCA I (7754
+    TAD (0040; DCA I (7755
+    TAD (0310; DTCA DTXA
+    DTSF; JMP .-1
+    TAD (-2; DCA I (7754
+    TAD (0030; DTXA
+    DTSF; JMP .-1
+    DTCA; DTRB; HLT`)
+  cpu.drive.mount()
+  const block = new Uint8Array(129)
+  block.set([97, 101])
+  cpu.drive.writeBlock(5, block)
+  cpu.drive.seek(3)
+  run(6)
+  assert.equal(cpu.drive.readBlock(20)[0], 0) // operator inspection leaves DMA in flight
+  run()
+  assert.equal(cpu.ac, 1)
+  assert.deepEqual([...cpu.memory.slice(0o40, 0o44)], [5, 97, 101, 0])
+  assert.equal(cpu.memory[0o7754], 0)
+  assert.equal(cpu.memory[0o7755], 0o42)
+  assert.equal(cpu.drive.position, 5)
+})
+
+test('TC08: continuous transfer crosses a block and reverse read returns the obverse complement', () => {
+  const {cpu, run} = boot(`TAD (-#130; DCA I (7754
+    TAD (0377; DCA I (7755
+    TAD (0320; DTLA; DTSF; JMP .-1
+    DTCA; DTRB; HLT`)
+  const d = cpu.drive
+  d.mount()
+  d.writeBlock(1, new Uint8Array(129).fill(0o42))
+  d.writeBlock(0, new Uint8Array(129).fill(0o11))
+  run()
+  assert.equal(cpu.ac, 1)
+  assert.equal(cpu.memory[0o400 + 128], 0o11)
+  assert.equal(cpu.memory[0o400 + 129], 0o42)
+  assert.equal(cpu.memory[0o400 + 130], 0)
+  cpu.load(assemble('TAD (-1; DCA I (7754; TAD (0377; DCA I (7755; TAD (0720; DTLA; DTSF; JMP .-1; DTCA; HLT'))
+  run()
+  assert.equal(cpu.memory[0o400], 0o5377)
+})
+
+test('TC08: write lock, missing reel, wrong unit, unsupported function, field and end zones report errors', () => {
+  const {cpu, run} = boot(writeTwo)
+  const d = cpu.drive
+  run()
+  assert.equal(cpu.ac, 0o4400)
+  d.mount()
+  d.protected = true
+  const before = d.revision
+  cpu.load(assemble(writeTwo))
+  run()
+  assert.equal(cpu.ac, 0o4400)
+  assert.equal(d.revision, before)
+  for (const [command, expected] of [['1200', 0o4400], ['0270', 0o4400], ['0200', 0o5000],
+    ['0600', 0o5000], ['0010; DTLB; TAD (0210', 0o4410]] as const) {
+    cpu.load(assemble('TAD (' + command + '; DTLA; DTSF; JMP .-1; DTCA; DTRB; HLT'))
+    run()
+    assert.equal(cpu.ac, expected)
+    assert.equal(cpu.running, false)
+  }
+})
+
+test('TC08: controller interrupt enters at 1, DTCA preserves DONE, DTXA clears flags', () => {
+  const {cpu, run} = boot(`*1
+    DTCA; DTRB; DCA 40; DTXA; DTRB; HLT
+    *200
+    TAD (214; DTLA; DTRA; DCA 41; ION; JMP .
+    *7755
+    42
+    $ 0200`)
+  cpu.drive.mount()
+  cpu.drive.seek(123)
+  run()
+  assert.equal(cpu.memory[0], 0o205)
+  assert.deepEqual([...cpu.memory.slice(0o40, 0o43)], [1, 0o214, 123])
+  assert.equal(cpu.ac, 0)
+  assert.equal(cpu.registers().IRQ, 0)
+  assert.equal(cpu.running, false)
+})
+
+test('TC08: unserviced normal-mode flag gives timing error, and CAF cancels pending DMA', () => {
+  const {cpu, run} = boot('TAD (0210; DTLA; DTSF; JMP .-1; JMP .')
+  cpu.drive.mount()
+  cpu.memory[0o7755] = 0o40
+  run(180)
+  cpu.pc = 0o400
+  cpu.memory[0o400] = 0o6772
+  cpu.step()
+  assert.equal(cpu.ac, 0o4101)
+  cpu.load(assemble('TAD (0340; DTLA; CAF; JMP .'))
+  const rev = cpu.drive.revision
+  run(100)
+  assert.equal(cpu.drive.revision, rev)
+  assert.equal(cpu.memory[0o7754], 0)
+})

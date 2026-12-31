@@ -11,6 +11,8 @@ const devices = new Map<string, number>([
   ['PCE', 0o6020], ['PSF', 0o6021], ['PCF', 0o6022], ['PPC', 0o6024], ['PLS', 0o6026],
   ['KCF', 0o6030], ['KSF', 0o6031], ['KCC', 0o6032], ['KRS', 0o6034], ['KIE', 0o6035], ['KRB', 0o6036],
   ['TFL', 0o6040], ['TSF', 0o6041], ['TCF', 0o6042], ['TPC', 0o6044], ['TSK', 0o6045], ['TLS', 0o6046],
+  ['DTRA', 0o6761], ['DTCA', 0o6762], ['DTXA', 0o6764], ['DTLA', 0o6766],
+  ['DTSF', 0o6771], ['DTRB', 0o6772], ['DTLB', 0o6774],
 ])
 const names = new Map([...devices].map(([name, code]) => [code, name]))
 const micro = new Map<string, number>([
@@ -192,6 +194,7 @@ export function assemble(source: string): Assembly {
       if (pair === 'PCF PPC') return 0o6026
       if (pair === 'KCC KRS') return 0o6036
       if (pair === 'TCF TPC') return 0o6046
+      if (pair === 'DTCA DTXA') return 0o6766
       if (args.length) throw Error('Unexpected operand for ' + name)
       return devices.get(name)!
     }

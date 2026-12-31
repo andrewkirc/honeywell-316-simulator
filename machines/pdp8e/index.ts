@@ -2,14 +2,16 @@ import type { Assembly, Computer, PanelState } from '../../src/computer'
 import { assemble, disassemble, MASK, operand } from './assembler'
 import { programs } from './programs'
 import { decodeTape, encodeTape, tapes } from './tapes'
+import { DECtape } from './dectape'
 
-// PDP-8/E, field 0, KL8-E console and PC8-E high speed tape interface.
-// All host I/O uses a full eight-bit frame. KRB sees the ASR-33 mark bit.
+// PDP-8/E, field 0, KL8-E console, PC8-E paper tape and TC08 DECtape.
+// The paper devices use eight-bit frames. KRB sees the ASR-33 mark bit.
 export class PDP8E implements Computer {
   readonly radix = 8
   readonly addressBits = 12
   readonly wordBits = 12
   readonly memory = new Uint16Array(4096)
+  readonly drive = new DECtape()
   readonly programs = programs
   readonly tapes = tapes
   readonly tapeFormat = 'RIM'
@@ -61,7 +63,7 @@ export class PDP8E implements Computer {
 
   private get request() {
     return (this.consoleInterrupt && (this.count > 0 || this.printerFlag)) ||
-      (this.tapeInterrupt && (this.readerFlag || this.punchFlag))
+      (this.tapeInterrupt && (this.readerFlag || this.punchFlag)) || this.drive.interrupt
   }
   private get status() {
     return (this.link << 11) | (+this.request << 9) | (+this.enabled << 7)
@@ -93,6 +95,7 @@ export class PDP8E implements Computer {
 
   /** INITIALIZE affects I/O flags, AC, Link and interrupt logic. It preserves core and PC. */
   private clear() {
+    this.drive.clear()
     this.ac = this.link = 0
     this.enabled = this.delay = false
     this.consoleInterrupt = this.tapeInterrupt = true
@@ -153,6 +156,7 @@ export class PDP8E implements Computer {
     if (when) this.pc = (this.pc + 1) & MASK
   }
   private iot(word: number) {
+    if ((word & 0o7760) === 0o6760) return this.drive.iot(word, this)
     switch (word) {
       case 0o6000: this.skip(this.enabled); this.enabled = false; break // SKON
       case 0o6001: // ION
@@ -231,6 +235,7 @@ export class PDP8E implements Computer {
   }
   step() {
     if (!this.power) return
+    this.drive.tick(this.memory)
     if (this.printerDelay && !--this.printerDelay) this.printerFlag = true
     if (this.punchDelay && !--this.punchDelay) this.punchFlag = true
     if (this.reading) {

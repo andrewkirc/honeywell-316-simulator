@@ -38,6 +38,7 @@
     <div class="wb-page" data-page="console">
       <div class="row program-tools">
         <h2><button class="program-browse" data-cmd="programs" aria-haspopup="dialog"><i data-icon="library"></i>Program library</button></h2>
+        <button class="plain drive-button" data-cmd="drive" aria-haspopup="dialog"><i data-icon="drive"></i>Drive</button>
         <button class="plain program-share" data-cmd="shareLoaded" aria-haspopup="dialog"><i data-icon="share"></i>Share</button>
       </div>
       <div class="picker">
@@ -106,6 +107,7 @@
     </div>
     <div class="wb-page" data-page="tapes" hidden>
       <div class="wb-row"><span class="wb-kicker" data-el="format"></span>
+        <button class="plain" data-cmd="tapeDrive" aria-haspopup="dialog">Drive</button>
         <button class="wb-link" data-cmd="fast"></button></div>
       <select data-el="reel" aria-label="Mounted tape"></select>
       <p data-el="tapeNotes"></p>
@@ -163,6 +165,7 @@
     <h4>Assembly and memory</h4>
     <p data-el="syntax"></p>
     <p>Select an address in Memory. Deposit writes one word. Set PC sets the next instruction. Break toggles a stop before that address. Trace shows the last 24 instructions, newest first. Restart reloads the original program and clears the paper.</p>
+    <p data-el="drive-help">Choose Drive in Console to open a disk or magnetic reel image. Program library can mount a copy of any listing. Write editor appends a listing to the medium. Inspect data to try a CPU read. Save image before closing the page.</p>
     <h4>Tape and teletype</h4>
     <p data-el="devices"></p>
     <p>Load program reads a complete object tape from the start. Print listing sends bytes to paper. To keyboard sends them as keystrokes. Punch editor assembles your draft and makes an object tape. Save your recordings before reloading the page.</p>

@@ -10,10 +10,10 @@
     "build": "tsc --noEmit && vite build",
     "build:gallery": "tsc --noEmit && vite build --mode gallery --outDir dist/gallery",
     "new:machine": "tsx scripts/new-machine.ts",
-    "test": "tsx --test tests/cpu.test.ts tests/programs.test.ts tests/machine.test.ts tests/paper.test.ts tests/tape.test.ts tests/tape-print.test.ts tests/lunar.test.ts tests/exhibits.test.ts tests/lab.test.ts tests/catalog.test.ts tests/exhibits-registry.test.ts examples/teaching-4/test.mjs tests/session.test.ts machines/pdp8e/machine.test.ts machines/altair-8800/machine.test.ts",
+    "test": "tsx --test tests/cpu.test.ts tests/programs.test.ts tests/machine.test.ts tests/paper.test.ts tests/tape.test.ts tests/tape-print.test.ts tests/lunar.test.ts tests/exhibits.test.ts tests/lab.test.ts tests/catalog.test.ts tests/exhibits-registry.test.ts examples/teaching-4/test.mjs tests/session.test.ts tests/storage.test.ts machines/pdp8e/machine.test.ts machines/altair-8800/machine.test.ts",
     "preview": "vite preview",
     "model": "node scripts/export.mjs",
-    "smoke": "node tests/smoke.mjs && node tests/tape-smoke.mjs && node tests/audio-smoke.mjs && node tests/library-smoke.mjs && node tests/gallery-smoke.mjs && node tests/workbench-smoke.mjs",
+    "smoke": "node tests/smoke.mjs && node tests/tape-smoke.mjs && node tests/audio-smoke.mjs && node tests/library-smoke.mjs && node tests/gallery-smoke.mjs && node tests/workbench-smoke.mjs && node tests/drive-smoke.mjs && node --import tsx tests/starter-smoke.mjs",
     "posters": "node scripts/posters.mjs"
   },
   "dependencies": {

@@ -58,6 +58,10 @@ export function benchLibrary(ui: BenchUI, s: Session, entry: Exhibit, app: Museu
   }
   const library: Library = {
     id: entry.id, name: entry.name, catalog: s.cpu.programs.map(listing),
+    storage: s.cpu.drive && {
+      drive: s.cpu.drive, button: cmd('drive'), draft: () => listing(draft()),
+      pause() { s.pause(); ui.sync() },
+    },
     tape: source => s.cpu.encodeTape(s.cpu.assemble(source)),
     load: item => replace(program(item), true),
     inspect: item => replace(program(item), false),
@@ -77,6 +81,11 @@ export function benchLibrary(ui: BenchUI, s: Session, entry: Exhibit, app: Museu
     return options.map(item => ({ item, title: item.name, glyph: programIcon(item), current: s.program === item }))
   }, item => replace(item, true))
   const open = () => programsUI.open(library)
+  for (const name of ['drive', 'tapeDrive']) {
+    cmd(name).hidden = !library.storage
+    on(name, () => programsUI.drive(library))
+  }
+  el('drive-help').hidden = !library.storage
   on('programs', open)
   on('browse', () => programsUI.open(library, 'Saved'))
   on('save', () => programsUI.keep(library, listing(draft())))
@@ -107,7 +116,9 @@ export function benchLibrary(ui: BenchUI, s: Session, entry: Exhibit, app: Museu
     } catch { notice('Could not read the source file.') }
   }
   function visit(link: string) {
-    if (link === 'library' || link === 'games') {
+    if (link === 'drive' && library.storage) {
+      programsUI.drive(library)
+    } else if (link === 'library' || link === 'games') {
       programsUI.open(library, link === 'games' ? 'Games' : 'All')
     } else if (link.startsWith('program=')) {
       const p = s.cpu.programs.find(p => p.id === link.slice(8))

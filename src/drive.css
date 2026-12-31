@@ -1,0 +1,94 @@
+.package-foot { display: flex; align-items: center; padding-right: 20px }
+.drive-button.has-medium { color: #28674a; font-weight: 650 }
+.drive-button.has-medium::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #438657;
+  box-shadow: 0 0 0 2px #4386571a;
+}
+.package-foot p { flex: 1 }
+#drive-dialog { width: min(882px, 95vw); max-height: 94dvh; overscroll-behavior: contain }
+#drive-dialog .modal-title { padding-block: 12px }
+.drive-layout { display: grid; grid-template-columns: 51% 49%; font-size: 14px }
+.drive-left, .drive-right { padding: 23px; min-width: 0 }
+.drive-left { background: #f3efe6; border-right: 1px solid var(--rule) }
+#drive-model {
+  background: radial-gradient(ellipse at 40% 15%, #f6f1e6, #ddd3bf);
+  border: 1px solid #dcd4c4;
+  border-radius: 8px;
+  padding: 0 12px;
+}
+#drive-model svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  font-family: Arial, sans-serif;
+  filter: drop-shadow(0 5px 3px #402d1955);
+}
+.turntable { transform-origin: center; transform-box: fill-box }
+.inserting { opacity: 0 }
+.drive-transport { gap: 8px; margin: 6px 0 14px }
+.drive-transport button { min-height: 32px }
+#drive-position, #drive-state, #drive-contents label {
+  font: 500 12px/1.4 var(--mono);
+  text-transform: uppercase;
+  color: var(--sub);
+}
+#drive-state { color: var(--red); letter-spacing: 1px }
+#drive-position { color: var(--ink) }
+.drive-tools { display: flex; gap: 7px; flex-wrap: wrap }
+#drive-dialog :is(.outline,.primary) { gap: 6px; flex: 1; padding-inline: 9px; font-size: 13px }
+#drive-dialog .drive-tools .outline { height: 37px }
+#drive-dialog p { font-size: 13px; line-height: 1.55; color: var(--sub); margin: 12px 0 0; overflow-wrap: anywhere }
+#drive-dialog #drive-message { margin: 0 0 18px; color: #575047 }
+#drive-dialog #drive-message.warning { color: #aa301e }
+#drive-name { margin: 9px 0; font: 900 26px/1.16 'Roboto Slab',serif; letter-spacing: -.7px; overflow-wrap: anywhere }
+.drive-lock { display: flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer }
+#drive-protect { width: 16px; height: 16px; accent-color: var(--red) }
+#drive-files { display: block; width: 100%; margin: 6px 0 12px; font: 500 14px Inter,sans-serif; text-overflow: ellipsis }
+#drive-contents .row, #drive-seek { gap: 8px }
+#drive-write { width: 100%; margin: 10px 0 3px }
+#drive-browse { min-height: 39px; font-size: 13px; color: var(--red) }
+#drive-inspect { margin-top: 11px }
+#drive-inspect summary { font-size: 13px }
+#drive-seek { display: flex; align-items: center; font-size: 13px }
+#drive-address { min-width: 0; width: 72px }
+#drive-seek button { max-width: 80px }
+#drive-bytes { white-space: pre; background: #272722; color: #f5e4b8; border-radius: 6px; font: 500 12px/1.65 var(--mono); padding: 11px; max-height: 108px; overflow: auto; margin: 12px 0 }
+#drive-example { margin-top: 10px }
+@media (max-width: 850px) {
+  .drive-left, .drive-right { padding: 16px }
+  #drive-dialog :is(.outline,.primary) svg { display: none }
+}
+@media (max-width: 700px) {
+  #drive-dialog { width: min(96vw, 464px) }
+  #drive-dialog .modal-title { padding: 9px 14px }
+  #drive-title { font-size: 17px; line-height: 1.24; letter-spacing: -.5px }
+  .drive-layout { display: block }
+  .drive-left, .drive-right { padding: 14px }
+  .drive-left { border-right: 0; border-bottom: 1px solid var(--rule) }
+  #drive-model svg { max-height: 22dvh }
+  .drive-transport { margin: 3px 0 7px }
+  #drive-dialog #drive-format { margin: 9px 0 0; font-size: 12px }
+  #drive-dialog #drive-message { margin: 0 0 10px }
+  #drive-name { font-size: 21px; margin-block: 6px }
+  #drive-files, #drive-address { font-size: 16px }
+  #drive-dialog :is(.outline,.primary) { font-size: 12px; padding-inline: 6px }
+  .package-foot { display: block; padding: 0 0 14px }
+  .package-foot button { margin-left: 14px }
+  #drive-position { font-size: 10px }
+  #drive-state { font-size: 11px }
+}
+@media (max-width: 430px) {
+  .program-tools .plain svg, .drive-transport .plain svg { display: none }
+  .program-tools { gap: 8px }
+  .program-tools .program-browse { font-size: 13px; gap: 5px }
+  #drive-bytes { font-size: 10px; padding-inline: 6px }
+}
+@media (max-width: 360px) {
+  #console .program-tools .program-browse svg { display: none }
+  #console #status { font-size: 10px; letter-spacing: .3px }
+  .drive-tools { gap: 4px }
+}

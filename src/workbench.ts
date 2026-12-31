@@ -1,4 +1,5 @@
 import './workbench.css'
+import { setPoster } from './placeholder'
 import template from './workbench.html?raw'
 import type { Exhibit, MachineTool } from './exhibits-registry'
 import type { Mechanics } from './mechanics'
@@ -30,7 +31,7 @@ export interface Museum {
 }
 export interface Definition {
   createMachine(): Computer
-  makeModel(): Cabinet
+  makeModel?(): Cabinet
   panelY: number
   widthInches: number
   depthInches: number
@@ -343,15 +344,17 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
     audio()
     if (!viewer && !canvas.hidden) {
       try {
-        viewer = workbenchView(canvas, def.makeModel(), def, physical, hover)
+        if (def.makeModel) viewer = workbenchView(canvas, def.makeModel(), def, physical, hover)
       } catch (error) {
         console.warn('3D viewer unavailable', error)
+      }
+      if (!viewer) {
         canvas.hidden = true
         get('.wb-views').hidden = get('.wb-zoom').hidden = true
         const poster = el<HTMLImageElement>('poster')
-        poster.src = entry.poster!
+        setPoster(poster, entry)
         poster.hidden = false
-        el('hint').textContent = 'WebGL unavailable · Use the console controls'
+        el('hint').textContent = def.makeModel ? 'WebGL unavailable · Use the console controls' : 'Use the console controls'
       }
     }
     if (!cmd('cabinet').hasAttribute('aria-pressed')) look('cabinet')

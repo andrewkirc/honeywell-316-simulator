@@ -1,6 +1,6 @@
 # DEC PDP-8/E
 
-This exhibit models a single field of 4,096 twelve-bit words, an ASR-33 connected through a KL8-E and a PC8-E paper tape reader and punch. All numbers on the console are octal. Every bundled program runs as PDP-8 instructions, including the game logic and printer output.
+This exhibit models a single field of 4,096 twelve-bit words, an ASR-33 connected through a KL8-E, a PC8-E paper tape reader and punch, and a TC08 DECtape controller. The console displays addresses and words in octal. Every bundled program runs as PDP-8 instructions, including the game logic and printer output.
 
 ## First visit
 
@@ -54,14 +54,48 @@ $ START
 | 02, high-speed punch | PCE, PSF, PCF, PPC, PLS |
 | 03, keyboard | KCF, KSF, KCC, KRS, KIE, KRB |
 | 04, printer | TFL, TSF, TCF, TPC, TSK, TLS |
+| 76, TC08 command | DTRA, DTCA, DTXA, DTLA |
+| 77, TC08 status | DTSF, DTRB, DTLB |
 
 The keyboard sets the high bit and queues up to 4,096 frames. Use `AND (177` after `KRB` for seven-bit ASCII. Printer output preserves the full byte for recording. Use TFL to prime a TSF loop after Clear. The dedicated reader supplies all eight bits on request. An RFC with no frame available stays pending. The duplicator uses octal `004` as an end marker by convention.
 
 **Load program** validates and deposits a complete object tape in core. It accepts RIM and checksummed field-zero BIN sections. **Punch editor** produces RIM. See [tapes/index.ts](tapes/index.ts) for the formats. RIM uses two six-bit frames each for address and data, channel 7 on the first address frame, and octal `200` leader and trailer. It has no checksum or entry point. The museum punches the start word first and starts a loaded image at its first data address. Set PC manually for a different entry point. **Record ASR** captures the teletype stream. **Record device** captures PC8-E punch instructions.
 
+## DECtape
+
+The [TC08 controller](dectape.ts) and the museum program library share one mounted reel on unit 8 (select code 0). **Clear** and loading another program leave the reel mounted. The [SIMH PDP-8 image format](https://opensimh.org/simdocs/simh_doc.html) uses 1,474 blocks of 129 words. Each 12-bit word occupies a little-endian 16-bit slot, giving a full image of 380,292 bytes. Use a full PDP-8 image with the upper four bits of each slot clear. The museum library stores one byte per word. A PDP-8 program can use all twelve bits.
+
+To read the first word, rewind a museum program reel and run this in Editor. The accumulator should show `0115`, the letter M at the start of the museum header. A missing reel reports `4400`.
+
+```text
+*0200
+        TAD (-1
+        DCA I (7754     / Transfer one word
+        TAD (0377
+        DCA I (7755     / Buffer address minus one
+        TAD (0320       / Forward continuous read
+        DTLA
+        DTSF
+        JMP .-1
+        DTCA            / Stop and keep status
+        DTRB
+        SPA
+        HLT             / Error, inspect AC
+        CLA
+        TAD I (0400
+        HLT
+$ 0200
+```
+
+To try a write, **mount a blank, writable reel**. Replace `0320` with `0340` and insert two lines before `$ 0200` containing `*0400` and `1234`. The write replaces a whole block and pads the remaining words with zeros. Rewind and run the original read example to check that AC now contains `1234`. Export the image to keep the data.
+
+The [DEC TC08 manual, sections 2.3–2.6](https://www.bitsavers.org/pdf/dec/dectape/tc08/DEC-08-H3DA-D_TC08_Jun70.pdf#page=19), describes motion, the registers and the data break interface. `DTLA` combines `DTCA` and `DTXA`. Command `0600` rewinds to the reverse end zone, which raises the expected end flag. `0210` searches for the next block number and deposits it at the fixed address in `7755`. Switch immediately to a read or write command to transfer that block. Data transfers increment `7755` before each word. Normal mode signals each block. Continuous mode (add `0100`) signals when the negative count at `7754` reaches zero. Add `0004` to enable the controller's interrupt request. `DTSF` skips on completion or error. `DTRB` reports completion in bit 11 and any error in bit 0.
+
+The model transfers a block at a time with instruction-based delays. It supports movement, search, read and write in either direction, including the reversed order and inverted polarity of the tape lines. It reports end-of-tape, select and unserviced-flag timing errors. Write protection, uninstalled units, nonzero DMA fields and unsupported data functions raise a select error. It omits inertia, individual track timing, parity faults, read-all and write-all operations, track formatting and OS/8 filesystem support.
+
 ## Scope and verification
 
-The model steps complete instructions. It approximates device timing and panel signals. Printer and punch flags return after two instruction ticks, while the host controls visible paper speed. STATE samples the fetch boundary and BUS shows the last memory transfer. Exam and Dep select MD automatically. The single-step control advances an instruction. EXTD ADDR has no effect in field zero. SW appears in STATE. There is no memory extension, time sharing, EAE, storage controller, bootstrap ROM or operating system. Uninstalled IOT devices ignore requests and the optional SGT condition is always false.
+The model steps complete instructions. It approximates device timing and panel signals. Printer and punch flags return after two instruction ticks, while the host controls visible paper speed. STATE samples the fetch boundary and BUS shows the last memory transfer. Exam and Dep select MD automatically. The single-step control advances an instruction. EXTD ADDR has no effect in field zero. SW appears in STATE. There is no memory extension, time sharing, EAE, bootstrap ROM or operating system. Uninstalled IOT devices ignore requests and the optional SGT condition is always false.
 
 From the project root, run `node --import tsx --test machines/pdp8e/machine.test.ts`. The [tests](machine.test.ts) exercise every bundled listing, all 4,096 disassembly inputs, instruction semantics, device flags, interrupts, panel entry and tape validation.
 

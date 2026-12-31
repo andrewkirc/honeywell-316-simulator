@@ -1,3 +1,5 @@
+import { MagneticReel } from '../machines/h316/drive'
+
 /** Honeywell 316, one 4K core module, normal addressing. See CPU.md and BX47. */
 const WORD = 0xffff,
   SIGN = 0x8000,
@@ -140,6 +142,7 @@ export interface Image {
 }
 
 export class H316 {
+  readonly drive = new MagneticReel()
   readonly memory = new Uint16Array(ADDR + 1)
   a = 0
   b = 0
@@ -184,6 +187,7 @@ export class H316 {
 
   /** Panel MSTR CLEAR leaves the magnetic core (including X) intact. */
   masterClear() {
+    this.drive.clear()
     this.a = this.b = this.pc = this.steps = this.shiftCount = 0
     this.carry = this.doublePrecision = this.interruptsEnabled = this.enablePending = false
     this.halted = this.ttyOutput = true
@@ -454,6 +458,29 @@ export class H316 {
   }
 
   private io(ir: number) {
+    if ((ir & 0o77) === 0o10) {
+      const fn = (ir >>> 6) & 0o17
+      switch (ir >>> 14) {
+        case 0: return this.drive.control(fn)
+        case 1:
+          if (this.drive.skip(fn)) this.advance()
+          return
+        case 2: {
+          if (fn !== 0 && fn !== 0o10) throw Error('Unsupported magnetic tape input')
+          if (fn) this.a = 0
+          const word = this.drive.readWord()
+          if (word !== undefined) {
+            this.a |= word
+            this.advance()
+          }
+          return
+        }
+        case 3:
+          if (fn) throw Error('Unsupported magnetic tape output')
+          if (this.drive.writeWord(this.a)) this.advance()
+          return
+      }
+    }
     // A standalone CPU has an always-connected, instantaneous terminal.
     const idle = this.teletypeIdle?.() ?? true
     switch (ir) {

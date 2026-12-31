@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { execFileSync } from 'node:child_process'
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { buildRegistry } from '../src/exhibits-registry'
@@ -13,22 +13,27 @@ const base = Object.freeze({
 const path = (id: string, file = 'machine.json') => '../machines/' + id + '/' + file
 const manifest = { [path('teaching-4')]: base }
 
+function scaffold(cwd: string, ...args: string[]) {
+  execFileSync(process.execPath, ['--import', import.meta.resolve('tsx'), resolve('scripts/new-machine.ts'), ...args],
+    { cwd, stdio: 'pipe' })
+}
+
 test('scaffolding, one-folder discovery and safe offline embedding', (t) => {
   const cwd = mkdtempSync(join(tmpdir(), 'core-memory-'))
   t.after(() => rmSync(cwd, { force: true, recursive: true }))
   const root = join(cwd, 'machines')
   mkdirSync(root)
-  const scaffold = (id: string) =>
-    execFileSync(process.execPath, ['--import', import.meta.resolve('tsx'), resolve('scripts/new-machine.ts'), id],
-      { cwd, stdio: 'pipe' })
-  scaffold('h316')
-  scaffold('demo')
+  scaffold(cwd, 'h316')
+  scaffold(cwd, 'demo')
   const file = join(root, 'demo', 'machine.json')
+  assert.deepEqual(readdirSync(join(root, 'demo')), ['machine.json'])
+  assert.deepEqual(Object.keys(JSON.parse(readFileSync(file, 'utf8'))).sort(),
+    ['author', 'license', 'name', 'summary', 'version'])
   const name = 'Test </script> <b>Ω</b>'
   writeFileSync(file, JSON.stringify({ ...base, name }))
-  assert.throws(() => scaffold('demo'))
+  assert.throws(() => scaffold(cwd, 'demo'))
   assert.equal(JSON.parse(readFileSync(file, 'utf8')).name, name)
-  assert.throws(() => scaffold('../invalid'))
+  assert.throws(() => scaffold(cwd, '../invalid'))
   cpSync('examples/teaching-4', join(root, 'teaching-4'), { recursive: true })
   const embedded = galleryData(root)
   assert.equal(embedded.includes('<'), false)
@@ -38,6 +43,35 @@ test('scaffolding, one-folder discovery and safe offline embedding', (t) => {
   assert.deepEqual(records[2].tools, ['programs'])
   assert.match(records[2].html, /<script id="cpu">/)
   assert.match(records[2].poster, /^data:image\/svg\+xml;base64,/)
+})
+
+test('new:machine --console creates a runnable, tested exhibit without requiring art', (t) => {
+  const cwd = mkdtempSync(join(tmpdir(), 'museum-starter-'))
+  t.after(() => rmSync(cwd, { force: true, recursive: true }))
+  const root = join(cwd, 'machines')
+  mkdirSync(root)
+  scaffold(cwd, 'h316')
+  scaffold(cwd, 'workshop-4', '--console')
+  const dir = join(root, 'workshop-4')
+  assert.deepEqual(readdirSync(dir).sort(), ['index.html', 'machine.json', 'test.mjs'])
+  const html = readFileSync(join(dir, 'index.html'), 'utf8')
+  const records = JSON.parse(galleryData(root))
+  const starter = records.find((entry: { id: string }) => entry.id === 'workshop-4')
+  assert.equal(starter.name, 'WORKSHOP 4')
+  assert.equal(starter.bits, 4)
+  assert.deepEqual(starter.tools, ['programs'])
+  assert.equal(starter.poster, undefined)
+  assert.equal(starter.html, html)
+  assert.match(html, /<h1>WORKSHOP 4<\/h1>/)
+
+  // A nested test run must have its own context or Node can skip it entirely.
+  const report = execFileSync(process.execPath, ['--test', '--test-reporter=tap', 'test.mjs'], {
+    cwd: dir, encoding: 'utf8', env: { ...process.env, NODE_TEST_CONTEXT: undefined },
+  })
+  assert.match(report, /^# pass [1-9]/m)
+  writeFileSync(join(dir, 'index.html'), '<p>Contributor edits</p>')
+  assert.throws(() => scaffold(cwd, 'workshop-4', '--console'))
+  assert.equal(readFileSync(join(dir, 'index.html'), 'utf8'), '<p>Contributor edits</p>')
 })
 
 test('machines need no common architecture, host, artwork or simulator', () => {

@@ -8,6 +8,8 @@ import {
   type Listing,
 } from './catalog'
 import { showPackage, thumbnail, mediumName } from './packaging'
+import { setupDrive, driveLabel } from './drive-ui'
+import type { RemovableDrive } from './storage'
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const input = (id: string) => el<HTMLInputElement>(id)
@@ -74,6 +76,7 @@ export function quickPicker<T>(
 }
 
 export interface Library {
+  storage?: { drive: RemovableDrive; button: HTMLButtonElement; pause(): void; draft(): Listing }
   id: string
   name: string
   catalog: Entry[]
@@ -97,6 +100,7 @@ function download(app: Library, entry: Entry, tape: boolean) {
 // One set of native dialogs serves every machine. A new route closes any
 // active dialog before it can apply changes to the next computer.
 export function setupLibrary() {
+  const drive = setupDrive(open)
   let app: Library
   const incoming = new Map<string, Entry>()
   const key = () => app.id + '.library.v1'
@@ -135,6 +139,21 @@ export function setupLibrary() {
     )
     el('forget').hidden = entry.category !== 'Saved'
     el('library-keep').hidden = entry.category !== 'Shared'
+    for (const id of ['library-mount', 'package-mount']) {
+      const mount = el(id)
+      mount.hidden = !app.storage
+      if (app.storage) {
+        const device = app.storage.drive
+        const label = driveLabel(device)
+        mount.querySelector('span')!.textContent = (entry.medium === device.kind ? 'Mount ' : 'Make ') + label
+        mount.onclick = () => {
+          try { drive(app, entry) } catch (e) {
+            dialog('package-dialog').close()
+            text('entry-error', error(e))
+          }
+        }
+      }
+    }
     el('library-load').querySelector('span')!.textContent =
       entry === helpFor ? 'Back to console' : 'Load program'
     el('library-load').querySelector('svg')!.style.display = entry === helpFor ? 'none' : ''
@@ -326,8 +345,8 @@ export function setupLibrary() {
   link.onclick = () => link.select()
 
   function close() {
-    for (const modal of [dialog('package-dialog'), share, save, browser]) if (modal.open) modal.close()
+    for (const modal of [dialog('drive-dialog'), dialog('package-dialog'), share, save, browser]) if (modal.open) modal.close()
   }
   window.addEventListener('hashchange', close)
-  return { open, keep, share: shareProgram, close }
+  return { open, keep, share: shareProgram, close, drive }
 }

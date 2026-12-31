@@ -132,6 +132,7 @@
           <section id="console" class="page">
             <div class="row program-tools">
               <h2><button class="program-browse" id="browse" aria-haspopup="dialog"><i data-i="library"></i>Program library</button></h2>
+              <button class="plain drive-button" id="open-drive" aria-haspopup="dialog"><i data-i="drive"></i>Drive</button>
               <button class="plain program-share" id="share" aria-haspopup="dialog"><i data-i="share"></i>Share</button>
               <span id="status" role="status"></span>
             </div>
@@ -203,6 +204,7 @@
           <section class="page" id="tape" hidden aria-label="Honeywell 316 paper tape">
             <div class="row">
               <h2>H316 · Paper tape</h2>
+              <button class="plain" id="tape-drive" aria-haspopup="dialog">Magnetic reel</button>
               <button id="tape-focus" class="plain"><i data-i="scan"></i>Inspect</button>
             </div>
             <div class="row tape-select">
@@ -412,6 +414,7 @@
             </div>
             <div class="row exports">
               <button class="plain" id="library-share"><i data-i="share"></i>Share</button>
+              <button class="plain" id="library-mount" aria-haspopup="dialog"><i data-i="drive"></i><span></span></button>
               <button class="plain" id="library-tape"><i data-i="tape"></i>Save .tap</button>
               <button class="plain" id="library-keep"><i data-i="bookmark"></i>Save</button>
               <button class="plain" id="forget"><i data-i="trash"></i>Delete</button>
@@ -428,7 +431,62 @@
         <button class="square close" aria-label="Close package"><i data-i="x"></i></button>
       </div>
       <div id="package-view"></div>
-      <p id="package-note"></p>
+      <div class="package-foot">
+        <p id="package-note"></p>
+        <button id="package-mount" class="primary" aria-haspopup="dialog"><i data-i="drive"></i><span></span></button>
+      </div>
+    </dialog>
+    <dialog id="drive-dialog" aria-labelledby="drive-title">
+      <div class="row modal-title">
+        <h3 id="drive-title"></h3>
+        <button class="square close" aria-label="Close drive"><i data-i="x"></i></button>
+      </div>
+      <div class="drive-layout">
+        <div class="drive-left">
+          <div id="drive-model" aria-hidden="true"></div>
+          <div class="row drive-transport">
+            <button id="drive-home" class="plain"><i data-i="reset"></i><span>Rewind</span></button>
+            <output id="drive-position"></output>
+            <button id="drive-eject" class="plain"><i data-i="eject"></i>Eject</button>
+          </div>
+          <div class="drive-tools">
+            <button class="outline" id="drive-new"><i data-i="plus"></i>Blank</button>
+            <button class="outline" id="drive-open"><i data-i="load"></i>Open image</button>
+            <input type="file" id="drive-file" hidden>
+            <button class="outline" id="drive-save"><i data-i="save"></i>Save image</button>
+          </div>
+          <p id="drive-format"></p>
+        </div>
+        <div class="drive-right">
+          <div class="row">
+            <span id="drive-state"></span>
+            <label class="drive-lock"><input type="checkbox" id="drive-protect"> Write protect</label>
+          </div>
+          <h4 id="drive-name"></h4>
+          <p role="status" id="drive-message"></p>
+          <div id="drive-contents">
+            <label for="drive-files">Programs</label>
+            <select id="drive-files"></select>
+            <div class="row">
+              <button class="primary" id="drive-load"><i data-i="load"></i>Load program</button>
+              <button class="outline" id="drive-source"><i data-i="code"></i>View source</button>
+            </div>
+          </div>
+          <button class="outline" id="drive-write"><i data-i="plus"></i><span></span></button>
+          <button class="plain" id="drive-browse"><i data-i="library"></i>Choose from program library</button>
+          <details id="drive-inspect">
+            <summary>Inspect data &amp; try CPU input</summary>
+            <form id="drive-seek">
+              <label for="drive-address"></label>
+              <input id="drive-address" type="number" required min="0" step="1">
+              <button class="outline" type="submit">Seek</button>
+            </form>
+            <pre id="drive-bytes" tabindex="0"></pre>
+            <p id="drive-result"></p>
+            <button class="outline" id="drive-example"><i data-i="code"></i>Load CPU read example</button>
+          </details>
+        </div>
+      </div>
     </dialog>
     <dialog id="keep-dialog" aria-labelledby="save-title">
       <div class="row modal-title">
@@ -511,6 +569,8 @@
           they print locally. Use the Editor to queue a line of input in advance. Modifier keys and special
           service keys are decorative.
         </p>
+        <h4>Magnetic reel</h4>
+        <p>Open Drive in Console to mount a blank reel or a SIMH reel image. In Program library choose Mount reel to make a copy of a listing. Write editor appends another listing. Inspect data to try a CPU read from the reel. Save image before closing the page.</p>
         <h4>Paper tape</h4>
         <p>
           Open <strong>Tape</strong> or click the reader beside the keyboard. Try the

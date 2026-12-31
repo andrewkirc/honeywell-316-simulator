@@ -45,7 +45,7 @@ export function shareSite(page: Pick<Location, 'origin' | 'pathname'> | undefine
 
 // Only copy the four text fields. Imported data cannot select a built-in
 // program, supply markup or request execution.
-function validate(value: unknown): Listing {
+export function validateListing(value: unknown): Listing {
   if (!value || typeof value !== 'object') throw Error('Invalid program record.')
   const { title, author, instructions, source } = value as Listing
   if (
@@ -67,13 +67,13 @@ function validate(value: unknown): Listing {
 export function readShelf(storage: Pick<Storage, 'getItem'>, key = storageKey): Listing[] {
   const items: unknown = JSON.parse(storage.getItem(key) ?? '[]')
   if (!Array.isArray(items)) throw Error('Cannot read the saved programs.')
-  return items.map(validate)
+  return items.map(validateListing)
 }
 
 export function updateShelf(storage: Pick<Storage, 'getItem' | 'setItem'>, title: string, next?: Listing, key = storageKey) {
   const items = readShelf(storage, key).filter((item) => item.title !== title.trim())
   if (next) {
-    const checked = validate(next)
+    const checked = validateListing(next)
     if (items.some((item) => item.title === checked.title)) throw Error('Choose another program title.')
     items.unshift(checked)
   }
@@ -87,7 +87,7 @@ export function shareLink(entry: LibraryEntry, machine = 'h316') {
 }
 
 export function shareSource(entry: Listing) {
-  const data = new TextEncoder().encode(JSON.stringify(validate(entry)))
+  const data = new TextEncoder().encode(JSON.stringify(validateListing(entry)))
   if (data.length > maxLinkBytes)
     throw Error('This program is too long for a link. Share the .asm or .tap file instead.')
   const payload = btoa(String.fromCharCode(...data))
@@ -110,7 +110,7 @@ export function readLink(hash: string): Entry | undefined {
     const text = new TextDecoder('utf-8', { fatal: true }).decode(
       Uint8Array.from(raw, (ch) => ch.charCodeAt(0)),
     )
-    return personal(validate(JSON.parse(text)), 'Shared')
+    return personal(validateListing(JSON.parse(text)), 'Shared')
   } catch {
     throw Error('This program link is incomplete or invalid. Ask for the full link or the .asm file.')
   }

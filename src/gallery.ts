@@ -1,3 +1,4 @@
+import { setPoster } from './placeholder'
 import './gallery.css'
 import { definition } from './builtins'
 import { workbench, type Museum } from './workbench'
@@ -19,15 +20,10 @@ function span(className: string, text = '') {
 function portrait(entry: Exhibit) {
   const art = span('gallery-art')
   art.dataset.color = entry.color || 'green'
-  if (entry.poster) {
-    const img = new Image()
-    img.alt = ''
-    img.src = entry.poster
-    art.append(img)
-  } else {
-    const initials = entry.name.split(/\s+/).slice(0, 3).map((word) => word[0]).join('')
-    art.append(span('gallery-monogram', initials.toUpperCase()))
-  }
+  const img = new Image()
+  img.alt = ''
+  setPoster(img, entry)
+  art.append(img)
   if (entry.year) art.append(span('gallery-year', String(entry.year)))
   return art
 }

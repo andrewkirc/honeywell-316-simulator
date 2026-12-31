@@ -4,13 +4,24 @@ A contribution can start as a museum label. A working simulator can follow in th
 
 ## Try a working example
 
-With Node 20.14 or newer installed, run `npm ci` in the repository root. Copy [examples/teaching-4](examples/teaching-4) to `machines/teaching-4`, start `npm run dev`, and open `/#gallery` on the local site. Choose **Teaching 4**. Press **Step** once and look for 0001. This fictional processor has four lamps, an editable program and its own tests. Keep it under examples alone when submitting an unrelated exhibit.
+With Node 20.14 or newer, run these commands in the repository root. Use an unused ID for your computer.
+
+~~~sh
+npm ci
+npm run new:machine -- workshop-4 --console
+node --test machines/workshop-4/test.mjs
+npm run dev
+~~~
+
+Open `/#gallery` on the local site. Choose **WORKSHOP 4** and press **Step**. The accumulator should show `0001`. The starter copies a working [four-bit console](examples/teaching-4) with three programs and a test file. Replace the example CPU, listings, tests and metadata with your own. The ID is part of the folder name, so keep it stable. The generator refuses to replace an existing folder.
+
+For a label alone, skip `--console` and follow the steps below. You can add your own standalone HTML later. Guest consoles own their interface. The shared native workbench takes additional integration and review.
 
 ## Create your own
 
 1. Run `npm run new:machine -- my-computer`. This creates `machines/my-computer/machine.json` and refuses to replace an existing directory. Use a stable, lowercase ID starting with a letter. Digits and single hyphens are allowed, up to 48 characters.
 2. Replace the example text. The five fields below are sufficient for a display exhibit.
-3. Optionally add one `poster.svg`, `poster.png`, `poster.webp` or `poster.jpg` up to 1 MiB. Transparent artwork with space around the machine works well. A monogram appears without a poster.
+3. Optionally add one `poster.svg`, `poster.png`, `poster.webp` or `poster.jpg` up to 1 MiB. Transparent artwork with space around the machine works well. The museum displays a stock card with the computer’s initials if the poster is absent or fails to load.
 4. For a working machine, add a self-contained `index.html` in the same folder. The card automatically switches from **View exhibit** to **Open console**.
 5. Run `npm test` and `npm run build`. Open `dist/index.html#gallery` in a browser. Check both layout modes, the 320 px phone layout and disconnected operation. Run `npm run smoke` for the browser suite. See [browser requirements](README.md#build-plan-and-checks).
 
@@ -43,7 +54,7 @@ The folder ID, poster and runnable page come from the filesystem. The built-in I
 For a computer with a front panel and serial devices, see [the Altair](machines/altair-8800) and [the PDP-8/E](machines/pdp8e). The shared workbench supplies camera controls, the ASR-33, audio, paper, program library, editor, memory view, breakpoints, trace, paper-tape transport and machine-specific saves and links. A guest page remains an option for other architectures.
 
 1. Implement [Computer](src/computer.ts) in your machine folder. Use the processor's own addressing units. Provide a working first program, at least one reel, a validating assembler and tape decoder, plus tests for panel entry, I/O and invalid input. Keep listings and encodings in that folder. Register the tests in [package.json](package.json).
-2. Export a Three.js model with a group and an update function. Put the front at Z = 0 facing +Z and the base at Y = 0. Both current models use [a 1,260-point drawing grid](src/model-parts.ts) scaled to 6.3 units across. Give each interactive mesh a matching `userData.action`. The shared viewer fits the physical width to the existing 22-inch teletype and zooms separately for controls.
+2. You can omit `makeModel` while the art is in progress. The workbench displays a poster or the stock card and keeps the console controls active. When ready, export a Three.js model with a group and an update function. Put the front at Z = 0 facing +Z and the base at Y = 0. Both current models use [a 1,260-point drawing grid](src/model-parts.ts) scaled to 6.3 units across. Give each interactive mesh a matching `userData.action`. The shared viewer fits the physical width to the existing 22-inch teletype and zooms separately for controls.
 3. Reserve the ID in [exhibits-registry.ts](src/exhibits-registry.ts) and register the factories, real width and depth in inches, panel center in drawing-scale units, dialect and device notes in [builtins.ts](src/builtins.ts). This code runs in the host document and requires source review. Manifests alone cannot register executable host code.
 4. Try `#your-id`, `#your-id/program=hello` with a real program ID and a custom shared source. Check that leaving the console pauses execution and preserves unfinished work. Verify the geometry alongside the teletype, especially if the original drawing was normalized for a standalone view.
 
@@ -53,7 +64,15 @@ Keep listings, demonstration reels, encodings and boot routines with their compu
 
 The built-in consoles share [one program browser](src/library-ui.ts). For a [workbench listing](src/computer.ts), provide a stable `id`, `name`, `description`, `instructions` and `source`. The library defaults to a demo on punched paper tape. Set `category: 'Games'` for a game and add an optional `author`. Pick a `medium` from `paper`, `reel`, `dectape`, `floppy`, `magazine` or `listing` appropriate to the computer. Select an illustration with `art` or add a drawing keyed by the program ID in [jackets.ts](src/jackets.ts). See [Dock 9](machines/altair-8800/programs/index.ts) for an example. The Honeywell supplies these fields in [its catalog](machines/h316/programs/catalog.ts).
 
-The [package view](src/packaging.ts) prints the title and source excerpt automatically. Keep the art local and the text plain. The illustrated medium only affects presentation. **Save .tap** uses the computer's own encoder. Test the gallery shortcut, game and demo filters, phone layout, source review and a tape round trip.
+The [package view](src/packaging.ts) prints the title and source excerpt automatically. Keep the art local and the text plain. An unrecognized illustration key gives the program a blank ruled jacket. **Save .tap** uses the computer's own paper tape encoder. A machine can optionally expose a [RemovableDrive](src/storage.ts) to mount copies from its packages. Match `medium` to the drive kind for the **Mount** action. Other presentations can still make a copy on that computer's drive. Test the gallery shortcut, game and demo filters, phone layout, source review and a tape round trip.
+
+### Adding a storage device
+
+Wire the device to the CPU's I/O instructions and expose the same object as `drive`. Mounting must validate an image before replacing any existing data. Keep the medium across CPU resets. Use zero-based positions, non-destructive block inspection, a revision counter for all writes and a small read example that works after a rewind. A new type of controller also needs an image description in [drive-ui.ts](src/drive-ui.ts) and a transport illustration in [transport.ts](src/transport.ts). Existing controller kinds already include these.
+
+Each museum file begins with `MC01`, a little-endian 32-bit payload length and a little-endian 16-bit Fletcher check of the UTF-8 payload. JSON holds the machine ID, title, author, operating notes and assembly source. Each file starts on a fresh block and ends with zero padding. See [storage tests](tests/storage.test.ts) for round trips and CPU reads.
+
+### Guest shortcuts
 
 A guest console receives its initial view through `window.name`. A normal launch uses `core-memory:console`. Each shortcut the guest declares opens its own console with `core-memory:programs` or `core-memory:tapes`. Open the corresponding view without starting execution or loading an unreviewed file. The [Teaching 4 example](examples/teaching-4/index.html) offers three programs and has no tape reader.
 

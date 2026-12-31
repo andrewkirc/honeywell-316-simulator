@@ -45,7 +45,7 @@ function diskette() {
   <path fill="#bb4523" d="M178 39h4V20h5V39h4l-6.5 12Z"/>`
 }
 
-function magneticReel(dec: boolean) {
+function magneticReel(dec: boolean, empty: boolean) {
   // DECtape has an unusually large open hub and narrow ivory flanges.
   const bore = dec ? 76 : 36
   const rim = (inside: number, outside: number, fill: string) =>
@@ -59,8 +59,8 @@ function magneticReel(dec: boolean) {
     <path id="mo-lower" d="M-97 0a97 97 0 0 0 194 0"/>
   </defs>
   <g transform="translate(120 120)">
-    ${rim(bore - 4, 118, 'url(#mo-inner)')}
-    ${winding(bore + 10, dec ? 113 : 105, 'url(#mo-tape)', '#c38c5a')}
+    ${rim(bore - 4, empty ? bore + 8 : 118, 'url(#mo-inner)')}
+    ${empty ? '' : winding(bore + 10, dec ? 113 : 105, 'url(#mo-tape)', '#c38c5a')}
     ${dec ? `
       ${rim(76, 117, '#eee7d1')}
       ${rim(108, 116, '#214979')}
@@ -122,8 +122,8 @@ function paperRoll() {
   </g>`
 }
 
-export function mediaObject(kind: 'floppy' | 'reel' | 'paper' | 'dectape'): string {
+export function mediaObject(kind: 'floppy' | 'reel' | 'paper' | 'dectape', empty = false): string {
   if (kind === 'floppy') return diskette()
   if (kind === 'paper') return paperRoll()
-  return magneticReel(kind === 'dectape')
+  return magneticReel(kind === 'dectape', empty)
 }

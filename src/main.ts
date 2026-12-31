@@ -27,6 +27,8 @@ import {
   Download,
   Focus,
   Github,
+  HardDrive,
+  ArrowUpFromLine,
   Vault,
   Timer,
   Star,
@@ -79,6 +81,8 @@ import { createViewer, type View } from './scene'
 const icons: Record<string, IconNode> = {
   book: BookOpen,
   library: LibraryBig,
+  drive: HardDrive,
+  eject: ArrowUpFromLine,
   gallery: LayoutGrid,
   rows: List,
   launch: ArrowUpRight,
@@ -1291,6 +1295,16 @@ const hostLibrary: Library = {
   id: 'h316',
   name: 'H316',
   catalog,
+  storage: {
+    drive: cpu.drive,
+    button: button('open-drive'),
+    draft: () => lastSource === m.source ? draftEntry() : loadedEntry(),
+    pause() {
+      m.pause()
+      if (m.tape.running && m.tape.activity !== 'record') m.tape.paused = true
+      render()
+    },
+  },
   tape: source => new Uint8Array(sourceFrames(source)),
   load(item) {
     const entry = hostEntry(item)
@@ -1318,12 +1332,15 @@ function openDetails() {
   programs.open(hostLibrary, 'All', loadedEntry(), true)
 }
 listen('browse', () => programs.open(hostLibrary))
+listen('open-drive', () => programs.drive(hostLibrary))
+listen('tape-drive', () => programs.drive(hostLibrary))
 listen('browse-saved', () => programs.open(hostLibrary, 'Saved'))
 listen('keep', () => programs.keep(hostLibrary, draftEntry()))
 listen('share', () => programs.share(hostLibrary, loadedEntry()))
 listen('share-editor', () => programs.share(hostLibrary, draftEntry()))
 function visitHost(firstVisit: boolean) {
   try {
+    if (location.hash === '#drive') return programs.drive(hostLibrary)
     if (location.hash === '#library' || location.hash === '#games')
       return programs.open(hostLibrary, location.hash === '#games' ? 'Games' : 'All')
     const entry = readLink(location.hash)

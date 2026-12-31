@@ -47,6 +47,7 @@ function tabletop(id: Tabletop) {
   cpu.action('run')
   for (let i = 0; i < 100000 && cpu.running; i++) cpu.step()
   if (cpu.running) throw Error(id + ': greeting did not reach its final lamp pattern')
+  if (!def.makeModel) throw Error(id + ': add a 3D model before exporting a cabinet')
   const model = def.makeModel()
   model.update(cpu.panel())
   model.group.scale.setScalar(cabinetScale(def.widthInches))

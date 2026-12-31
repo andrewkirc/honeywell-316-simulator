@@ -322,3 +322,119 @@ test('assembler reports line numbers and rejects ambiguous or invalid sources', 
   const image = assemble("WORD '17, 0d17, 0x17, 0o17, -1")
   assert.deepEqual([...image.words.values()], [15, 17, 23, 15, 65535])
 })
+
+test('H316 magnetic reel uses CPU word transfers, record commits and tape marks', () => {
+  const cpu = machine(`OCP 510
+        LDA DATA
+        OTA 10
+        HLT
+        OCP 1710
+        OCP 610
+        OCP 1410
+        OCP 110
+        INA 1010
+        CRA
+        HLT
+DATA:   OCT 46503`)
+  const tape = cpu.drive
+  tape.mount()
+  run(cpu)
+  assert.equal(cpu.a, 0x4d43)
+  assert.equal(tape.position, 1)
+  assert.deepEqual(tape.exportImage(), Uint8Array.of(2, 0, 0, 0, 77, 67, 2, 0, 0, 0, 0, 0, 0, 0))
+  cpu.load(assemble('OCP 110\nSKS 610\nAOA\nOCP 110\nSKS 510\nAOA\nHLT'))
+  run(cpu)
+  assert.equal(cpu.a, 2) // Encountered the file mark, then end of medium.
+  assert.equal(tape.position, 2)
+  cpu.load(assemble(tape.example.source))
+  run(cpu)
+  assert.equal(cpu.a, 0o46503)
+  assert.equal(tape.position, 1)
+})
+
+test('H316 reel reads preserve all 16 bits, skip only for transfers, and OR into A', () => {
+  const cpu = machine('OCP 110\nSKS 10\nHLT\nINA 1010\nHLT\nHLT\nINA 10\nHLT\nSKS 110\nHLT\nINA 10\nAOA\nHLT')
+  const tape = cpu.drive
+  tape.mount()
+  tape.writeBlock(0, Uint8Array.of(0x80, 0x11, 0x42))
+  tape.seek(0)
+  run(cpu)
+  assert.equal(cpu.a, 0x8011)
+  assert.equal(tape.position, 1)
+  assert.deepEqual(tape.readBlock(0), Uint8Array.of(0x80, 0x11, 0x42))
+  run(cpu)
+  assert.equal(cpu.a, 0xc212)
+  cpu.load(assemble('OCP 1010\nLDA N\nOTA 10\nHLT\nOCP 1710\nOCP 1510\nOCP 210\nINA 1010\nCRA\nHLT\nN: OCT 177777'))
+  run(cpu)
+  assert.deepEqual(tape.readBlock(1), Uint8Array.of(63, 63, 15))
+  assert.equal(cpu.a, 0xffff)
+})
+
+test('H316 BCD mode writes two six-bit characters and translates zero in both directions', () => {
+  const cpu = machine('OCP 410\nLDA N\nOTA 10\nHLT\nOCP 1710\nOCP 1410\nOCP 10\nINA 1010\nCRA\nHLT\nN: OCT 157')
+  cpu.drive.mount()
+  run(cpu)
+  assert.deepEqual(cpu.drive.readBlock(0), Uint8Array.of(0o12, 6))
+  assert.equal(cpu.a, 0o140)
+})
+
+test('H316 rewind, backspace and file spacing stop at marks and physical limits', () => {
+  const cpu = machine('OCP 1410\nOCP 1510\nSKS 310\nAOA\nHLT\nOCP 1210\nHLT\nOCP 1110\nHLT\nOCP 1610\nHLT\nOCP 1510\nHLT')
+  const tape = cpu.drive
+  tape.mount()
+  for (const data of [[1], [2], [], [3], [4]]) tape.writeBlock(tape.length, Uint8Array.from(data))
+  for (const expected of [0, 3, 4, 2, 1]) {
+    run(cpu)
+    assert.equal(tape.position, expected)
+  }
+  assert.equal(cpu.a, 1)
+  tape.writeBlock(1, Uint8Array.of(42))
+  assert.equal(tape.length, 2)
+  assert.throws(() => tape.readBlock(2), /End/)
+})
+
+test('H316 mounting validates all SIMH record framing before changing media', () => {
+  const tape = new H316().drive
+  const image = Uint8Array.of(1, 0, 0, 0, 42, 9, 1, 0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 255)
+  tape.mount(image)
+  assert.deepEqual(tape.exportImage(), image)
+  assert.equal(tape.length, 2)
+  const revision = tape.revision
+  tape.readBlock(0)[0] = 99
+  tape.seek(1)
+  for (const bad of [image.slice(0, -1), image.slice(0, 9), image.slice(2), image.map((n, i) => i === 6 ? 2 : n),
+    new Uint8Array(4 * (tape.capacity + 1)), new Uint8Array(8 * 1024 * 1024 + 1)])
+    assert.throws(() => tape.mount(bad))
+  assert.equal(tape.position, 1)
+  assert.equal(tape.revision, revision)
+  assert.deepEqual(tape.exportImage(), image)
+  assert.throws(() => tape.seek(-1))
+  assert.throws(() => tape.seek(0.5))
+  assert.throws(() => tape.writeBlock(3, Uint8Array.of(0)))
+  assert.throws(() => tape.writeBlock(1, new Uint8Array(65537)))
+})
+
+test('H316 no media, protection and master clear prevent accidental reel writes', () => {
+  const cpu = machine('SKS 1110\nAOA\nHLT')
+  const tape = cpu.drive
+  run(cpu)
+  assert.equal(cpu.a, 1)
+  tape.mount()
+  tape.protected = true
+  assert.throws(() => tape.writeBlock(0, Uint8Array.of(7)), /protected/)
+  cpu.load(assemble('SKS 710\nAOA\nOCP 510\nOTA 10\nAOA\nOCP 1710\nSKS 210\nAOA\nOCP 610\nHLT'))
+  run(cpu)
+  assert.equal(cpu.a, 3)
+  assert.equal(tape.length, 0)
+  tape.protected = false
+  cpu.load(assemble('OCP 510\nOTA 10\nCRA\nHLT'))
+  run(cpu)
+  cpu.masterClear()
+  cpu.memory[0] = 0o31710
+  cpu.memory[1] = 0
+  run(cpu)
+  assert.equal(tape.length, 0)
+  tape.eject()
+  assert.equal(tape.mounted, false)
+  assert.throws(() => tape.exportImage())
+})

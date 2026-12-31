@@ -1,4 +1,5 @@
 import type { Medium } from './catalog'
+import type { RemovableDrive } from './storage'
 
 /** Small contract shared by built-in front-panel computers. Addresses are in native words. */
 export interface Program {
@@ -31,6 +32,7 @@ export interface PanelState {
 }
 
 export interface Computer {
+  readonly drive?: RemovableDrive
   radix: 8 | 16
   addressBits: number
   wordBits: number

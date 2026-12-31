@@ -2,6 +2,14 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { catalog, personal, readLink, readShelf, shareLink, shareSite, updateShelf } from '../src/catalog'
 import { library } from '../src/machine'
+import { illustration } from '../src/jackets'
+
+test('unillustrated programs get neutral stationery without leaking a different medium or the key', () => {
+  const blank = illustration()
+  assert.deepEqual(illustration('unknown <title>'), blank)
+  assert.notDeepEqual(blank, illustration('tape'))
+  assert.doesNotMatch(blank[2], /unknown|<title>/)
+})
 
 const listing = {
   title: 'Lune & étoile 🌙',

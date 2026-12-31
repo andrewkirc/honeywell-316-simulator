@@ -76,6 +76,8 @@ Explicit prefixes `0o` or `'`, `0d` and `0x` select octal, decimal and hexadecim
 
 ## Teletype example
 
+For the magnetic tape controller at device 10 octal, see [Honeywell reel instructions and a write/read example](machines/h316/DRIVE.md). The following transfers use the teletype on device 04.
+
 Output is ready at reset. `OCP 104` selects output and `OCP 4` selects input. `SKS 4` skips when ready and `SKS 104` skips when idle. `OTA 4` appends the low seven bits of A to the output buffer. `INA 4` ORs one queued byte into A. `INA 1004` clears A first. A successful transfer skips the next instruction, so a retry jump can follow the I/O instruction.
 
 In the browser the device is available in **Line** mode. Until the last character prints, `SKS 104` reports busy and a second `OTA 4` cannot transfer or skip. The real-time paper mechanism advances independently of CPU execution, so the last character can still appear after HLT. A program using a retry jump waits in its loop for the device to become available. The **Teletype echo** listing demonstrates both transfer directions.

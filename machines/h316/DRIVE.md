@@ -1,0 +1,52 @@
+# Honeywell magnetic reel
+
+The H316 has one magnetic tape transport at octal address `10`. Programs and the museum drive controls see the same records. A position counts records and file marks from zero and points at the **next** record. Rewind sets it to zero. Loading another program or clearing the processor cancels an unfinished transfer and leaves the reel mounted at its current position.
+
+## Write a record and read it back
+
+Mount **a blank, writable reel** for this exercise. Writing before the end replaces everything from that position onward. Save an image of any reel you want to keep first.
+
+Paste this program into Editor, assemble and run. It writes one word, closes the record, adds a file mark and rewinds. The last input should leave `046503` in A, the characters `MC`. The head stops just before the mark.
+
+~~~asm
+        OCP 510     ; Start a record in byte-pair mode
+        LDA DATA
+        OTA 10      ; Skip on success
+        HLT         ; No writable reel
+        OCP 1710    ; Commit the complete record
+        OCP 610     ; Write a file mark
+        OCP 1410    ; Rewind
+        OCP 110     ; Read the first record
+        INA 1010
+        CRA         ; Clear A on failed input
+        HLT
+DATA:   OCT 46503
+~~~
+
+The result is a raw data reel. A museum program has a longer header and a source listing. Use the read-only example in the drive to inspect the first word of a program reel without writing to it.
+
+## Programmed I/O
+
+All operands below are octal. The [Honeywell programmer's reference, appendix E-4](https://www.series16.adrianwise.co.uk/documentation/download/bitsavers/h316/130071585C_H316PRM_May69.pdf#page=169) and [NASA's controller description, table I](https://ntrs.nasa.gov/api/citations/19760009759/downloads/19760009759.pdf#page=40) give the function codes. The simulation uses the following subset.
+
+| Instruction | Effect |
+| --- | --- |
+| `OCP 10`, `OCP 410` | Start BCD read or write. Two six-bit characters occupy the top 12 bits of A. Zero on tape uses the [octal 12 substitution](https://ntrs.nasa.gov/api/citations/19760009759/downloads/19760009759.pdf#page=20). |
+| `OCP 110`, `OCP 510` | Start binary read or write in the museum's byte-pair mode, high byte first. |
+| `OCP 210`, `OCP 1010` | Start three-character binary read or write. The characters carry the top six bits, middle six bits and bottom four bits of A. |
+| `OCP 610`, `OCP 1710` | Write a file mark or commit the pending record. |
+| `OCP 710` | Select programmed I/O. |
+| `OCP 1110`, `OCP 1210` | Space forward past one record or through the next file mark. |
+| `OCP 1410` | Rewind to the beginning. |
+| `OCP 1510`, `OCP 1610` | Backspace one record or move back to just before the previous file mark. |
+| `INA 10`, `INA 1010` | OR the next word into A or clear A first. Skip on success. A short final word is padded on the right with zeros. |
+| `OTA 10` | Buffer one word for output and skip on success. Finish with `OCP 1710` before issuing another control command. |
+| `SKS 10`, `110`, `210`, `310` | Skip when ready to transfer, idle, free of error, or away from the load point, respectively. |
+| `SKS 510`, `610`, `710`, `1110` | Skip when no end of tape has been detected, no file mark has been detected, writes are enabled, or the drive is online, respectively. |
+| `SKS 410`, `1210`, `1310`, `1410` | Always skip because interrupts, DMA and rewind delays are absent. |
+
+## Image format and limits
+
+Images use [SIMH standard magnetic tape framing](https://opensimh.org/simdocs/simh_magtape.html). Two matching little-endian four-byte lengths surround the data. An odd record gets a pad byte before its trailer. A single zero length denotes a file mark. A final `FFFFFFFF` hex end marker is optional. Invalid lengths, gaps, error-flagged records and unsupported markers are rejected before mounting. The museum accepts up to 8 MiB per image, 8,192 records including marks and 64 KiB per record. Its own listings use 512-byte records. Paper tape files have a different format.
+
+This is a teaching model. The [Series 16 supported seven- and nine-track transports](https://walden-family.com/impcode/70130072156_316_516_PgmrRef_Nov70.pdf#page=12). To let a program read every byte of a museum listing, the two-character binary commands here use two eight-bit characters. The historic seven-track 4100 used two six-bit characters in that mode. Use three-character binary for a full 16-bit word on seven-track media. Motion completes immediately, with one record buffered at a time. The simulation omits parity, transport timing, DMA, DMC and interrupts.

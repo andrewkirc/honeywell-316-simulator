@@ -201,7 +201,13 @@ export function illustration(key?: string) {
     case 'fibonacci':
       return ['#164744', '#edce93', `<path d="M20 122V23H179V122ZM119 23V122M119 62H179M142 62V23M119 48H142" fill="none" stroke="#92c2a8"/>
         <path d="M20 122A99 99 0 0 1 119 23A60 60 0 0 1 179 83A39 39 0 0 1 140 122A21 21 0 0 1 119 101A18 18 0 0 1 137 83" fill="none" stroke="currentColor" stroke-width="6"/>`]
-    default:
+    case 'tape':
       return ['#273840', '#f2d6a1', tape]
+    default:
+      // Blank stock jacket for a new listing, independent of its medium.
+      return ['#284846', '#f2dfb8', `<rect x="16" y="12" width="171" height="128" rx="2" fill="#f2dfb8"/>
+        <path d="M16 28H187" stroke="#c75034" stroke-width="12"/>
+        <path d="M32 59H171M32 81H171M32 103H171M32 125H119" stroke="#a59b82" stroke-width="1.8"/>
+        <path d="M147 121h9m4 0h9" stroke="#284846" stroke-width="9"/>`]
   }
 }

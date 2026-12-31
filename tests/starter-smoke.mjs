@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { galleryData } from '../scripts/machines.ts'
+import { openBrowser } from '../scripts/browser.mjs'
+
+// Exercise actual scaffolded files in the offline build without putting test
+// computers into the published collection or modifying a contributor's files.
+const root = mkdtempSync(join(tmpdir(), 'museum-example-'))
+const browser = await openBrowser()
+try {
+  const folder = join(root, 'machines')
+  mkdirSync(folder)
+  function scaffold(id, ...options) {
+    execFileSync(process.execPath, ['--import', import.meta.resolve('tsx'), resolve('scripts/new-machine.ts'), id, ...options],
+      { cwd: root, stdio: 'pipe' })
+  }
+  scaffold('h316')
+  scaffold('workshop-4', '--console')
+  scaffold('broken-photo')
+  writeFileSync(join(folder, 'broken-photo/poster.png'), 'invalid image')
+  const build = readFileSync('dist/index.html', 'utf8')
+  const html = build.replace(/(<script type="application\/json" id="machines">).*?<\/script>/s,
+    (_, tag) => tag + galleryData(folder) + '</script>')
+  const file = join(root, 'index.html')
+  writeFileSync(file, html)
+  const page = await browser.newPage({viewport: {width: 320, height: 740}})
+  page.setDefaultTimeout(10000)
+  const errors = []
+  page.on('pageerror', e => errors.push(e.message))
+  await page.context().setOffline(true)
+  await page.goto(pathToFileURL(file).href + '#gallery')
+  for (const id of ['workshop-4', 'broken-photo']) {
+    const img = page.locator('[data-machine="' + id + '"] img[data-placeholder]')
+    await img.waitFor()
+    await img.evaluate(el => el.decode())
+    assert.ok(await img.evaluate(el => el.naturalWidth > 0))
+  }
+  await page.click('[data-machine=workshop-4] .gallery-action')
+  const guest = page.frameLocator('#guest-console iframe')
+  await guest.locator('#step').click()
+  assert.equal(await guest.locator('#binary').textContent(), '0001')
+  await page.click('#guest-console .close')
+  await page.click('[data-machine=broken-photo] .gallery-action')
+  await page.locator('#exhibit-preview img[data-placeholder]').waitFor()
+  assert.deepEqual(errors, [])
+  console.log('Contributor starter passed · offline execution, missing and invalid posters at 320 px')
+} finally {
+  await browser.close()
+  rmSync(root, { recursive: true, force: true })
+}

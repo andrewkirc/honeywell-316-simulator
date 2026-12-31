@@ -14,7 +14,7 @@ Stop the machine and press **Reset** to address `0000`. Make sure **PROT** is da
 | 0003 | 00010001 | Deposit next | Select the ASR-33 data port |
 | 0004 | 01110110 | Deposit next | Halt |
 
-Press **Reset** and **Run**. The printer types one A. To repeat, press **Reset** and then **Single step** three times. **Examine** sets the program counter from all sixteen switches. **Examine next** increments it before reading. **Protect** and **Unprotect** act on the entire installed 4 KB board when its address is selected. **CLR** resets the two serial channels, including queued input. The AUX switches open the museum tools.
+Press **Reset** and **Run**. The printer types one A. To repeat, press **Reset** and then **Single step** three times. **Examine** sets the program counter from all sixteen switches. **Examine next** increments it before reading. **Protect** and **Unprotect** act on the entire installed 4 KB board when its address is selected. **CLR** resets the disk controller and both serial channels, including queued input. The AUX switches open the museum tools.
 
 ## Explore the programs
 
@@ -32,9 +32,54 @@ Press **Reset** and **Run**. The printer types one A. To repeat, press **Reset**
 
 [The processor](cpu.ts) implements Intel 8080 registers, flags, all 244 documented opcode encodings, stack operations, interrupt acknowledgement and instruction clock counts. The twelve extra byte values execute as opcode aliases. [The disassembler](opcodes.ts) preserves those bytes as `DB`. The instruction scheduler uses the selected instruction rate. Lamps sample a bus transfer per instruction while running and show the addressed byte when stopped. A hardware halt pauses execution. Run or Step resumes at the following byte.
 
-[The console](index.ts) has one 4 KB memory board at `0000H–0FFFH`. Addresses wrap at 16 bits. Unpopulated memory reads as `FFH` and ignores writes. Reset returns PC to zero and disables interrupts. Power cycling preserves the visitor's RAM and releases write protection. Loading a listing or a validated program tape clears RAM and the registers. There is no boot ROM, disk controller or bundled commercial software.
+[The console](index.ts) has one 4 KB memory board at `0000H–0FFFH`. Addresses wrap at 16 bits. Unpopulated memory reads as `FFH` and ignores writes. Reset returns PC to zero and disables interrupts. Power cycling preserves the visitor's RAM and releases write protection. Loading a listing or a validated program tape clears RAM and the registers. The configuration includes one floppy drive. No boot ROM or commercial software is bundled.
 
 The [MITS operator's manual, pp. 29–32](https://vtda.org/docs/computing/MITS/MITS_Altari8800OperatorsManual_1975.pdf#page=31) describes the switches and indicators. The [88-4MCS manual](https://deramp.com/downloads/altair/hardware/MITS%2088-4MCS%204K%20Static%20RAM.pdf#page=30) describes board-wide memory protection. See the [Intel 8080/8085 programming manual](https://www.bitsavers.org/components/intel/MCS80/9800301D_8080_8085_Assembly_Language_Programming_Manual_May81.pdf) for the 8080 instruction set and differences from the 8085.
+
+### 88-DCDD floppy disk
+
+The [floppy controller](floppy.ts) and the museum’s storage tools use the same disk. Drive 0 takes a [raw Altair disk image](https://retrocmp.de/hardware/altair-8800/altair-floppy.htm) of exactly 337,568 bytes. Each of the 77 tracks holds 32 sectors of 137 bytes. Track and sector numbers start at zero. For instance, sector 31 on track 1 is block 63. Software chooses the meaning of each byte. The museum stores its own source listings on disk. Other file systems require their own software, and a disk image alone cannot boot the machine.
+
+The port assignments follow the [MITS controller I/O instructions](https://deramp.com/downloads/mfe_archive/010-S100%20Computers%20and%20Boards/00-MITS/30-Disk%20Storage%20Devices/20-88-DCDD%208%20inch%20Floppy%20System/Other%20Manual%20Scans/Altair%2088-DCDD%20Disk%20Drive%20System.pdf#page=11). Addresses and control masks below are hexadecimal.
+
+| Port | IN | OUT |
+| --- | --- | --- |
+| 08H | Active-low status. FFH means unavailable. | Select drive 0 with 00H. Disable with 80H. |
+| 09H | Sector in bits 5–1. Bit 0 is clear at the start of a sector. | Step in 01H, step out 02H, load head 04H, unload 08H, enable sector interrupts 10H, disable 20H, start writing 80H. |
+| 0AH | Read the next byte. | Write the next byte when enabled. |
+
+On port 08H a **clear** bit indicates ready for a write byte (0), free to move the head (1), head loaded (2), CPU interrupts enabled (5), track zero (6) or a byte ready to read (7). Disk write protection is independent of the panel’s RAM protection. Reset, loading a listing and cycling power leave the disk and its position intact.
+
+**Try a write and readback on a fresh blank disk.** This example overwrites the entire first sector. Mount a new writable blank disk, assemble the following in Editor and press **Run**. The first byte is the sync byte. The remaining 136 bytes are ASCII A. The final zero clocks out the write and falls outside the stored sector. The program waits for sector zero to return, reads past the sync byte and prints one A.
+
+```asm
+        XRA A
+        OUT 08H
+        MVI A,4
+        OUT 09H
+START:  IN 09H
+        ANI 3FH
+        JNZ START
+        MVI A,80H
+        OUT 09H
+        OUT 0AH
+        MVI B,136
+        MVI A,'A'
+FILL:   OUT 0AH
+        DCR B
+        JNZ FILL
+        XRA A
+        OUT 0AH
+WAIT:   IN 09H
+        ANI 3FH
+        JNZ WAIT
+        IN 0AH
+        IN 0AH
+        OUT 11H
+        HLT
+```
+
+For single-stepping, head motion and byte readiness are instantaneous. Consecutive sector polls alternate between the sector pulse and the gap. With disk interrupts enabled, the controller can also advance after about 10,417 CPU clocks per sector, based on the [MITS disk specifications](https://vtda.org/docs/computing/MITS/MITS_AltairFloppyDisk88-DCDD_Specs.pdf#page=2). It shares the museum’s RST 7 vector with the serial devices. The model omits analog head current, sync-bit detection, lost bytes, automatic erase and write timing. Partial writes change only bytes actually sent.
 
 ### Serial and tape I/O
 

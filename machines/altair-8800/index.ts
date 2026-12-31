@@ -2,6 +2,7 @@ import type { Assembly, Computer, PanelState } from '../../src/computer'
 import { assemble, ramSize } from './assembler'
 import { Intel8080, HLTA, INP, INT, M1, MEMR, OUT, READ, STACK } from './cpu'
 import { disassemble } from './opcodes'
+import { FloppyDrive } from './floppy'
 import { programs } from './programs'
 import { decodeTape, encodeTape, tapes, validate } from './tapes'
 
@@ -21,6 +22,7 @@ export class Altair implements Computer {
   readonly addressBits = 16
   readonly wordBits = 8
   readonly memory = new Uint8Array(ramSize)
+  readonly drive = new FloppyDrive()
   readonly programs = programs
   readonly tapes = tapes()
   readonly tapeFormat = 'Intel HEX'
@@ -32,7 +34,7 @@ export class Altair implements Computer {
     { id: 'next', label: 'Examine next', help: 'Advance PC and read the next byte.' },
     { id: 'deposit', label: 'Deposit', help: 'Write switches A7–A0 to the current address.' },
     { id: 'depositNext', label: 'Deposit next', help: 'Advance PC before writing the low byte.' },
-    { id: 'clear', label: 'Clear', help: 'Reset both serial channels and discard pending input.' },
+    { id: 'clear', label: 'Clear', help: 'Reset the disk controller and both serial channels. Discard pending input.' },
     { id: 'protect', label: 'Protect', help: 'Block writes to the selected 4 KB memory board.' },
     { id: 'unprotect', label: 'Unprotect', help: 'Allow writes to the memory board.' },
   ]
@@ -103,6 +105,7 @@ export class Altair implements Computer {
   clearReader() { this.tapeByte = undefined }
 
   private clear() {
+    this.drive.reset()
     this.keys.length = 0
     this.clearReader()
     this.terminalControl = this.tapeControl = 0
@@ -119,8 +122,9 @@ export class Altair implements Computer {
     return this.tapeByte !== undefined
   }
 
-  private read(port: number) {
+  private read(port: number): number {
     switch (port) {
+      case 8: case 9: case 10: return this.drive.input(port, this.cpu.interrupts)
       case 0x10: return status(this.terminalControl, !!this.keys.length)
       case 0x11: return this.keys.shift() ?? 0
       case 0x12: return status(this.tapeControl, this.tapeReady())
@@ -138,6 +142,7 @@ export class Altair implements Computer {
   private write(port: number, byte: number) {
     const reset = (byte & 3) === 3
     switch (port) {
+      case 8: case 9: case 10: this.drive.output(port, byte); break
       case 0x10:
         this.terminalControl = reset ? 0 : byte
         if (reset) this.keys.length = 0
@@ -174,7 +179,7 @@ export class Altair implements Computer {
       case 'run': c.halted = false; this.running = true; return
       case 'stop': this.running = false; return
       case 'step': this.running = false; this.step(); return
-      case 'reset': this.running = false; c.reset(); c.status = 0; return
+      case 'reset': this.running = false; c.reset(); this.drive.reset(); c.status = 0; return
       case 'clear': this.clear(); return
     }
     if (this.running) return
@@ -193,10 +198,13 @@ export class Altair implements Computer {
   step() {
     if (!this.power) return
     const c = this.cpu
-    const interrupt = irq(this.terminalControl, !!this.keys.length) ||
+    const interrupt = this.drive.interrupt || irq(this.terminalControl, !!this.keys.length) ||
       irq(this.tapeControl, !!(this.tapeControl & 128) && this.tapeReady())
     c.halted = false
+    const before = c.cycles
+    if (c.interrupts) this.drive.interrupt = false
     c.step(interrupt ? 7 : undefined)
+    this.drive.tick(c.cycles - before)
     if (c.halted) this.running = false
   }
 }

@@ -22,7 +22,7 @@ Choose **Open console** on a computer or use **Programs** or **Tapes** on its ca
 
 To open the gallery by default, run `npm run build:gallery` and open or copy `dist/gallery/index.html`. The normal `npm run build` produces `dist/index.html` with the simulator first. Run that command before the gallery build if you want both files. Each edition works on its own, including from disk. Both honor existing program and library links.
 
-To [contribute a computer](CONTRIBUTING.md), start with `npm run new:machine -- my-computer`. The gallery discovers the new folder automatically. See the [working four-bit example](examples/teaching-4/index.html) for a standalone console.
+To [contribute a computer](CONTRIBUTING.md), run `npm run new:machine -- my-computer` for a display exhibit. Add `--console` after the ID to start with a working four-bit example and tests. The gallery discovers the folder at build time. Posters, 3D models and illustrated program covers can come later.
 
 ## Operate the PDP-8/E and Altair 8800
 
@@ -37,7 +37,7 @@ Press **Run** for the greeting, then **Setup** to see the computer alongside the
 
 ![Altair 8800 console and teletype](docs/altair-8800.png)
 
-Both machines run whole instructions at adjustable teaching speeds. The display samples lamp states and the printer can run at ten characters per second or fast. The models approximate the hardware and peripheral timing. They do not include disks, commercial software or an operating system. The machine manuals cover exact device choices, instructions, assembler syntax and limitations.
+Both machines run whole instructions at adjustable teaching speeds. The display samples lamp states and the printer can run at ten characters per second or fast. The models approximate the hardware and peripheral timing. Both include a removable drive. Commercial software and operating systems are outside the collection. The machine manuals cover exact device choices, instructions, assembler syntax and limitations.
 
 ## Operate the Honeywell 316
 
@@ -65,7 +65,25 @@ The in-app **Operator guide** covers the switches and keyboard shortcuts. [CPU.m
 
 Open **Programs** in Gallery or **Program library** in Console on the [Honeywell](https://andrewkirc.github.io/honeywell-316-simulator/#library), [PDP-8/E](https://andrewkirc.github.io/honeywell-316-simulator/#pdp8e/library) or [Altair](https://andrewkirc.github.io/honeywell-316-simulator/#altair-8800/library). Search by title, medium, author or instructions. Filter by **Games**, **Demos** or **Saved**. Select the artwork to inspect a package, or click the program name in Console to switch quickly. **View source** opens the listing in Editor without changing memory. **Load program** loads it and waits for you to press **Run**.
 
-The boxes, magazine covers and labels are original museum illustrations. The printed sheets show lines from each program. The media reflect the [Honeywell's tape options](https://www.series16.adrianwise.co.uk/documentation/download/bitsavers/h316/130071585C_H316PRM_May69.pdf#page=15), [DECtape reels](https://www.pdp8online.com/tu56/pics/dectapes.shtml), [Altair disk system](https://altairclone.com/downloads/computer_notes/1976_01_10.pdf#page=11) and [hobbyist magazines](https://www.computerhistory.org/revolution/personal-computers/17/312/1141). The simulators transfer programs by paper tape. The pictured diskettes and magnetic reels are display items.
+The boxes, magazine covers and labels are original museum illustrations. The printed sheets show lines from each program. The media reflect the [Honeywell's tape options](https://www.series16.adrianwise.co.uk/documentation/download/bitsavers/h316/130071585C_H316PRM_May69.pdf#page=15), [DECtape reels](https://www.pdp8online.com/tu56/pics/dectapes.shtml), [Altair disk system](https://altairclone.com/downloads/computer_notes/1976_01_10.pdf#page=11) and [hobbyist magazines](https://www.computerhistory.org/revolution/personal-computers/17/312/1141). You can mount a copy from the package itself. Paper tape remains available separately.
+
+## Floppies and magnetic reels
+
+Open **Program library**, choose **Dock 9** on the Altair, **Vault 8** on the PDP-8/E or **Lunar landing** on the Honeywell, and select **Mount disk** or **Mount reel**. Other listings offer **Make disk** or **Make reel**. This creates a fresh medium containing that program. Choose **Load program** in the drive window and press **Run**. To read the device with actual CPU instructions, open **Inspect data & try CPU input**, load the read example and press **Run**.
+
+| Drive | Image | Read example result |
+| --- | --- | --- |
+| [Altair 8800](https://andrewkirc.github.io/honeywell-316-simulator/#altair-8800/drive) · [88-DCDD](machines/altair-8800/README.md#88-dcdd-floppy-disk) | Raw `.dsk`, 337,568 bytes | A holds `4D` and the teletype prints M in Line mode |
+| [PDP-8/E](https://andrewkirc.github.io/honeywell-316-simulator/#pdp8e/drive) · [TC08 DECtape](machines/pdp8e/README.md#dectape) | Full `.dt`, 380,292 bytes | AC holds `0115` octal |
+| [Honeywell 316](https://andrewkirc.github.io/honeywell-316-simulator/#drive) · [Magnetic tape](machines/h316/DRIVE.md) | SIMH record-framed `.reel.tap`, up to 8 MiB | A holds `046503` octal, the letters MC in the museum's byte-pair mode |
+
+![The drive window with Lunar landing on a mounted Honeywell reel](docs/drive.png)
+
+- **Drive** pauses the processor. **Blank** mounts an empty medium. **Write editor** appends the current listing, including unassembled edits. Select a listing to view its source or assemble and load it. Opening the gallery preserves mounted media for this session.
+- **Save image** downloads the entire medium, including changes made by a program. Save before reloading or leaving the page. **Open image** mounts a file with **Write protect** enabled. Clear the checkbox to edit the in-memory copy. On Honeywell, use **Drive** for magnetic images and **Tape** for raw paper-tape files, even though both can end in `.tap`.
+- **Inspect data** shows the same bytes or words the controller reads. Seek by decimal sector, block or record number from zero. Honeywell tape writes from the CPU replace the rest of the reel from the current position. Use a blank medium for experiments.
+
+The [museum directory](src/storage.ts) stores assembly listings with an MC01 header. **Load program** assembles a listing from this format. Other disk or tape images can contain raw CPU data or a different filesystem. The simulator can expose those blocks to the CPU, but has no boot ROM, CP/M or OS/8 filesystem reader. Drive movement and timing are illustrative.
 
 ### Honeywell programs to try
 
@@ -164,6 +182,7 @@ For a working integration, see [src/scene.ts](src/scene.ts), [src/machine.ts](sr
 | Teletype | [Signal cable](src/connection.ts), [ASR-33](src/teletype.ts) and [paper](src/paper.ts) | Exercise the knob, keys, ready checks, echo, roll, download and print layout |
 | Paper tape | [H316 reels and loaders](machines/h316/tapes), [transport](src/paper-tape.ts), [3D feed](src/tape.ts) and [audio](src/mechanics.ts) | Boot from tape, capture live output, verify frame patterns and test playback and mute |
 | PDP-8/E and Altair | [Machine interface](src/computer.ts), [sessions](src/session.ts) and [3D view](src/workbench-view.ts) | Test CPU instructions, panel entry, assembly, games, transfer interruption, sharing, fallback display and mobile layouts |
+| Removable drives | [Controllers and image format](src/storage.ts), [operator controls](src/drive-ui.ts) | Test CPU reads and writes, protection, damaged images, rewind, seek, offline downloads and remounting |
 | Delivery | Single HTML and seven GLBs | Launch from disk without network requests, exercise the UI and validate the models |
 
 For source development use Node.js 20.14 or newer and npm. Run these commands from the project directory.

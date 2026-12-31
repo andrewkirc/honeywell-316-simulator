@@ -8,10 +8,10 @@ const names: Record<Medium, string> = {
   floppy: '8-inch floppy disk', magazine: 'Magazine type-in', listing: 'Printed listing',
 }
 const notes: Record<Medium, string> = {
-  reel: 'A large open reel of magnetic tape sits beside the program box. The simulator uses paper tape for transfers.',
-  dectape: 'The wide hub and narrow rim distinguish this small DECtape reel. The simulated reader takes paper tape.',
+  reel: 'Mount this open reel to load the program or read the records with the magnetic tape controller.',
+  dectape: 'The wide hub distinguishes this DECtape reel. Mount it to read blocks with the TC08 controller.',
   paper: 'The row of small holes guides the tape through the reader. The larger holes carry data.',
-  floppy: 'An 8-inch diskette sits inside a flexible black jacket. This simulator uses paper tape for transfers.',
+  floppy: 'The flexible jacket protects the magnetic disk. Mount it to read and write sectors on the 88-DCDD.',
   magazine: 'Readers typed published listings into their computers by hand. Choose View source to try editing this one.',
   listing: 'The holes along the edges fed continuous paper through a printer. The sheet shows an excerpt from this listing.',
 }
