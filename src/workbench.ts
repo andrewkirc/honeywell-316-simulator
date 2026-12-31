@@ -7,7 +7,8 @@ import type { Computer } from './computer'
 import { workbenchView, type Cabinet, type Camera } from './workbench-view'
 import { Session } from './session'
 import { debuggerUI } from './bench-debug'
-import { benchLibrary } from './bench-library'
+import { benchLibrary, programIcon } from './bench-library'
+import type { setupLibrary } from './library-ui'
 import { tapeDeck } from './bench-tape'
 
 export type Page = 'console' | 'tapes' | 'debug' | 'editor'
@@ -21,6 +22,7 @@ export interface BenchUI {
 }
 export interface Museum {
   icon: (key: string) => SVGElement
+  programsUI: ReturnType<typeof setupLibrary>
   transcript: ReturnType<typeof setupTranscript>
   mechanics: Mechanics
   sound(): boolean
@@ -80,7 +82,7 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
   }
   const ui = { el, on, cmd, notice, showPage, sync }
   const debug = debuggerUI(ui, s)
-  const library = benchLibrary(ui, s, entry.id)
+  const library = benchLibrary(ui, s, entry, app)
   const tape = tapeDeck(ui, s, entry.name, library.draft)
   const pages: Page[] = ['console', 'debug', 'editor', 'tapes']
   const cameras: Camera[] = ['cabinet', 'panel', 'desk', 'printer', 'tape']
@@ -98,6 +100,7 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
       view === 'printer' ? 'Tap a key or type on your keyboard' : 'Drag to rotate · Scroll or pinch to zoom'
   }
   function showPage(next: Page) {
+    library.closeList()
     page = next
     for (const p of pages) {
       mark(p, p === page)
@@ -284,6 +287,7 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
     sync()
   }
   let runLabel = ''
+  let shownProgram: typeof s.program | undefined
   function sync() {
     if (!root.open) return
     const noRun = !cpu.power || s.activity === 'load'
@@ -301,10 +305,13 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
     if (state.textContent !== status) state.textContent = status
     if (page === 'console') {
       const panel = cpu.panel()
-      if (el('title').textContent !== s.program.name) {
+      if (shownProgram !== s.program) {
+        shownProgram = s.program
+        el('glyph').replaceChildren(icon(programIcon(s.program)))
         el('title').textContent = s.program.name
+        cmd('shareLoaded').hidden = !s.program.source
+        el('instructions').textContent = s.program.instructions || 'Press Run or step through the program in Memory.'
       }
-      if (el('instructions').textContent !== s.program.instructions) el('instructions').textContent = s.program.instructions
       mark('power', cpu.power)
       for (const bit of bits) {
         const mask = 1 << Number(bit.dataset.bit)
@@ -358,6 +365,8 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
     cancelAnimationFrame(raf)
     raf = last = 0
     mechanics.spin(false)
+    library.closeList()
+    app.programsUI.close()
     transcript.close()
     for (const dialog of root.querySelectorAll('dialog[open]')) (dialog as HTMLDialogElement).close()
     root.close()

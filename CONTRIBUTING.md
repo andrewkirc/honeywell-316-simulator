@@ -51,6 +51,10 @@ For a computer with a front panel and serial devices, see [the Altair](machines/
 
 Keep listings, demonstration reels, encodings and boot routines with their computer. Each machine has separate [programs](machines/pdp8e/programs) and [tapes](machines/pdp8e/tapes) directories. Old links and `h316.library.v1` saves still refer to Honeywell programs. An ASR-33 can print a text strip for several architectures, but a raw tape carries no machine identifier. Check the intended format before loading.
 
+The built-in consoles share [one program browser](src/library-ui.ts). For a [workbench listing](src/computer.ts), provide a stable `id`, `name`, `description`, `instructions` and `source`. The library defaults to a demo on punched paper tape. Set `category: 'Games'` for a game and add an optional `author`. Pick a `medium` from `paper`, `reel`, `dectape`, `floppy`, `magazine` or `listing` appropriate to the computer. Select an illustration with `art` or add a drawing keyed by the program ID in [jackets.ts](src/jackets.ts). See [Dock 9](machines/altair-8800/programs/index.ts) for an example. The Honeywell supplies these fields in [its catalog](machines/h316/programs/catalog.ts).
+
+The [package view](src/packaging.ts) prints the title and source excerpt automatically. Keep the art local and the text plain. The illustrated medium only affects presentation. **Save .tap** uses the computer's own encoder. Test the gallery shortcut, game and demo filters, phone layout, source review and a tape round trip.
+
 A guest console receives its initial view through `window.name`. A normal launch uses `core-memory:console`. Each shortcut the guest declares opens its own console with `core-memory:programs` or `core-memory:tapes`. Open the corresponding view without starting execution or loading an unreviewed file. The [Teaching 4 example](examples/teaching-4/index.html) offers three programs and has no tape reader.
 
 The host passes only the requested view. Embed the guest's own programs and tape assets in its standalone HTML, even if you maintain their sources in subdirectories. The host never hands a guest the H316 library, user drafts or mounted reels.

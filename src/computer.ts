@@ -1,9 +1,15 @@
+import type { Medium } from './catalog'
+
 /** Small contract shared by built-in front-panel computers. Addresses are in native words. */
 export interface Program {
   id: string
   name: string
   description: string
   source: string
+  author?: string
+  category?: 'Games' | 'Demos'
+  medium?: Medium
+  art?: string
   /** Operator notes, including inputs and expected results. */
   instructions: string
 }

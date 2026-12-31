@@ -1,16 +1,16 @@
 import { library, teletypePrograms, type BuiltIn } from './index'
+import type { LibraryEntry, Medium } from '../../../src/catalog'
 
-export type Listing = {
-  title: string
-  source: string
-  author: string
-  instructions: string
-}
+export type Entry = LibraryEntry<BuiltIn>
 
-export type Entry = Listing & {
-  id?: BuiltIn
-  category: 'Games' | 'Demos' | 'Saved' | 'Shared'
-  goal: string
+const media: Partial<Record<BuiltIn, Medium>> = {
+  lunar: 'reel',
+  sonar: 'reel',
+  lab: 'paper',
+  game: 'magazine',
+  primes: 'listing',
+  fibonacci: 'listing',
+  kitchen: 'magazine',
 }
 
 const guide = {
@@ -61,6 +61,8 @@ const order: BuiltIn[] = [
 ]
 export const catalog: Entry[] = order.map((id) => ({
   id,
+  medium: media[id] ?? 'paper',
+  art: id === 'tty' ? 'hello' : id,
   title: library[id].title,
   source: library[id].source,
   goal: guide[id].goal,

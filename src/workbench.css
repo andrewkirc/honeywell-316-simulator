@@ -23,7 +23,7 @@ dialog.workbench {
 .workbench::backdrop { background: var(--paper); backdrop-filter: none }
 .workbench[open] { display: flex; flex-direction: column }
 .wb-top, .wb-brand, .wb-links, .wb-views, .wb-hint, .wb-row, .wb-zoom, .wb-tabs,
-.wb-buttons, .wb-title, .wb-device { display: flex; align-items: center }
+.wb-buttons, .wb-device { display: flex; align-items: center }
 .wb-top {
   flex: none;
   justify-content: space-between;
@@ -96,8 +96,7 @@ dialog.workbench {
 .wb-row > :is(input, select) { width: 0; min-width: 0 }
 .wb-row button { flex: none }
 .wb-link { color: var(--accent); min-height: 30px; font-size: 13px }
-.wb-title { text-align: left; width: 100%; justify-content: space-between; margin-top: 4px; white-space: normal }
-.wb-title strong { font-size: clamp(21px,1.85vw,29px); letter-spacing: -.04em; overflow-wrap: anywhere }
+.wb-controls .shelf-actions { margin: 0 }
 .wb-page p { font-size: 13px; color: #56544f; line-height: 1.52; margin: 8px 0 12px; overflow-wrap: anywhere }
 .wb-panel { margin: 16px 0 10px; background: #252421; color: #eee6d6; border-radius: 9px; padding: 7px 13px 13px }
 .wb-panel .wb-kicker, .wb-panel button { color: #dcd7cc; font-size: 11px }
@@ -161,14 +160,11 @@ dialog.workbench {
 .workbench [data-el=error] { margin: 0; color: var(--red) }
 .workbench [data-el=error]:empty { display: none }
 .workbench [data-el=strip] { width: 100%; background: #f2dfb1; border-block: 1px solid #ddc283 }
-.workbench [data-el=reel], .workbench [data-el=find] { width: 100%; margin: 8px 0 }
+.workbench [data-el=reel] { width: 100%; margin: 8px 0 }
 .workbench [data-page=tapes] .wb-row { margin-bottom: 10px }
 .wb-modal { width: min(590px,94vw) }
 .wb-modal .modal-title { position: sticky; top: 0; background: #fffdf8; z-index: 2 }
 .wb-modal .modal-title button { width: 36px; height: 36px }
-.wb-modal article { padding-block: 13px; border-bottom: 1px solid var(--rule) }
-.wb-modal h4 { margin: 8px 0; overflow-wrap: anywhere }
-.wb-modal article p { font-size: 13px; margin: 6px 0 12px; line-height: 1.5 }
 @media (max-width: 1050px) {
   .wb-views button { padding-inline: 9px }
   .wb-views button svg, .wb-brand span { display: none }

@@ -1,16 +1,13 @@
 import './library.css'
 import {
-  catalog,
   personal,
-  readLink,
   readShelf,
   shareLink,
   updateShelf,
-  type Entry,
+  type LibraryEntry as Entry,
   type Listing,
 } from './catalog'
-import { illustration } from './jackets'
-import { sourceFrames } from '../machines/h316/tapes'
+import { showPackage, thumbnail, mediumName } from './packaging'
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const input = (id: string) => el<HTMLInputElement>(id)
@@ -20,25 +17,89 @@ const text = (id: string, value: string) => {
 }
 const error = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
-function download(entry: Entry, tape: boolean) {
-  const data = tape ? new Uint8Array(sourceFrames(entry.source)) : entry.source
+export function quickPicker<T>(
+  button: HTMLButtonElement,
+  list: HTMLElement,
+  icon: (name: string) => SVGElement,
+  options: () => { item: T; title: string; glyph: string; current: boolean }[],
+  choose: (item: T) => void,
+) {
+  const picker = button.parentElement!
+  function close() {
+    list.hidden = true
+    button.setAttribute('aria-expanded', 'false')
+    document.removeEventListener('click', outside)
+    document.removeEventListener('focusin', outside)
+  }
+  function outside(event: Event) {
+    if (!picker.contains(event.target as Node)) close()
+  }
+  picker.addEventListener('keydown', event => {
+    if (list.hidden) return
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      close()
+      button.focus()
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      const rows = Array.from(list.querySelectorAll('button'))
+      const index = rows.indexOf(document.activeElement as HTMLButtonElement)
+      rows[event.key === 'ArrowDown' ? (index + 1) % rows.length : (index <= 0 ? rows.length : index) - 1]?.focus()
+    }
+  })
+  button.onclick = () => {
+    if (!list.hidden) return close()
+    list.replaceChildren(...options().map(({ item, title, glyph, current }) => {
+      const row = document.createElement('button')
+      const mark = document.createElement('span')
+      mark.className = 'glyph'
+      mark.append(icon(glyph))
+      row.append(mark, title)
+      row.setAttribute('aria-pressed', String(current))
+      if (current) row.append(icon('check'))
+      row.onclick = () => {
+        close()
+        button.focus({ preventScroll: true })
+        if (!current) choose(item)
+      }
+      return row
+    }))
+    list.hidden = false
+    button.setAttribute('aria-expanded', 'true')
+    list.scrollIntoView({ block: 'nearest' })
+    document.addEventListener('click', outside)
+    document.addEventListener('focusin', outside)
+  }
+  return close
+}
+
+export interface Library {
+  id: string
+  name: string
+  catalog: Entry[]
+  tape(source: string): Uint8Array
+  load(entry: Entry): void | boolean
+  inspect(entry: Entry): void | boolean
+  saved(entry: Entry): void
+  notice(message: string): void
+}
+
+function download(app: Library, entry: Entry, tape: boolean) {
+  const data = tape ? app.tape(entry.source).slice() : entry.source
   const blob = new Blob([data], { type: tape ? 'application/octet-stream' : 'text/plain;charset=utf-8' })
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
-  a.download = (entry.title.replace(/[^\w-]+/g, '-').slice(0, 64) || 'H316') + (tape ? '.tap' : '.asm')
+  a.download = (entry.title.replace(/[^\w-]+/g, '-').slice(0, 64) || app.id) + (tape ? '.tap' : '.asm')
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
 
-export function setupLibrary(app: {
-  icon: (name: string) => SVGElement
-  loaded: () => Entry
-  draft: () => Entry
-  load: (entry: Entry) => void
-  inspect: (entry: Entry) => void
-  saved: (entry: Entry) => void
-  notice: (message: string) => void
-}) {
+// One set of native dialogs serves every machine. A new route closes any
+// active dialog before it can apply changes to the next computer.
+export function setupLibrary() {
+  let app: Library
+  const incoming = new Map<string, Entry>()
+  const key = () => app.id + '.library.v1'
   const browser = dialog('library-dialog')
   const save = dialog('keep-dialog')
   const share = dialog('share-dialog')
@@ -47,15 +108,14 @@ export function setupLibrary(app: {
   const rows = el('entries')
   const link = input('share-url')
   let category = 'All'
-  let selected = catalog[0]
+  let selected: Entry
   let saved: Entry[] = []
-  let incoming: Entry | undefined
   let helpFor: Entry | undefined
   let shelfError = ''
 
   function read() {
     try {
-      saved = readShelf(localStorage).map((item) => personal(item, 'Saved'))
+      saved = readShelf(localStorage, key()).map((item) => personal(item, 'Saved'))
       shelfError = ''
     } catch {
       shelfError = 'Saved programs are unavailable. Check storage permissions or use .asm files.'
@@ -65,25 +125,8 @@ export function setupLibrary(app: {
 
   function details(entry: Entry) {
     selected = entry
-    const [paper, ink, art] = illustration(entry)
-    const sleeve = el('sleeve')
-    sleeve.style.backgroundColor = paper
-    sleeve.style.setProperty('--ink-color', ink)
-    document.getElementById('art')!.innerHTML = art
+    showPackage(entry, app.name, app.catalog.indexOf(entry) + 1)
     text('entry-title', entry.title)
-    sleeve.classList.toggle('long-title', entry.title.length > 23)
-    text(
-      'series',
-      entry.id ? 'H316  /  ' + String(catalog.indexOf(entry) + 1).padStart(2, '0') : 'H316  /  ASM',
-    )
-    text(
-      'entry-type',
-      entry.category === 'Games'
-        ? 'Game'
-        : entry.category === 'Demos'
-          ? 'Demonstration'
-          : entry.category + ' program',
-    )
     text('entry-credit', entry.author ? 'By ' + entry.author : 'Author not listed')
     text('goal', entry.goal)
     text(
@@ -97,16 +140,18 @@ export function setupLibrary(app: {
     el('library-load').querySelector('svg')!.style.display = entry === helpFor ? 'none' : ''
     text('entry-error', '')
     el('details').hidden = false
+    el('details').scrollTop = 0
   }
 
   function showRows() {
     const query = search.value.trim().toLowerCase()
     filters.forEach((b) => b.setAttribute('aria-pressed', String(b.textContent === category)))
-    const all = [...(incoming ? [incoming] : []), ...catalog, ...saved]
+    const shared = incoming.get(app.id)
+    const all = [...(shared ? [shared] : []), ...app.catalog, ...saved]
     const matches = all.filter(
       (item) =>
         (category === 'All' || item.category === category) &&
-        [item.title, item.goal, item.author, item.instructions].some((s) => s.toLowerCase().includes(query)),
+        [item.title, item.goal, item.author, item.instructions, mediumName(item)].some((s) => s.toLowerCase().includes(query)),
     )
     rows.replaceChildren()
     el('empty-shelf').hidden = !!matches.length
@@ -122,12 +167,13 @@ export function setupLibrary(app: {
     details(matches.includes(selected) ? selected : matches[0])
     for (const item of matches) {
       const b = document.createElement('button')
-      const glyph = document.createElement('span')
-      glyph.className = 'glyph'
-      glyph.append(app.icon(item.id ?? 'custom'))
       const label = document.createElement('span')
       label.textContent = item.title
-      b.append(glyph, label)
+      const caption = document.createElement('small')
+      caption.textContent = item.id ? mediumName(item) : item.category + ' listing'
+      caption.setAttribute('aria-hidden', 'true')
+      label.append(caption)
+      b.append(thumbnail(item), label)
       b.setAttribute('aria-pressed', String(selected === item))
       b.onclick = () => {
         details(item)
@@ -140,20 +186,21 @@ export function setupLibrary(app: {
     }
     rows.scrollTop = 0
   }
-  function open(categoryName: string, preview?: Entry, help = false) {
+  function open(library: Library, categoryName = 'All', preview?: Entry, help = false) {
+    app = library
+    text('library-heading', app.name + ' · Program library')
+    if (preview?.category === 'Shared') incoming.set(app.id, preview)
     read()
     helpFor = help ? preview : undefined
     category = categoryName
     search.value = ''
-    selected = preview ?? catalog[0]
+    selected = preview ?? app.catalog[0]
     browser.classList.toggle('show-entry', !!preview)
     showRows()
     if (!browser.open) browser.showModal()
     browser.scrollTop = 0
     if (preview) el('library-source').focus({ preventScroll: true })
   }
-  el('browse').onclick = () => open('All')
-  el('browse-saved').onclick = () => open('Saved')
   el('back-to-shelf').onclick = () => {
     browser.classList.remove('show-entry')
     rows.querySelector<HTMLButtonElement>('[aria-pressed=true]')?.focus()
@@ -167,19 +214,17 @@ export function setupLibrary(app: {
   el('library-load').onclick = () => {
     if (selected === helpFor) return browser.close()
     try {
-      app.load(selected)
-      browser.close()
+      if (app.load(selected) !== false) browser.close()
     } catch (e) {
       text('entry-error', error(e))
     }
   }
   el('library-source').onclick = () => {
-    app.inspect(selected)
-    browser.close()
+    if (app.inspect(selected) !== false) browser.close()
   }
   el('library-tape').onclick = () => {
     try {
-      download(selected, true)
+      download(app, selected, true)
     } catch (e) {
       text('entry-error', error(e))
     }
@@ -188,7 +233,7 @@ export function setupLibrary(app: {
     if (selected.category !== 'Saved' || !confirm('Delete “' + selected.title + '” from this browser?'))
       return
     try {
-      updateShelf(localStorage, selected.title)
+      updateShelf(localStorage, selected.title, undefined, key())
       read()
       browser.classList.remove('show-entry')
       showRows()
@@ -198,7 +243,8 @@ export function setupLibrary(app: {
   }
 
   let draft: Entry
-  function keep(entry: Entry) {
+  function keep(library: Library, entry: Entry) {
+    app = library
     draft = entry
     input('listing-name').value = entry.title
     input('listing-author').value = entry.id ? '' : entry.author
@@ -207,8 +253,7 @@ export function setupLibrary(app: {
     save.showModal()
     input('listing-name').select()
   }
-  el('keep').onclick = () => keep(app.draft())
-  el('library-keep').onclick = () => keep(selected)
+  el('library-keep').onclick = () => keep(app, selected)
   el('save-listing').onsubmit = (event) => {
     event.preventDefault()
     const record: Listing = {
@@ -221,19 +266,19 @@ export function setupLibrary(app: {
       return text('save-error', 'Enter a title and some assembly source.')
     try {
       if (
-        readShelf(localStorage).some((s) => s.title === record.title) &&
+        readShelf(localStorage, key()).some((s) => s.title === record.title) &&
         !confirm('Replace the saved copy of “' + record.title + '”?')
       )
         return
-      updateShelf(localStorage, record.title, record)
+      updateShelf(localStorage, record.title, record, key())
     } catch {
       return text('save-error', 'Could not save. Check browser storage or download an .asm file.')
     }
     save.close()
     const item = personal(record, 'Saved')
     if (browser.open) {
-      incoming = undefined
-      open('Saved')
+      incoming.delete(app.id)
+      open(app, 'Saved')
       browser.classList.add('show-entry')
     } else {
       app.saved(item)
@@ -241,11 +286,11 @@ export function setupLibrary(app: {
     }
   }
 
-  function shareProgram(entry: Entry) {
+  function shareProgram(library: Library, entry: Entry) {
     text('share-name', entry.title)
     text('copy-note', '')
     try {
-      link.value = shareLink(entry)
+      link.value = shareLink(entry, library.id)
       text(
         'share-note',
         entry.id
@@ -260,16 +305,14 @@ export function setupLibrary(app: {
     for (const type of ['asm', 'tape'])
       el('share-' + type).onclick = () => {
         try {
-          download(entry, type === 'tape')
+          download(library, entry, type === 'tape')
         } catch (e) {
           text('copy-note', error(e))
         }
       }
     share.showModal()
   }
-  el('library-share').onclick = () => shareProgram(selected)
-  el('share').onclick = () => shareProgram(app.loaded())
-  el('share-editor').onclick = () => shareProgram(app.draft())
+  el('library-share').onclick = () => shareProgram(app, selected)
   el('copy-link').onclick = async () => {
     try {
       await navigator.clipboard.writeText(link.value)
@@ -282,25 +325,9 @@ export function setupLibrary(app: {
   }
   link.onclick = () => link.select()
 
-  function visit(firstVisit: boolean) {
-    try {
-      if (location.hash === '#library' || location.hash === '#games') {
-        open(location.hash === '#games' ? 'Games' : 'All')
-        return
-      }
-      const entry = readLink(location.hash)
-      if (!entry) return
-      if (entry.id && firstVisit) {
-        app.load(entry)
-      } else {
-        if (!entry.id) incoming = entry
-        open('All', entry)
-      }
-    } catch (e) {
-      app.notice(error(e))
-    }
+  function close() {
+    for (const modal of [dialog('package-dialog'), share, save, browser]) if (modal.open) modal.close()
   }
-  visit(true)
-  window.addEventListener('hashchange', () => visit(false))
-  return () => open('All', app.loaded(), true)
+  window.addEventListener('hashchange', close)
+  return { open, keep, share: shareProgram, close }
 }

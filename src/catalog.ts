@@ -1,9 +1,30 @@
-import { catalog, type Entry, type Listing } from '../machines/h316/programs/catalog'
-export { catalog, type Entry, type Listing } from '../machines/h316/programs/catalog'
+import { catalog, type Entry } from '../machines/h316/programs/catalog'
+export { catalog, type Entry } from '../machines/h316/programs/catalog'
 
-export function personal(listing: Listing, category: 'Saved' | 'Shared'): Entry {
+export type Listing = {
+  title: string
+  source: string
+  author: string
+  instructions: string
+}
+
+// Only trusted, bundled programs may choose artwork. A medium describes
+// the illustrated package, independently of the computer's tape encoding.
+export type Medium = 'paper' | 'reel' | 'dectape' | 'floppy' | 'magazine' | 'listing'
+export type LibraryEntry<Id extends string = string> = Listing & {
+  id?: Id
+  category: 'Games' | 'Demos' | 'Saved' | 'Shared'
+  goal: string
+  medium?: Medium
+  art?: string
+}
+
+export function personal(listing: Listing, category: 'Saved' | 'Shared'): LibraryEntry<never> {
   return {
-    ...listing,
+    title: listing.title,
+    author: listing.author,
+    source: listing.source,
+    instructions: listing.instructions,
     category,
     goal: category === 'Saved' ? 'Saved in this browser' : 'Shared assembly listing',
   }
@@ -60,10 +81,9 @@ export function updateShelf(storage: Pick<Storage, 'getItem' | 'setItem'>, title
   return items
 }
 
-export function shareLink(entry: Entry) {
-  const site = shareSite()
-  if (entry.id) return site + '#program=' + entry.id
-  return site + '#' + shareSource(entry)
+export function shareLink(entry: LibraryEntry, machine = 'h316') {
+  const prefix = machine === 'h316' ? '#' : '#' + machine + '/'
+  return shareSite() + prefix + (entry.id ? 'program=' + entry.id : shareSource(entry))
 }
 
 export function shareSource(entry: Listing) {

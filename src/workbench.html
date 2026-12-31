@@ -36,11 +36,16 @@
       <button data-cmd="tapes">Tapes</button>
     </div>
     <div class="wb-page" data-page="console">
-      <div class="wb-row">
-        <span class="wb-kicker">Loaded program</span>
-        <button class="wb-link" data-cmd="programs"><i data-icon="library"></i>Programs</button>
+      <div class="row program-tools">
+        <h2><button class="program-browse" data-cmd="programs" aria-haspopup="dialog"><i data-icon="library"></i>Program library</button></h2>
+        <button class="plain program-share" data-cmd="shareLoaded" aria-haspopup="dialog"><i data-icon="share"></i>Share</button>
       </div>
-      <button class="wb-title" data-cmd="choose"><strong data-el="title"></strong><i data-icon="down"></i></button>
+      <div class="picker">
+        <button class="program-pick" data-cmd="choose" aria-expanded="false">
+          <span data-el="glyph" class="glyph"></span><span data-el="title"></span><i data-icon="down"></i>
+        </button>
+        <div class="program-list" data-el="quick-list" hidden></div>
+      </div>
       <p data-el="instructions"></p>
       <div class="wb-panel">
         <div class="wb-row"><span class="wb-kicker" data-el="numbering"></span>
@@ -82,20 +87,22 @@
     </div>
     <div class="wb-page" data-page="editor" hidden>
       <div class="wb-row"><span class="wb-kicker" data-el="dialect"></span>
-        <button class="wb-link" data-cmd="browse"><i data-icon="library"></i>Programs</button></div>
+        <button class="plain" data-cmd="file">Open file</button></div>
       <input aria-label="Program title" data-el="label" maxlength="64" placeholder="Program title">
       <textarea data-el="source" spellcheck="false" autocapitalize="off" autocorrect="off" wrap="off" aria-label="Assembly source"></textarea>
       <p data-el="error" role="status"></p>
       <div class="wb-buttons">
-        <button class="primary" data-cmd="assemble">Assemble &amp; load</button>
-        <button class="outline" data-cmd="save"><i data-icon="bookmark"></i>Save</button>
-        <button class="outline" data-cmd="share"><i data-icon="share"></i>Share</button>
-        <button class="outline" data-cmd="file">Open file</button>
-        <button class="outline" data-cmd="download">.asm</button>
+        <button class="primary" data-cmd="assemble"><i data-icon="load"></i>Assemble &amp; load</button>
+        <button class="outline" data-cmd="download"><i data-icon="save"></i>.asm</button>
         <button class="outline" data-cmd="encode">Punch tape</button>
       </div>
+      <div class="row shelf-actions">
+        <button class="plain" data-cmd="save" aria-haspopup="dialog"><i data-icon="bookmark"></i>Save to library</button>
+        <button class="plain" data-cmd="browse" aria-haspopup="dialog"><i data-icon="library"></i>Library</button>
+        <button class="plain" data-cmd="share" aria-haspopup="dialog"><i data-icon="share"></i>Share</button>
+      </div>
       <input type="file" data-el="sourceFile" hidden>
-      <p>Assemble replaces memory and waits for Run. Save stores this listing on this device.</p>
+      <p>Assemble replaces memory and waits for Run. Save to library keeps a copy in this browser.</p>
     </div>
     <div class="wb-page" data-page="tapes" hidden>
       <div class="wb-row"><span class="wb-kicker" data-el="format"></span>
@@ -145,19 +152,12 @@
   </div>
 </div>
 <div data-el="notice" role="status" hidden></div>
-<dialog class="wb-modal" data-el="library">
-  <div class="row modal-title"><h3>Programs</h3><button title="Close programs" data-cmd="closeList"><i data-icon="x"></i></button></div>
-  <div class="body">
-    <input data-el="find" type="search" aria-label="Search programs" placeholder="Search programs">
-    <div data-el="list"></div>
-  </div>
-</dialog>
 <dialog class="wb-modal" data-el="guide">
   <div class="row modal-title"><h3>Operator guide</h3><button title="Close guide" data-cmd="closeGuide"><i data-icon="x"></i></button></div>
   <div class="body">
     <p data-el="intro"></p>
     <h4>Start here</h4>
-    <p>Run the greeting, then choose Read paper. Select Programs for games and other demonstrations. Type directly on your keyboard, tap a model key or use the ASR-33 field. Set Local to type on the paper without the CPU.</p>
+    <p>Run the greeting, then choose Read paper. Select Program library to search games, demonstrations and saved listings. Select the program name to switch quickly. Type directly on your keyboard, tap a model key or use the ASR-33 field. Set Local to type on the paper without the CPU.</p>
     <p>Drag to orbit and pinch or scroll to zoom. Setup shows both devices at the same scale. Select Panel to work the switches or use the buttons in Console.</p>
     <h4>Front panel</h4><div data-el="legend"></div>
     <h4>Assembly and memory</h4>

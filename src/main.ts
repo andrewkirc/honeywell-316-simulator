@@ -1,8 +1,9 @@
 import './style.css'
 import { setupGallery, startsInGallery } from './gallery'
 import { Mechanics } from './mechanics'
-import { catalog, personal, type Entry } from './catalog'
-import { setupLibrary } from './library-ui'
+import { catalog, personal, readLink, type Entry, type LibraryEntry } from './catalog'
+import { sourceFrames } from '../machines/h316/tapes'
+import { setupLibrary, quickPicker, type Library } from './library-ui'
 import { setupTape } from './tape-controls'
 import { setupTranscript } from './printout'
 import kitchenPoster from './kitchen.png'
@@ -26,6 +27,10 @@ import {
   Download,
   Focus,
   Github,
+  Vault,
+  Timer,
+  Star,
+  Ship,
   ListOrdered,
   LibraryBig,
   LayoutGrid,
@@ -121,6 +126,13 @@ const icons: Record<string, IconNode> = {
   x: X,
   chase: AudioLines,
   game: Dices,
+  vault: Vault,
+  dock: Ship,
+  hello: SquareTerminal,
+  switches: SlidersHorizontal,
+  stars: Star,
+  interrupt: Timer,
+  add: Sigma,
   fibonacci: ListOrdered,
   tty: SquareTerminal,
   echo: SquareTerminal,
@@ -128,7 +140,7 @@ const icons: Record<string, IconNode> = {
   pause: Pause,
   check: Check,
 }
-const icon = (name: string) => createElement(icons[name], { 'aria-hidden': 'true' })
+const icon = (name: string) => createElement(icons[name] ?? icons.custom, { 'aria-hidden': 'true' })
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const all = (query: string) => Array.from(document.querySelectorAll<HTMLElement>(query))
 const button = (id: string) => $<HTMLButtonElement>(id)
@@ -492,47 +504,11 @@ for (const id of ['oct', 'dec'])
     decimal = id === 'dec'
     render()
   })
-function closeList() {
-  $('list').hidden = true
-  $('pick').setAttribute('aria-expanded', 'false')
-}
-function libraryList() {
-  const list = $('list')
-  list.replaceChildren()
+const closeList = quickPicker(button('pick'), $('list'), icon, () => {
   const jobs = Object.keys(library) as Job[]
   if (m.custom) jobs.push('custom')
-  for (const key of jobs) {
-    const b = document.createElement('button')
-    const glyph = document.createElement('span')
-    glyph.className = 'glyph'
-    glyph.append(icon(key))
-    b.append(glyph, title(key))
-    pressed(b, m.program === key)
-    if (m.program === key) b.append(icon('check'))
-    b.onclick = () => {
-      if (m.program !== key) loadProgram(key)
-      closeList()
-      button('pick').focus()
-    }
-    list.append(b)
-  }
-}
-listen('pick', () => {
-  if (!$('list').hidden) {
-    closeList()
-    return
-  }
-  libraryList()
-  $('list').hidden = false
-  button('pick').setAttribute('aria-expanded', 'true')
-  $('list').scrollIntoView({ block: 'nearest' })
-})
-document.addEventListener('click', (e) => {
-  if (!(e.target as Element).closest('.picker')) closeList()
-})
-document.addEventListener('focusin', (e) => {
-  if (!(e.target as Element).closest('.picker')) closeList()
-})
+  return jobs.map(item => ({ item, title: title(item), glyph: item, current: m.program === item }))
+}, item => loadProgram(item))
 function programUI() {
   const job = m.program
   lastResult = ''
@@ -1282,8 +1258,10 @@ function ensureViewer() {
   }
 }
 if (!startsInGallery) ensureViewer()
+const programs = setupLibrary()
 setupGallery({
   icon,
+  programsUI: programs,
   transcript,
   mechanics,
   sound: () => sound,
@@ -1304,20 +1282,28 @@ setupGallery({
   programs: () => button('browse').click(),
   tapes: () => showTab('tape'),
 })
-const openDetails = setupLibrary({
-  icon,
-  loaded: loadedEntry,
-  draft: draftEntry,
-  load(entry) {
+// The legacy Honeywell console uses its own Job union and unprefixed links.
+function hostEntry(entry: LibraryEntry): Entry {
+  return entry.id ? catalog.find(p => p.id === entry.id)! :
+    personal(entry, entry.category === 'Shared' ? 'Shared' : 'Saved')
+}
+const hostLibrary: Library = {
+  id: 'h316',
+  name: 'H316',
+  catalog,
+  tape: source => new Uint8Array(sourceFrames(source)),
+  load(item) {
+    const entry = hostEntry(item)
     if (entry.id) loadProgram(entry.id)
     else loadProgram('custom', entry.source, false, entry)
     if (matchMedia('(max-width:800px)').matches) $('console').scrollIntoView({ block: 'nearest' })
   },
-  inspect(entry) {
-    edit(entry)
+  inspect(item) {
+    edit(hostEntry(item))
     showTab('editor')
   },
-  saved(entry) {
+  saved(item) {
+    const entry = hostEntry(item)
     editorEntry = entry
     setText('draft-title', entry.title)
     if (m.program === 'custom' && m.source === entry.source) {
@@ -1327,4 +1313,26 @@ const openDetails = setupLibrary({
     }
   },
   notice: notify,
-})
+}
+function openDetails() {
+  programs.open(hostLibrary, 'All', loadedEntry(), true)
+}
+listen('browse', () => programs.open(hostLibrary))
+listen('browse-saved', () => programs.open(hostLibrary, 'Saved'))
+listen('keep', () => programs.keep(hostLibrary, draftEntry()))
+listen('share', () => programs.share(hostLibrary, loadedEntry()))
+listen('share-editor', () => programs.share(hostLibrary, draftEntry()))
+function visitHost(firstVisit: boolean) {
+  try {
+    if (location.hash === '#library' || location.hash === '#games')
+      return programs.open(hostLibrary, location.hash === '#games' ? 'Games' : 'All')
+    const entry = readLink(location.hash)
+    if (!entry) return
+    if (entry.id && firstVisit) hostLibrary.load(entry)
+    else programs.open(hostLibrary, 'All', entry)
+  } catch (error) {
+    notify((error as Error).message)
+  }
+}
+visitHost(true)
+window.addEventListener('hashchange', () => visitHost(false))

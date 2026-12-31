@@ -544,7 +544,7 @@ h2,
   position: relative;
   margin: 13px 0 11px;
 }
-#pick,
+.program-pick,
 .outline,
 .primary,
 #senses button {
@@ -558,7 +558,7 @@ h2,
   font-weight: 570;
   letter-spacing: -0.24px;
 }
-#pick {
+.program-pick {
   height: 57px;
   display: flex;
   width: 100%;
@@ -569,33 +569,31 @@ h2,
   font-weight: 615;
   letter-spacing: -0.5px;
 }
-#pick:hover,
+.program-pick:hover,
 .outline:hover:not(:disabled) {
   border-color: #adaaa2;
   background: white;
   color: var(--ink);
 }
-#pick > svg {
+.program-pick > svg {
   margin-left: auto;
 }
-#glyph,
 .glyph {
   display: grid;
   place-items: center;
   border-radius: 6px;
-  color: #c43a24;
-  background: #f4e7df;
+  color: var(--accent, #c43a24);
+  background: var(--tint, #f4e7df);
   width: 32px;
   height: 32px;
   flex: none;
 }
-#glyph svg,
 .glyph svg {
   height: 19px;
   width: 19px;
   stroke-width: 1.95;
 }
-#list {
+.program-list {
   position: absolute;
   top: calc(100% + 6px);
   left: 0;
@@ -607,18 +605,18 @@ h2,
   padding: 5px;
   z-index: 4;
 }
-#list button {
+.program-list button {
   width: 100%;
   justify-content: flex-start;
   padding: 8px 9px;
   gap: 12px;
 }
-#list button:hover,
-#list button[aria-pressed='true'] {
+.program-list button:hover,
+.program-list button[aria-pressed='true'] {
   background: #f4f1e9;
   color: #242220;
 }
-#list button > svg {
+.program-list button > svg {
   margin-left: auto;
   color: var(--red);
 }
@@ -1323,7 +1321,7 @@ kbd {
   #registers button {
     height: 35px;
   }
-  #pick {
+  .program-pick {
     height: 51px;
   }
   .picker {
@@ -1354,7 +1352,7 @@ kbd {
   footer {
     height: 40px;
   }
-  #pick {
+  .program-pick {
     height: 46px;
   }
   #bank {
@@ -1497,7 +1495,7 @@ kbd {
   .page {
     padding-top: 20px;
   }
-  #pick {
+  .program-pick {
     height: 49px;
     font-size: 16px;
   }

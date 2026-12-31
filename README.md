@@ -30,7 +30,7 @@ Press **Run** for the greeting, then **Setup** to see the computer alongside the
 
 ![PDP-8/E with its greeting on the ASR-33](docs/pdp8e.png)
 
-1. Select **Programs**, choose a listing and press **Load**. Press **Run** or **Step**. Use **Restart** to restore the loaded image and clear the paper. The physical **Clear** or **Reset** follows that computer's hardware behavior.
+1. Select **Program library**, choose a listing and press **Load program**. Press **Run** or **Step**. Use **Restart** to restore the loaded image and clear the paper. The physical **Clear** or **Reset** follows that computer's hardware behavior.
 2. Open **Memory**. Select an address and choose **Break** to stop before execution reaches it. Choose **Trace** to record the most recent instructions. **Set PC** changes the next address and **Deposit** changes one word or byte while stopped. The PDP-8/E shows octal and the Altair shows hexadecimal.
 3. Use **Editor** to edit the listing. **Assemble & load** replaces memory only after a successful assembly. Save a local copy, download source or share a link. Custom links open for review. **Punch tape** makes an object tape from the draft.
 4. In **Tapes**, choose a reel and **Load program**, then **Run**. Use **Print listing** for text. **Record ASR** captures the teletype. **Record device** captures dedicated punch instructions. Choose **Stop tape** to keep the recording and **Save tape** to export it. Print strips or save an SVG to make a physical copy.
@@ -59,13 +59,17 @@ Run and Step set the corresponding mode for you. The physical START key follows 
 
 The in-app **Operator guide** covers the switches and keyboard shortcuts. [CPU.md](CPU.md) describes the instruction set, assembler, teletype, and a short exercise you can hand-key into memory. **.asm** downloads the editor contents as plain assembly text. **Open file** imports a saved source. Save before reloading the page or changing programs. Edits to core are temporary and do not rewrite the source.
 
-## Version 1.2 · Program library
+## Program library
 
-![Program library with the Lunar landing sleeve, operating instructions and export controls](docs/library.png)
+![The Honeywell library with a Lunar landing box, magnetic tape reel and operating instructions](docs/library.png)
 
-Open **Program library** in Console. Search ten built-in listings, filter games or demos, and select a title for its operating instructions. **View source** puts the listing in Editor without changing core. **Load program** replaces core and waits for you to press **Run**.
+Open **Programs** in Gallery or **Program library** in Console on the [Honeywell](https://andrewkirc.github.io/honeywell-316-simulator/#library), [PDP-8/E](https://andrewkirc.github.io/honeywell-316-simulator/#pdp8e/library) or [Altair](https://andrewkirc.github.io/honeywell-316-simulator/#altair-8800/library). Search by title, medium, author or instructions. Filter by **Games**, **Demos** or **Saved**. Select the artwork to inspect a package, or click the program name in Console to switch quickly. **View source** opens the listing in Editor without changing memory. **Load program** loads it and waits for you to press **Run**.
 
-The four new listings are original programs written for this simulator. The H316 executes the arithmetic, decisions and printing from assembly. Each can also run from a source tape. Set the teletype to **Line** and press **Run**. At each game prompt, enter one digit with the on-screen keys, the 3D teletype or your keyboard. There is no need to press Return.
+The boxes, magazine covers and labels are original museum illustrations. The printed sheets show lines from each program. The media reflect the [Honeywell's tape options](https://www.series16.adrianwise.co.uk/documentation/download/bitsavers/h316/130071585C_H316PRM_May69.pdf#page=15), [DECtape reels](https://www.pdp8online.com/tu56/pics/dectapes.shtml), [Altair disk system](https://altairclone.com/downloads/computer_notes/1976_01_10.pdf#page=11) and [hobbyist magazines](https://www.computerhistory.org/revolution/personal-computers/17/312/1141). The simulators transfer programs by paper tape. The pictured diskettes and magnetic reels are display items.
+
+### Honeywell programs to try
+
+These four listings are original programs written for this simulator. The H316 executes the arithmetic, decisions and printing from assembly. Each can also run from a source tape. Set the teletype to **Line** and press **Run**. At each game prompt, enter one digit with the on-screen keys, the 3D teletype or your keyboard. There is no need to press Return.
 
 | Program | What to try | Experiment |
 | --- | --- | --- |
@@ -78,10 +82,10 @@ These listings start at 4,800 instructions per second and 8× paper speed. Use t
 
 ### Save and share
 
-- In **Editor**, choose **Save to library** and enter a title, optional author and operating instructions. The **Saved** filter lists this browser’s copies. Reusing a title asks before replacing it. **Restore previous draft** recovers the last unsaved edit replaced in the current session. Download an **.asm** copy for long-term storage, particularly if you use private browsing or open the offline file.
+- In **Editor**, choose **Save to library** and enter a title, optional author and operating instructions. The **Saved** filter lists this browser’s copies. Reusing a title asks before replacing it. On the Honeywell, **Restore previous draft** recovers the last unsaved edit replaced in the current session. Download an **.asm** copy for long-term storage, particularly if you use private browsing or open the offline file.
 - **Share** in Console links to the loaded program. **Share** in Editor includes the current draft. A built-in link opens the original listing ready to run. Custom links open for review. You can inspect the source, save a local copy or load it. Opening a link never starts the CPU.
 - Links point to the public simulator even when you copy them from the offline version. A custom link carries the source, author and notes in the URL fragment. Anyone with the link can read them. Current register values, memory changes, printer output and game progress stay on your machine. The limit is 24 KiB of UTF-8 JSON before encoding. If a messaging app cuts off a link, share the file instead.
-- **Save .tap** exports a marked ASR source tape. To run one, choose **Tape → Open**, select the file and choose **Load program**. Press **Finish** to skip the rest of the feed. A source tape contains the listing alone. The simulator recognizes exact copies of the built-ins and restores their controls.
+- **Save .tap** uses the selected computer’s paper tape format. The PDP-8/E assembles a RIM tape and the Altair assembles Intel HEX. The Honeywell exports a marked ASR source tape. To run one, choose **Tape → Open**, select the file and choose **Load program**. Press **Finish** to skip the rest of the feed. A source tape contains the listing alone. The simulator recognizes exact copies of the built-ins and restores their controls.
 
 To contribute a listing on GitHub, include the assembly, your preferred author credit, operating instructions and an example input and expected output in a pull request. Include permission to redistribute the code. You can also share a link directly without submitting anything to the project.
 

@@ -1,5 +1,3 @@
-import type { Entry } from './catalog'
-
 // Two-colour illustrations for the paper library sleeves. All paths and
 // colours are local constants. Titles and author names stay in text nodes.
 const ring = (x: number, y: number, radius: number) =>
@@ -71,8 +69,119 @@ const fruit = `<circle cx="136" cy="87" r="63" fill="#f3a334"/><circle cx="72" c
   <path d="M7 110H203L164 157H55Z" fill="#ffeed0"/>
   <path d="M14 122H192M32 135H183" stroke="#96392a" stroke-width="5"/>`
 
-export function illustration(entry: Entry) {
-  switch (entry.id) {
+// Eight positions on the dial correspond to the eight possible guesses.
+const vault = `
+  <path d="M40 157L39 48 85 1H205V157Z" fill="#2a5563"/>
+  <path d="M45 45L80 10H195M45 77V157" stroke="currentColor" fill="none"/>
+  <g transform="translate(115 84)">
+    <circle r="71" fill="#102632" stroke="currentColor" stroke-width="3"/>
+    <circle r="64" fill="#e15732"/>
+    <circle r="57" fill="#172e3a"/>
+    ${row(8, i => `<g transform="rotate(${45 * i})">
+      <path d="M0-56v5M0-35v5" stroke="currentColor" stroke-width="2"/>
+      <text transform="translate(0 -43) rotate(${-45 * i})" y="5" text-anchor="middle"
+        font-family="monospace" font-weight="bold" font-size="15" fill="#fff0cd">${i}</text>
+    </g>`)}
+    <circle r="26" fill="currentColor"/>
+    <path d="M13-20L25-25 20-13Z" fill="#ed7442"/>
+    <circle r="20" fill="#102632"/>
+    <path d="M-3 1a7 7 0 1 1 6 0l3 11H-6Z" fill="#fff0cd"/>
+  </g>
+  <path d="M104 3H126L115 17Z" fill="#fff0cd"/>`
+
+// Eight crates on deck and the ninth on the sling.
+const crate = `<path d="M0 0H18V18H0Z" stroke="#192e3d" fill="#e77842"/>
+  <path d="M3 3l12 12M3 15L15 3" stroke="#ffd996" stroke-width="2"/>`
+const dock = `
+  <circle cx="103" cy="78" r="69" fill="#f1a940"/>
+  <path d="M18 61h68m-57-6h38M7 67h60" stroke="#ffdf9c" stroke-width="2"/>
+  <path d="M163 103V13h12v91M163 48L98 13h89" fill="none" stroke="#102632" stroke-width="5"/>
+  <path d="M165 27L106 14v22l-9 10h18l-9-10M173 20l10 84M168 58l-21 46" stroke="#102632" fill="none" stroke-width="2"/>
+  <g transform="translate(97 46)">${crate}</g>
+  <path d="M38 105V81h23v24M46 76V47m-5 5h14" fill="#102632" stroke="#102632" stroke-width="3"/>
+  <path d="M30 74h33l-4 14H34Z" fill="#ffefca"/>
+  <path d="M36 80h22" stroke="#193748" stroke-width="5" stroke-dasharray="5 3"/>
+  ${row(8, i => `<g transform="translate(${68 + 19 * (i % 4)} ${68 + 19 * Math.floor(i / 4)})">${crate}</g>`)}
+  <path d="M12 103L144 104 181 93 151 131H31Z" fill="#102632"/>
+  <path d="M23 119H161L155 126H28Z" fill="#e95d34"/>
+  <path d="M33 111h36" stroke="#ffefca" stroke-width="4" stroke-dasharray="4 6"/>
+  <path d="M6 132H201M29 139H94m14 0h56M63 147h71" stroke="currentColor" stroke-width="3"/>`
+
+const greeting = `
+  <circle cx="108" cy="83" r="69" fill="#d35733"/>
+  <rect x="52" y="50" width="112" height="39" rx="6" fill="#1b3338"/>
+  <path d="M63 7H145L153 61H71Z" fill="#fff0cc"/>
+  <text x="80" y="34" fill="#182f34" font-family="monospace" font-weight="bold" font-size="16">HELLO</text>
+  <path d="M81 39h46" stroke="#d35733" stroke-width="3"/>
+  <path d="M53 65H163L186 122V139H30V122Z" fill="currentColor"/>
+  <path d="M30 123H186V139H30ZM58 61H159V70H58Z" fill="#a97449"/>
+  <path d="M61 81H155L168 118H48Z" fill="#1b3338"/>
+  ${row(3, i => `<path d="M${63 - i * 3} ${87 + i * 9}h${90 + i * 6}" stroke="#fff0cc" stroke-dasharray="6 4" stroke-width="5"/>`)}
+  <path d="M84 113h48" stroke="#fff0cc" stroke-width="4"/>
+  <path d="M34 28l11 10M28 42l13 4M166 37l11-12M172 45l14-4" stroke="currentColor" stroke-width="3"/>`
+
+const switches = `<g transform="rotate(-18 103 78)">
+  <path d="M12 16H213V138H12Z" fill="#182b35" stroke="currentColor" stroke-width="2"/>
+  ${row(5, i => `<g transform="translate(${34 + 36 * i} 78)">
+    <circle cy="-39" r="9" fill="${i % 2 ? '#703932' : '#fd6636'}"/>
+    <circle cy="-39" r="4" fill="${i % 2 ? '#4c3433' : '#ffe398'}"/>
+    <path d="M-18-20H18M-18-20v80" stroke="currentColor" fill="none"/>
+    <circle cy="16" r="12" stroke="#fff1cb" fill="#192e3d" stroke-width="3"/>
+    <path d="M0 16V${i % 2 ? 42 : -9}" stroke="#eaa644" stroke-width="10" stroke-linecap="round"/>
+    <circle cy="${i % 2 ? 42 : -9}" r="5" fill="#fff1cb"/>
+  </g>`)}
+</g>`
+
+const echo = row(3, i => `<g transform="translate(${10 + i * 58} ${73 - i * 31})">
+  <rect width="66" height="71" rx="10" fill="${['#dc5536', '#eda945', '#fff0ce'][i]}" stroke="#252d37" stroke-width="4"/>
+  <rect x="8" y="6" width="50" height="50" rx="8" fill="#252d37"/>
+  <text x="33" y="45" fill="currentColor" font-size="40" font-family="monospace" font-weight="bold" text-anchor="middle">${'ASR'[i]}</text>
+</g>`)
+
+const stars = row(9, i => {
+  const span = 4 - Math.abs(i - 4)
+  return row(span * 2 + 1, j => `<path transform="translate(${105 + (j - span) * 19} ${13 + i * 16})"
+    d="M0-7V7M-6-3.5L6 3.5M-6 3.5L6-3.5" stroke="${i === 4 || j === span ? '#ffead0' : 'currentColor'}" stroke-width="3"/>`)
+})
+
+const counter = `
+  <path d="M111 10v19M98 7h26m24 34 13-13m-6-6 12 12" stroke="currentColor" stroke-width="8"/>
+  <g transform="translate(111 87)">
+    <circle r="61" fill="#212c34" stroke="currentColor" stroke-width="6"/>
+    <path d="M0 0V-55A55 55 0 0 1 48 27Z" fill="#d95732"/>
+    ${row(12, i => `<path transform="rotate(${i * 30})" d="M0-53v9" stroke="#fff0ce" stroke-width="3"/>`)}
+    <path d="M-8 4L38-19" stroke="#fff0ce" stroke-width="4"/>
+    <circle r="7" fill="#fff0ce"/>
+    <text y="32" text-anchor="middle" fill="currentColor" font-family="monospace" font-size="21">0010</text>
+  </g>`
+
+const addition = `<g transform="rotate(-9 105 75)">
+  <path d="M33-12H175V170H33Z" fill="#ffebc6"/>
+  <path d="M43-12V170M165-12V170" stroke="#943d29" stroke-width="7" stroke-dasharray="6 7"/>
+  <path d="M61 94H148" stroke="#943d29" stroke-width="3"/>
+  <g font-family="monospace" font-size="43" font-weight="bold" fill="#222e37">
+    <text x="92" y="43">28</text><text x="62" y="84">+47</text><text x="92" y="136" fill="#bc4124">75</text>
+  </g>
+</g>`
+
+export function illustration(key?: string) {
+  switch (key) {
+    case 'vault':
+      return ['#172e3a', '#91d4c4', vault]
+    case 'dock':
+      return ['#1e4654', '#ffdc91', dock]
+    case 'hello':
+      return ['#19413f', '#f4d399', greeting]
+    case 'switches':
+      return ['#384955', '#f4d399', switches]
+    case 'echo':
+      return ['#252d37', '#ffe1a3', echo]
+    case 'stars':
+      return ['#293258', '#ef8954', stars]
+    case 'interrupt':
+      return ['#4d3034', '#ffce7a', counter]
+    case 'add':
+      return ['#943d29', '#ffe2ae', addition]
     case 'lunar':
       return ['#192e3d', '#f8cf8e', lander]
     case 'sonar':
@@ -82,11 +191,16 @@ export function illustration(entry: Entry) {
     case 'kitchen':
       return ['#973827', '#ffe1a3', fruit]
     case 'primes':
-    case 'game':
       return ['#923d27', '#ffd2a6', numbers]
+    case 'game':
+      return ['#243755', '#ffd172', `<circle cx="107" cy="81" r="69" fill="#dd562b"/>
+        <text x="107" y="130" font-family="monospace" font-weight="bold" font-size="145" text-anchor="middle" fill="#fff0d1">?</text>
+        <path d="M14 91V63L32 77ZM193 91V63L175 77Z" fill="currentColor"/>`]
     case 'chase':
-    case 'fibonacci':
       return ['#263948', '#efa048', row(11, (i) => ring(119, 76, i * 10 + 12) + ring(84, 76, i * 10 + 12))]
+    case 'fibonacci':
+      return ['#164744', '#edce93', `<path d="M20 122V23H179V122ZM119 23V122M119 62H179M142 62V23M119 48H142" fill="none" stroke="#92c2a8"/>
+        <path d="M20 122A99 99 0 0 1 119 23A60 60 0 0 1 179 83A39 39 0 0 1 140 122A21 21 0 0 1 119 101A18 18 0 0 1 137 83" fill="none" stroke="currentColor" stroke-width="6"/>`]
     default:
       return ['#273840', '#f2d6a1', tape]
   }

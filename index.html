@@ -131,15 +131,15 @@
         <div id="content">
           <section id="console" class="page">
             <div class="row program-tools">
-              <h2><button id="browse" aria-haspopup="dialog"><i data-i="library"></i>Program library</button></h2>
-              <button class="plain" id="share" aria-haspopup="dialog"><i data-i="share"></i>Share</button>
+              <h2><button class="program-browse" id="browse" aria-haspopup="dialog"><i data-i="library"></i>Program library</button></h2>
+              <button class="plain program-share" id="share" aria-haspopup="dialog"><i data-i="share"></i>Share</button>
               <span id="status" role="status"></span>
             </div>
             <div class="picker">
-              <button id="pick" aria-expanded="false" aria-controls="list">
-                <span id="glyph"></span><span id="title"></span><i data-i="down"></i>
+              <button class="program-pick" id="pick" aria-expanded="false" aria-controls="list">
+                <span class="glyph" id="glyph"></span><span id="title"></span><i data-i="down"></i>
               </button>
-              <div id="list" hidden></div>
+              <div class="program-list" id="list" hidden></div>
             </div>
             <p class="desc" id="desc"></p>
             <div id="extra"></div>
@@ -396,13 +396,13 @@
         </div>
         <section id="details" aria-label="Program details">
           <button id="back-to-shelf" class="plain"><i data-i="left"></i>All programs</button>
-          <div id="sleeve">
-            <svg id="art" viewBox="0 0 200 155" aria-hidden="true"></svg>
-            <div id="series"></div>
-            <h4 id="entry-title"></h4>
-            <div id="entry-type"></div>
-          </div>
+          <button id="sleeve" aria-label="Inspect the package" aria-haspopup="dialog">
+            <span class="spread"></span>
+            <span class="enlarge"><i data-i="maximize"></i></span>
+          </button>
           <div id="entry-info">
+            <div class="entry-meta"><span id="entry-type"></span><span id="series"></span></div>
+            <h4 id="entry-title"></h4>
             <div id="entry-credit"></div>
             <strong id="goal"></strong>
             <p id="instructions"></p>
@@ -421,6 +421,14 @@
         </section>
         <p id="empty-shelf" hidden></p>
       </div>
+    </dialog>
+    <dialog id="package-dialog" aria-labelledby="package-heading">
+      <div class="row modal-title">
+        <h3 id="package-heading"></h3>
+        <button class="square close" aria-label="Close package"><i data-i="x"></i></button>
+      </div>
+      <div id="package-view"></div>
+      <p id="package-note"></p>
     </dialog>
     <dialog id="keep-dialog" aria-labelledby="save-title">
       <div class="row modal-title">

@@ -43,6 +43,16 @@ test('Custom links preserve Unicode, source whitespace and notes in a URL-safe f
   assert.deepEqual(readLink(url.hash), personal(listing, 'Shared'))
 })
 
+test('Built-in ids and source listings share the same machine-specific prefix', () => {
+  for (const id of ['pdp8e', 'altair-8800']) {
+    const entry = { ...personal(listing, 'Saved'), id: 'hello' }
+    assert.equal(new URL(shareLink(entry, id)).hash, '#' + id + '/program=hello')
+    const hash = new URL(shareLink(personal(listing, 'Saved'), id)).hash
+    assert.ok(hash.startsWith('#' + id + '/asm=1.'))
+    assert.deepEqual(readLink('#' + hash.split('/')[1]), personal(listing, 'Shared'))
+  }
+})
+
 test('Only plain listing fields survive import. Built-in identity and run flags are ignored', () => {
   const forged = { ...listing, id: 'chase', category: 'Demos', run: true, goal: '<b>Run</b>' }
   assert.deepEqual(readLink(fragment(forged)), personal(listing, 'Shared'))

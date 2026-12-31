@@ -27,6 +27,7 @@ const newline = `NEWLINE: MVI A,13
 export const programs: Program[] = [
   {
     id: 'hello',
+    medium: 'magazine',
     name: 'First transmission',
     description: 'Send a greeting over the serial board and leave a checkerboard of red lights.',
     instructions: 'Press Run. Look for ALTAIR 8800 and 8080 READY on the teletype. At halt, data lamps D6, D4, D2 and D0 show 55H.',
@@ -46,6 +47,9 @@ MSG:    DB "ALTAIR 8800",13,10
   },
   {
     id: 'game',
+    category: 'Games',
+    medium: 'floppy',
+    art: 'dock',
     name: 'Dock 9',
     description: 'Nine crates, two stevedores and one ship. Outplay the 8080 on the teletype.',
     instructions: 'Run and type 1, 2 or 3 to unload that many crates. The Altair takes a turn after you. Whoever takes the last crate wins. No Enter needed.',
@@ -114,6 +118,8 @@ LOST:   DB "ALTAIR WINS",13,10,0`,
   },
   {
     id: 'lights',
+    medium: 'listing',
+    art: 'chase',
     name: 'Walking light',
     description: 'Move a single red light along the data bus without a display or a printer.',
     instructions: 'Run at 100,000 instructions per second. Watch D7 through D0. Stop and examine 0100H to inspect the moving bit.',
@@ -135,6 +141,8 @@ ${'        MOV A,M\n'.repeat(23)}        DCR B
   },
   {
     id: 'sense',
+    medium: 'magazine',
+    art: 'switches',
     name: 'Switch translator',
     description: 'Read the eight high address switches via the Altair sense port.',
     instructions: 'Press Run and flip A15 through A8. Each new setting prints as two hexadecimal digits. Set only A15 and A8 up to print 81.',
@@ -195,6 +203,7 @@ ${keyboard}`,
   },
   {
     id: 'reader',
+    art: 'tape',
     name: 'Tape dispatch',
     description: 'Route the second serial channel to the teletype, byte by byte.',
     instructions: 'Select and rewind Harbor report or a Tape typist recording, then press Run. The program reads the mounted tape directly and halts at 04H.',
@@ -212,6 +221,7 @@ DONE:   HLT
   },
   {
     id: 'add',
+    medium: 'floppy',
     name: 'Decimal register',
     description: 'Follow a packed-decimal addition and see how DAA corrects the result.',
     instructions: 'Step through 28 + 47. A becomes 6FH after ADD, then 75H after DAA. The result goes to address 0080H. Change the operands to try another sum under 100.',
