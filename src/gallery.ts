@@ -1,0 +1,178 @@
+import './gallery.css'
+import type { Exhibit, MachineTool } from './exhibits-registry'
+
+const el = (id: string) => document.getElementById(id)!
+const dialog = (id: string) => el(id) as HTMLDialogElement
+export const startsInGallery =
+  location.hash === '#gallery' || (import.meta.env.MODE === 'gallery' && !location.hash)
+
+function span(className: string, text = '') {
+  const item = document.createElement('span')
+  item.className = className
+  item.textContent = text
+  return item
+}
+
+function portrait(entry: Exhibit) {
+  const art = span('gallery-art')
+  art.dataset.color = entry.color || 'green'
+  if (entry.poster) {
+    const img = new Image()
+    img.alt = ''
+    img.src = entry.poster
+    art.append(img)
+  } else {
+    const initials = entry.name.split(/\s+/).slice(0, 3).map((word) => word[0]).join('')
+    art.append(span('gallery-monogram', initials.toUpperCase()))
+  }
+  if (entry.year) art.append(span('gallery-year', String(entry.year)))
+  return art
+}
+
+export function setupGallery(app: {
+  icon: (key: string) => SVGElement
+  kitchenPoster: string
+  pause: () => void
+  returnToHost: () => void
+  console: () => void
+  programs: () => void
+  tapes: () => void
+}) {
+  const gallery = dialog('gallery')
+  const guide = dialog('museum-guide')
+  const details = dialog('exhibit-dialog')
+  const guest = dialog('guest-console')
+  const grid = el('computers')
+  const museumTitle = document.title
+  const consoleTitle = 'Honeywell 316 Simulator · ' + museumTitle
+  document.title = consoleTitle
+  const machines: Exhibit[] = JSON.parse(el('machines').textContent!)
+  const storageKey = 'core-memory.gallery.layout'
+  let built = false
+  let fromLink = false
+
+  function layout(list: boolean) {
+    grid.classList.toggle('as-list', list)
+    el('gallery-grid').setAttribute('aria-pressed', String(!list))
+    el('gallery-list').setAttribute('aria-pressed', String(list))
+  }
+
+  for (const mode of ['grid', 'list']) {
+    el('gallery-' + mode).onclick = () => {
+      layout(mode === 'list')
+      try {
+        localStorage.setItem(storageKey, mode)
+      } catch {
+        // Local files can still switch views without storage.
+      }
+    }
+  }
+
+  function inspect(entry: Exhibit) {
+    el('exhibit-name').textContent = entry.name
+    el('exhibit-preview').replaceChildren(portrait(entry))
+    el('exhibit-summary').textContent = entry.summary
+    el('exhibit-credit').textContent = entry.author + ' · ' + entry.license
+    const source = el('exhibit-source') as HTMLAnchorElement
+    source.hidden = !entry.source
+    if (entry.source) source.href = entry.source
+    else source.removeAttribute('href')
+    details.showModal()
+    details.scrollTop = 0
+  }
+
+  function openGuest(entry: Exhibit, tool?: MachineTool) {
+    // Each opt-in guest gets its own document, keyboard scope and lifetime.
+    const frame = document.createElement('iframe')
+    // Only pass the requested view. The guest owns all software and media.
+    frame.name = 'core-memory:' + (tool ?? 'console')
+    frame.title = entry.name
+    frame.setAttribute('sandbox', 'allow-scripts')
+    frame.srcdoc = entry.html!
+    el('guest-name').textContent = entry.name
+    guest.append(frame)
+    guest.showModal()
+    guest.addEventListener('close', () => frame.remove(), { once: true })
+  }
+
+  function card(entry: Exhibit) {
+    const host = entry.id === 'h316'
+    const item = document.createElement('article')
+    item.className = 'machine-card'
+    item.dataset.machine = entry.id
+    item.setAttribute('aria-label', entry.name)
+    const art = portrait(host ? { ...entry, poster: app.kitchenPoster } : entry)
+    const info = span('gallery-info')
+    const specs = [entry.bits && entry.bits + '-bit', entry.memory].filter(Boolean)
+    if (specs.length) info.append(span('gallery-spec', specs.join('  /  ')))
+    info.append(span('gallery-name', entry.name), span('gallery-intro', entry.intro || entry.summary))
+    const actions = span('gallery-actions')
+    const action = document.createElement('button')
+    action.className = 'gallery-action'
+    action.textContent = host || entry.html ? 'Open console' : 'View exhibit'
+    action.setAttribute('aria-label', action.textContent + ' · ' + entry.name)
+    action.append(app.icon('launch'))
+    actions.append(action)
+    item.append(art, info, actions)
+    action.onclick = () => {
+      if (host) leave(app.console)
+      else if (entry.html) openGuest(entry)
+      else inspect(entry)
+    }
+    for (const tool of entry.tools ?? []) {
+      const shortcut = document.createElement('button')
+      const name = tool === 'programs' ? 'Programs' : 'Tapes'
+      shortcut.dataset.tool = tool
+      shortcut.className = 'machine-tool'
+      shortcut.title = entry.name + ' · ' + name
+      shortcut.setAttribute('aria-label', entry.name + ' ' + name)
+      shortcut.append(app.icon(tool === 'programs' ? 'library' : 'tape'), name)
+      shortcut.onclick = () => host ? leave(app[tool]) : openGuest(entry, tool)
+      actions.append(shortcut)
+    }
+    return item
+  }
+
+  function enter() {
+    if (gallery.open) return
+    if (!built) {
+      grid.replaceChildren(...machines.map(card))
+      try {
+        layout(localStorage.getItem(storageKey) === 'list')
+      } catch {
+        layout(false)
+      }
+      built = true
+    }
+    fromLink = location.hash === '#gallery'
+    document.title = museumTitle
+    gallery.showModal()
+    app.pause()
+  }
+
+  function leave(next?: () => void) {
+    for (const d of [guide, details, guest, gallery]) if (d.open) d.close()
+    document.title = consoleTitle
+    if (fromLink && location.hash === '#gallery') {
+      try {
+        history.replaceState(null, '', '#h316')
+      } catch {
+        location.hash = 'h316'
+      }
+    }
+    app.returnToHost()
+    next?.()
+  }
+
+  el('gallery-open').onclick = enter
+  el('gallery-guide').onclick = () => guide.showModal()
+  gallery.oncancel = (event) => {
+    event.preventDefault()
+    leave()
+  }
+  window.addEventListener('hashchange', () => {
+    if (location.hash === '#gallery') enter()
+    else if (gallery.open) leave()
+  })
+  if (startsInGallery) enter()
+}

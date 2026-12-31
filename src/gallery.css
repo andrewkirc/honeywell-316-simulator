@@ -1,0 +1,238 @@
+/* The gallery uses the same fonts and paper palette as the operator console. */
+#gallery-open { margin-right: 6px }
+@media (max-width: 915px) {
+  #gallery-open { width: 35px; margin: 0 }
+  #gallery-open span { display: none }
+}
+@media (max-width: 645px) {
+  .title-tail { display: none }
+}
+@media (max-width: 390px) {
+  body > header { padding-inline: 10px; gap: 5px }
+  body > header h1 { gap: 5px }
+  body > header .logo, body > header h1 b { font-size: 22px }
+  #gallery-open, #guide, .tools button, .tools a { width: 31px }
+}
+@media (max-width: 340px) {
+  body > header .logo, body > header h1 b { font-size: 19px }
+  #gallery-open, #guide, .tools button, .tools a { width: 28px }
+}
+body:has(#gallery[open]) { overflow: hidden }
+#gallery, #guest-console {
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: #f8f5ed;
+  color: #252521;
+  overscroll-behavior: contain;
+}
+#gallery::backdrop, #guest-console::backdrop { background: #f8f5ed; backdrop-filter: none }
+#guest-console[open] { display: flex; flex-direction: column }
+#guest-console iframe { width: 100%; border: 0; flex: 1; min-height: 0; background: white }
+#guest-name, #exhibit-name { overflow-wrap: anywhere; min-width: 0 }
+#guest-console .close, #exhibit-dialog .close { flex: none }
+.gallery-wrap { width: min(91.8%, 1160px); margin: auto }
+.gallery-top { border-bottom: 1px solid #d5d0c4 }
+.gallery-top .gallery-wrap, .museum-name, .gallery-heading, .gallery-views,
+.gallery-action { display: flex; align-items: center }
+.gallery-top .gallery-wrap { min-height: clamp(68px, 7vw, 90px); justify-content: space-between }
+.museum-name {
+  font: 900 clamp(22px, 2.25vw, 30px)/1 'Roboto Slab', Georgia, serif;
+  letter-spacing: -.055em;
+  gap: .42em;
+}
+.museum-name svg { width: 1.34em; height: 1.07em; color: #b43921 }
+@media (max-width: 490px) {
+  .museum-name { font-size: clamp(16px, 5vw, 22px) }
+  .gallery-top .gallery-wrap { gap: 8px }
+}
+#gallery-guide { font-size: clamp(14px, 1.42vw, 17px); min-height: 42px }
+#gallery-guide svg { width: 1.3em; height: 1.3em }
+.gallery-content { padding-block: clamp(32px, 3.9vw, 52px) 56px }
+.gallery-heading { align-items: end; justify-content: space-between; margin-bottom: clamp(24px, 2.7vw, 40px) }
+.gallery-heading p, .gallery-spec, .gallery-year {
+  font: 500 clamp(12px, 1.13vw, 15px)/1.4 var(--mono);
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+.gallery-heading p { color: #b43921; letter-spacing: .12em; margin-bottom: .8em }
+#gallery-heading {
+  font: 700 clamp(34px, 4.48vw, 58px)/1.06 Inter, Arial, sans-serif;
+  letter-spacing: -.052em;
+  text-transform: none;
+  color: #252521;
+  outline: none;
+}
+.gallery-views { padding: 4px; gap: 3px; border-radius: 9px; background: #eae6db }
+.gallery-views button { width: 43px; height: 38px; color: #67675f }
+.gallery-views svg { width: 21px; height: 21px }
+.gallery-views button[aria-pressed=true] { color: #252521; background: #fffcf6; box-shadow: 0 1px 3px #31230a29 }
+.gallery-views button:hover { color: #b43921 }
+#computers { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(15px,1.8vw,24px) }
+.machine-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  position: relative;
+  white-space: normal;
+  gap: 0;
+  text-align: left;
+  overflow: hidden;
+  border: 1px solid #3726092b;
+  border-radius: 12px;
+  background: #fffcf6;
+  font-size: clamp(14px,1.44vw,18px);
+  transition: box-shadow .18s, transform .18s, border-color .18s;
+  color: #252521;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.gallery-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  overflow: hidden;
+  aspect-ratio: 1.35;
+  background-color: var(--tint);
+  --tint: #d8e5d3;
+  --sun: #85b59c;
+  color: #28543d;
+}
+.gallery-art[data-color=coral] { --tint: #efdcd1; --sun: #df866e; color: #762e1a }
+.gallery-art[data-color=ochre] { --tint: #f1e6c9; --sun: #dbb65e; color: #71430c }
+.gallery-art[data-color=blue] { --tint: #d6e2e6; --sun: #7cacc2; color: #234963 }
+.gallery-art::before, .gallery-art::after { position: absolute; content: ''; z-index: -1; opacity: .65 }
+.gallery-art::before { width: 73%; aspect-ratio: 1; top: 11%; border-radius: 50%; background: var(--sun) }
+.gallery-art::after { inset: 0; background-image: radial-gradient(#261e1330 .6px, transparent .8px); background-size: 8px 8px }
+.gallery-monogram { font: 900 3em 'Roboto Slab', serif; letter-spacing: -.06em }
+.gallery-year { position: absolute; left: 1.2em; top: 1em; letter-spacing: .04em }
+.gallery-art img { position: absolute; width: 94%; height: 86%; top: 11%; object-fit: contain; filter: drop-shadow(0 .65em .4em #44220e25); transition: transform .32s }
+[data-machine=h316] img { width: 100%; height: 105%; top: 1% }
+.gallery-info { display: flex; flex: 1; flex-direction: column; padding: 1.26em 1.25em 1.3em }
+.gallery-spec { color: #65645c; letter-spacing: .05em; white-space: pre-wrap }
+.gallery-name { font-size: 1.8em; font-weight: 700; letter-spacing: -.044em; line-height: 1.06; margin: .27em 0 .44em; color: #252521 }
+.gallery-intro { color: #65645c; font-weight: 400; letter-spacing: -.015em; line-height: 1.5 }
+.gallery-actions {
+  display: flex;
+  align-items: center;
+  gap: .82em;
+  flex-wrap: wrap;
+  margin: 0 1.15em;
+  padding: .48em 0;
+  border-top: 1px solid #d5d0c4;
+}
+.gallery-action { flex: 1; justify-content: space-between; min-height: 2.9em; font-weight: 650; letter-spacing: -.016em }
+.gallery-action::after { content: ''; position: absolute; inset: 0; border-radius: 12px }
+.gallery-action:focus-visible { outline: none }
+.gallery-action:focus-visible::after { outline: 3px solid #bf412a; outline-offset: -4px }
+.gallery-action svg { color: #b43921; width: 1.25em; height: 1.25em }
+.gallery-action:not(:only-child) { justify-content: start; gap: .3em }
+.machine-tool { position: relative; min-height: 38px; gap: .36em; font-size: .84em; color: #5b554b }
+.machine-tool svg { width: 1.16em; height: 1.16em }
+.machine-card button:active:not(:disabled) { transform: none }
+.machine-card:hover { box-shadow: 0 .5em 1.4em #2a170710; border-color: #806f56aa }
+#computers.as-list { grid-template-columns: minmax(0,1fr); gap: 14px }
+.as-list .machine-card { flex-direction: row; align-items: center }
+.as-list .gallery-art { width: 21%; flex: none; align-self: stretch; aspect-ratio: 1.6 }
+.as-list .gallery-year { font-size: .74em; top: .6em; left: .8em }
+.as-list .gallery-info { padding: .85em 1.35em; min-width: 0 }
+.as-list .gallery-name { font-size: 1.5em; margin: .12em 0 .2em }
+.as-list .gallery-actions { border: 0; flex: none }
+.as-list .gallery-action { flex: none; gap: .55em }
+@media (min-width: 701px) and (max-width: 1160px) {
+  .machine-tool svg { display: none }
+  .gallery-actions { gap: .7em; margin-inline: 1em }
+  .gallery-action:not(:only-child) svg { display: none }
+}
+@media (min-width: 701px) and (max-width: 870px) {
+  .gallery-action:not(:only-child) { flex-basis: 100%; min-height: 26px }
+  .gallery-actions:has(.machine-tool) { row-gap: 0; justify-content: space-between }
+  .as-list .gallery-actions { max-width: 138px }
+}
+#exhibit-preview .gallery-art { border-radius: 9px; margin-bottom: 18px; aspect-ratio: 2 }
+#exhibit-credit { color: var(--sub); overflow-wrap: anywhere }
+#exhibit-summary { overflow-wrap: anywhere }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .machine-card:hover { transform: translateY(-.24em) }
+  .machine-card:hover img { transform: scale(1.04) }
+}
+@media (max-width: 850px) {
+  .gallery-info { padding: 1.1em 1em }
+  .gallery-spec, .gallery-year { font-size: 11px }
+  .gallery-name { font-size: clamp(20px,2.8vw,24px) }
+}
+@media (min-width: 1000px) and (max-height: 860px) {
+  .gallery-content { padding-block: 32px }
+  .gallery-heading { margin-bottom: 24px }
+  .gallery-top .gallery-wrap { min-height: 76px }
+  #gallery-heading { font-size: 48px }
+  .machine-card { font-size: 16px }
+}
+@media (min-width: 1000px) and (max-height: 740px) {
+  .gallery-content { padding-block: 23px }
+  .gallery-heading { margin-bottom: 18px }
+  .gallery-top .gallery-wrap { min-height: 64px }
+  .gallery-art { max-height: 35dvh }
+  .gallery-info { padding-block: 1em }
+}
+@media (max-width: 700px) {
+  .gallery-top .gallery-wrap { min-height: 58px }
+  .gallery-heading { align-items: center; margin-bottom: 20px }
+  .gallery-content { padding-top: 24px }
+  .gallery-heading p { font-size: 10px; margin-bottom: .7em }
+  #gallery-heading { font-size: clamp(22px,6.28vw,34px) }
+  .gallery-views { padding: 2px; gap: 1px }
+  .gallery-views button { width: 34px; height: 36px }
+  .gallery-views svg { width: 17px; height: 17px }
+  #computers, #computers.as-list { grid-template-columns: minmax(0,1fr); gap: 13px }
+  .machine-card, .as-list .machine-card {
+    display: grid;
+    grid-template-columns: 36% minmax(0,1fr);
+    grid-template-rows: 1fr auto;
+    align-items: stretch;
+    min-height: 126px;
+  }
+  .machine-card .gallery-art { grid-row: 1 / 3; width: 100%; aspect-ratio: auto }
+  .gallery-art img { height: 77%; width: 98%; top: 15% }
+  [data-machine=h316] img { height: 93%; width: 105%; top: 7% }
+  .gallery-art .gallery-year { font-size: 10px; top: .7em; left: .85em }
+  .gallery-monogram { font-size: 2em }
+  .machine-card .gallery-info { padding: 1.05em .92em .2em; min-width: 0 }
+  .gallery-spec { font-size: 10px; padding-right: 1.6em; letter-spacing: .03em }
+  .gallery-name { font-size: clamp(16px,4.6vw,21px); margin: .28em 0 .45em }
+  .gallery-intro { font-size: 13px; line-height: 1.4 }
+  .machine-card .gallery-actions {
+    margin-inline: .9em;
+    border: 0;
+    padding: 0;
+    justify-content: start;
+    gap: .95em;
+  }
+  .machine-card .gallery-action { min-height: 39px; font-size: 12px }
+  .machine-card .gallery-action svg { position: absolute; top: 11px; right: 10px; width: 15px; height: 15px }
+  .machine-card .gallery-action:not(:only-child) {
+    position: absolute;
+    inset: 0;
+    font-size: 0;
+    justify-content: end;
+  }
+  .machine-tool { font-size: 12px; min-height: 40px }
+  .as-list .machine-card { grid-template-columns: 24% minmax(0,1fr); min-height: 93px }
+  .as-list .gallery-intro { display: none }
+  .as-list .gallery-name { font-size: 17px; margin-bottom: 0 }
+  .as-list .gallery-info { padding-bottom: 0 }
+}
+@media (max-width: 355px) {
+  .gallery-heading { align-items: flex-end }
+  .gallery-views button { width: 30px; height: 32px }
+  .machine-tool svg { display: none }
+  .gallery-spec { font-size: 9px }
+  .gallery-intro { font-size: 12px }
+}

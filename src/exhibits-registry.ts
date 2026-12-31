@@ -1,0 +1,120 @@
+export type MachineTool = 'programs' | 'tapes'
+
+export interface Exhibit {
+  id: string
+  version: 1
+  name: string
+  summary: string
+  author: string
+  license: string
+  year?: number
+  bits?: number
+  source?: string
+  memory?: string
+  color?: 'coral' | 'ochre' | 'blue' | 'green'
+  intro?: string
+  poster?: string
+  html?: string
+  tools?: MachineTool[]
+}
+
+const limits = { name: 56, summary: 240, author: 80, license: 120, memory: 30, intro: 120 }
+const fields = new Set([...Object.keys(limits), 'version', 'year', 'bits', 'source', 'color', 'tools'])
+const reserved = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/
+
+function machineId(path: string, file: RegExp) {
+  const match = /^\.\.\/machines\/([a-z][a-z0-9]*(?:-[a-z0-9]+)*)\/([^/]+)$/.exec(path)
+  if (!match || !file.test(match[2]) || match[1].length > 48 || reserved.test(match[1]))
+    throw Error('Invalid machine path or nonportable ID: ' + path)
+  return match[1]
+}
+
+function readManifest(id: string, value: unknown): Exhibit {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw Error(id + ': Expected a JSON object.')
+  const m = value as Record<string, unknown>
+  if (m.version !== 1) throw Error(id + ': Expected version 1.')
+  for (const key of Object.keys(m)) if (!fields.has(key)) throw Error(id + ': Unknown field ' + key)
+  function text(key: keyof typeof limits) {
+    const field = m[key]
+    if (typeof field !== 'string' || !field.trim() || field.length > limits[key])
+      throw Error(id + ': ' + key + ' requires 1 to ' + limits[key] + ' characters.')
+    return field.trim()
+  }
+  const entry: Exhibit = {
+    id, version: 1, name: text('name'), summary: text('summary'), author: text('author'), license: text('license'),
+  }
+  if ('intro' in m) entry.intro = text('intro')
+  if ('memory' in m) entry.memory = text('memory')
+  if ('tools' in m) {
+    const tools = m.tools
+    if (!Array.isArray(tools) || tools.some((t) => t !== 'programs' && t !== 'tapes') ||
+        new Set(tools).size !== tools.length)
+      throw Error(id + ': tools must list programs and/or tapes without duplicates.')
+    entry.tools = tools
+  }
+  if ('color' in m) {
+    const c = m.color
+    if (c !== 'coral' && c !== 'ochre' && c !== 'blue' && c !== 'green') throw Error(id + ': Invalid color.')
+    entry.color = c
+  }
+  if (m.year != null) {
+    if (typeof m.year !== 'number' || !Number.isInteger(m.year) || m.year < 1 || m.year > 9999)
+      throw Error(id + ': Invalid year.')
+    entry.year = m.year
+  }
+  if ('bits' in m) {
+    if (typeof m.bits !== 'number' || !Number.isSafeInteger(m.bits) || m.bits < 1)
+      throw Error(id + ': Invalid bits.')
+    entry.bits = m.bits
+  }
+  if ('source' in m) {
+    const invalid = Error(id + ': Use an HTTPS source URL without credentials.')
+    if (typeof m.source !== 'string' || m.source.length > 512 || !/^https:\/\/[^/]/.test(m.source) ||
+        /[\s\\]/.test(m.source)) throw invalid
+    let url: URL
+    try {
+      url = new URL(m.source)
+    } catch {
+      throw invalid
+    }
+    if (url.username || url.password) throw invalid
+    entry.source = url.href
+  }
+  return entry
+}
+
+// Only local files discovered at build time can supply artwork or executable documents.
+export function buildRegistry(
+  manifests: Record<string, unknown>,
+  posters: Record<string, string>,
+  consoles: Record<string, string>,
+): Exhibit[] {
+  const registry = new Map<string, Exhibit>()
+  for (const [path, data] of Object.entries(manifests)) {
+    const id = machineId(path, /^machine\.json$/)
+    registry.set(id, readManifest(id, data))
+  }
+  for (const [path, url] of Object.entries(posters)) {
+    const entry = registry.get(machineId(path, /^poster\.(svg|png|webp|jpg)$/))
+    if (!entry) throw Error('Missing machine.json for ' + path)
+    if (entry.poster) throw Error(entry.id + ': Choose one poster format.')
+    const local = /^(?:\/(?!\/)|\.\.?\/|[a-z0-9_-])/i.test(url) && !/[:\\\s]/.test(url)
+    if (!local && !/^data:image\/(png|webp|jpeg|svg\+xml)[;,]/i.test(url))
+      throw Error('Invalid poster URL for ' + path)
+    entry.poster = url
+  }
+  for (const [path, html] of Object.entries(consoles)) {
+    const id = machineId(path, /^index\.html$/)
+    if (id === 'h316') throw Error('h316 uses the built-in simulator and cannot supply index.html.')
+    const entry = registry.get(id)
+    if (!entry) throw Error('Missing machine.json for ' + path)
+    if (html.trim()) entry.html = html
+  }
+  for (const entry of registry.values()) {
+    if (entry.tools?.length && entry.id !== 'h316' && !entry.html)
+      throw Error(entry.id + ': a tools list requires a working index.html.')
+  }
+  return [...registry.values()].sort((a, b) =>
+    (a.year ?? Infinity) - (b.year ?? Infinity) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+  )
+}

@@ -1,37 +1,18 @@
 import './tape-controls.css'
 import { oct } from './cpu'
 import { library, type Job, type Machine } from './machine'
+import { maxFrames, type Destination } from './paper-tape'
 import {
-  bootstrapDemo,
   checkBootstrap,
+  identifyListing,
+  importedTape,
   keyInLoader,
-  maxFrames,
+  routes,
   sourceFrames,
+  tapeShelf,
   tapeSource,
-  type Destination,
-  type Reel,
-} from './paper-tape'
+} from '../machines/h316/tapes'
 import { downloadTapeSvg, printTape, tapePageCount } from './tape-print'
-
-const routes: Record<Destination, [string, string]> = {
-  load: [
-    'Load program',
-    'Read the source, assemble it and replace the program in core. Press Run in Console to start.',
-  ],
-  list: ['Print listing', 'Copy the tape to the paper roll. Use Read paper to see the complete listing.'],
-  input: [
-    'Send to computer',
-    'Feed seven-bit characters to the running program. Try Teletype echo with the Line test tape.',
-  ],
-  raw: [
-    'Send raw bytes',
-    'Feed all eight channels to device 04. Run a program that reads with INA 4 or INA 1004.',
-  ],
-  boot: [
-    'Boot from tape',
-    'Replace core with the key-in loader and run from 0001. The 316 demo leaves 316 in A (octal 000474).',
-  ],
-}
 
 const symbols: Record<number, string> = {
   0: 'NUL',
@@ -112,18 +93,7 @@ export function setupTape(
   const route = el<HTMLSelectElement>('route')
   const from = el<HTMLSelectElement>('from')
   const file = el<HTMLInputElement>('file')
-  const shelf: Reel[] = [
-    tape.reel,
-    bootstrapDemo(),
-    {
-      name: 'Line test · HELLO 316',
-      bytes: Array.from('HELLO 316\r', (c) => c.charCodeAt(0) | 128),
-      destination: 'input',
-    },
-    ...Object.values(library).map(
-      (job): Reel => ({ name: job.title, bytes: sourceFrames(job.source), destination: 'load' }),
-    ),
-  ]
+  const shelf = tapeShelf(tape.reel)
   function showReel() {
     selector.replaceChildren(...shelf.map(({ name }, i) => new Option(name, String(i))))
     selector.value = String(shelf.indexOf(tape.reel))
@@ -205,8 +175,7 @@ export function setupTape(
     try {
       const src = tapeSource(tape.bytes)
       // Restore the guided UI only for an exact match to a supplied listing.
-      const builtIn = Object.entries(library).find(([, job]) => tapeSource(sourceFrames(job.source)) === src)
-      controls.load((builtIn?.[0] as Job) ?? 'custom', src)
+      controls.load(identifyListing(src) ?? 'custom', src)
       controls.notice('Loaded ' + m.image.words.size + ' words at ' + oct(m.cpu.pc, 4))
     } catch (error) {
       report(error)
@@ -253,10 +222,7 @@ export function setupTape(
     if (selected.size > maxFrames) return report('Choose a tape of at most 65,536 frames.')
     try {
       const bytes = Array.from(new Uint8Array(await selected.arrayBuffer()))
-      const reel: Reel = { name: selected.name, bytes, destination: 'list' }
-      if (/\.(asm|src|s)$/i.test(selected.name) || (bytes.includes(0o223) && bytes.includes(0o377)))
-        reel.destination = 'load'
-      if (bytes.find((byte) => byte !== 0) === 0o20) reel.destination = 'boot'
+      const reel = importedTape(selected.name, bytes)
       tape.mount(reel)
       shelf.push(reel)
       showReel()

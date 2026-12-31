@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { assemble, H316 } from '../src/cpu'
-import { primes, sonar } from '../src/exhibits'
+import { primes, sonar } from '../machines/h316/programs/exhibits'
 
 function load(source: string) {
   const image = assemble(source)

@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { menus, type Menu } from './programs'
+import { menus, type Menu } from '../machines/h316/programs/lessons'
 
 import supper from './covers/holiday-supper.png'
 import harvest from './covers/harvest-kitchen.png'

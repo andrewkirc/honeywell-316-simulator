@@ -1,4 +1,4 @@
-import type { Menu } from './programs'
+import type { Menu } from '../machines/h316/programs/lessons'
 
 function advancesCarriage(code: number) {
   return code === 9 || (code >= 32 && code < 127)

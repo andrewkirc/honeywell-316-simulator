@@ -1,0 +1,393 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="400" viewBox="0 0 640 400" role="img" aria-label="MITS Altair 8800 computer">
+<defs>
+ <linearGradient id="aCover" x2=".45" y2="1">
+  <stop stop-color="#d0ccc0"/><stop offset=".36" stop-color="#f5f2e9"/><stop offset=".86" stop-color="#d2d2d1"/><stop offset="1" stop-color="#ecedea"/>
+ </linearGradient>
+ <linearGradient id="aSide" x1="0" x2=".83" y1=".8" y2=".25">
+  <stop stop-color="#143863"/><stop offset=".5" stop-color="#1e5189"/><stop offset=".9" stop-color="#1e4e80"/><stop offset="1" stop-color="#103760"/>
+ </linearGradient>
+ <linearGradient id="aFront" x2=".12" y2="1">
+  <stop stop-color="#286cc0"/><stop offset=".04" stop-color="#3169ad"/><stop offset=".49" stop-color="#21599c"/><stop offset=".98" stop-color="#16467d"/><stop offset="1" stop-color="#0e2c54"/>
+ </linearGradient>
+ <linearGradient id="aRim" x2=".18" y2="1">
+  <stop stop-color="#122a4a"/><stop offset=".28" stop-color="#1f4774"/><stop offset=".75" stop-color="#26578b"/><stop offset=".96" stop-color="#4f84b5"/><stop offset="1" stop-color="#799bba"/>
+ </linearGradient>
+ <linearGradient id="aPlate" x2=".83" y2="1">
+  <stop stop-color="#c3c5c8"/><stop offset=".1" stop-color="#f0f1eb"/><stop offset=".21" stop-color="#bdbfc1"/><stop offset=".43" stop-color="#d4d3d2"/><stop offset=".7" stop-color="#f1efea"/><stop offset=".92" stop-color="#c2c3c5"/><stop offset="1" stop-color="#919da9"/>
+ </linearGradient>
+ <linearGradient id="aFace" x2=".27" y2="1">
+  <stop stop-color="#25262d"/><stop offset=".06" stop-color="#484951"/><stop offset=".22" stop-color="#47474b"/><stop offset=".74" stop-color="#35373d"/><stop offset=".97" stop-color="#2e3035"/><stop offset="1" stop-color="#23272c"/>
+ </linearGradient>
+ <linearGradient id="aSheen" x2="1" y2=".1">
+  <stop stop-color="#fff" stop-opacity="0"/><stop offset=".22" stop-color="#fff6d1" stop-opacity=".035"/><stop offset=".47" stop-color="#fff6d1" stop-opacity="0"/><stop offset=".76" stop-color="#e4edff" stop-opacity=".028"/><stop offset="1" stop-color="#000" stop-opacity=".08"/>
+ </linearGradient>
+ <linearGradient id="aNickel" x2=".76" y2=".95">
+  <stop stop-color="#898d8c"/><stop offset=".16" stop-color="#f5f5ea"/><stop offset=".33" stop-color="#c4ced2"/><stop offset=".49" stop-color="#686e7a"/><stop offset=".61" stop-color="#252c34"/><stop offset=".75" stop-color="#b1b8bc"/><stop offset=".85" stop-color="#edefee"/><stop offset="1" stop-color="#737882"/>
+ </linearGradient>
+ <linearGradient id="aHandle">
+  <stop stop-color="#2b3540"/><stop offset=".16" stop-color="#949caa"/><stop offset=".37" stop-color="#fffef5"/><stop offset=".5" stop-color="#e5e7e1"/><stop offset=".59" stop-color="#727e8a"/><stop offset=".85" stop-color="#454e56"/><stop offset="1" stop-color="#172431"/>
+ </linearGradient>
+ <linearGradient id="aPower">
+  <stop stop-color="#7c1715"/><stop offset=".32" stop-color="#f44b2c"/><stop offset=".61" stop-color="#df2c1b"/><stop offset="1" stop-color="#610613"/>
+ </linearGradient>
+ <radialGradient id="aOff" cx=".34" cy=".29" r=".69">
+  <stop stop-color="#bd5849"/><stop offset=".24" stop-color="#903229"/><stop offset=".63" stop-color="#661414"/><stop offset="1" stop-color="#340811"/>
+ </radialGradient>
+ <radialGradient id="aOn" cx=".47" cy=".4" r=".58">
+  <stop stop-color="#fff0b5"/><stop offset=".27" stop-color="#ff9771"/><stop offset=".62" stop-color="#ff3e23"/><stop offset=".86" stop-color="#f00e09"/><stop offset="1" stop-color="#d50106"/>
+ </radialGradient>
+ <radialGradient id="aGlow">
+  <stop stop-color="#fd331c" stop-opacity=".88"/><stop offset=".43" stop-color="#ff2910" stop-opacity=".38"/><stop offset="1" stop-color="#ff350c" stop-opacity="0"/>
+ </radialGradient>
+ <filter id="aSoft" color-interpolation-filters="sRGB" x="-.35" y="-.65" width="1.7" height="2.3"><feGaussianBlur stdDeviation="10"/></filter>
+ <pattern id="aBrush" width="11" height="2.5" patternUnits="userSpaceOnUse">
+  <path d="M0 .9H11" stroke="#fff" stroke-opacity=".15" stroke-width=".55"/>
+  <path d="M0 1.9H11" stroke="#132c3c" stroke-opacity=".11" stroke-width=".4"/>
+ </pattern>
+ <g id="aScrew">
+  <circle r="3.8" cy=".6" fill="#09152d" fill-opacity=".65"/>
+  <circle r="3.3" fill="url(#aNickel)" stroke="#222c37" stroke-width=".45"/>
+  <path d="M-1.6-1.6 1.6 1.6M1.6-1.6-1.6 1.6" stroke="#17212c" stroke-width="1"/>
+ </g>
+ <g id="aLed">
+  <circle r="6" cy=".7" fill="#b6bdc9" fill-opacity=".27"/>
+  <circle r="6.1" fill="#10131a"/><circle r="4.7" fill="url(#aOff)"/>
+  <ellipse cx="-1.7" cy="-2.6" rx="1.35" ry=".72" fill="#ffdfd1" opacity=".46" transform="rotate(-28)"/>
+ </g>
+ <g id="aLit">
+  <use xlink:href="#aLed"/><circle r="15" fill="url(#aGlow)"/><circle r="4.6" fill="url(#aOn)"/>
+  <ellipse cx="-1.5" cy="-2.5" rx="1.3" ry=".71" fill="#fff" opacity=".78" transform="rotate(-28)"/>
+ </g>
+ <g id="aNut">
+  <circle r="8.45" cy="1.3" fill="#0c111a" opacity=".76"/>
+  <circle r="7.85" fill="url(#aNickel)" stroke="#15171c" stroke-width=".8"/>
+  <path d="M-6.9 0 -3.45-6 3.45-6 6.9 0 3.45 6 -3.45 6Z" fill="url(#aNickel)" stroke="#43474a" stroke-width=".7"/>
+  <path d="M-6.5 0 -3.3-5.7 3.4-5.7" fill="none" stroke="#fffff6" stroke-width=".8"/>
+  <circle r="4.8" fill="#161e26" stroke="#acb2b3" stroke-width=".5"/>
+ </g>
+ <g id="aDown">
+  <use xlink:href="#aNut"/>
+  <path d="M0-.5 1.6 11" stroke="#080e17" stroke-opacity=".54" stroke-width="5.7" stroke-linecap="round"/>
+  <path d="M-2.3 0H2.3L1.7 8.8Q-1 10.2-3.5 8.8Z" fill="url(#aHandle)" stroke="#161e26" stroke-width=".45"/>
+  <ellipse rx="2.7" ry="1.83" cx="-.91" cy="9.1" fill="url(#aNickel)" stroke="#2f3741" stroke-width=".43"/>
+ </g>
+ <g id="aUp">
+  <use xlink:href="#aNut"/>
+  <path d="M-2.1 1H2.2L1.6-9.2Q-1.5-10.7-3.7-9.2Z" fill="url(#aHandle)" stroke="#0f1622" stroke-width=".52"/>
+  <ellipse rx="2.75" ry="1.56" cx="-1" cy="-9.3" fill="#eee" stroke="#555e66" stroke-width=".5"/>
+  <path d="M-3-9h4" stroke="#fff" stroke-width=".7"/>
+ </g>
+ <g id="aMiddle">
+  <use xlink:href="#aNut"/>
+  <path d="M-2.5-.4h5L.9 3.9H-4.6Z" fill="url(#aHandle)"/>
+  <ellipse rx="3.1" ry="2.78" cx="-2" cy="3.7" fill="url(#aNickel)" stroke="#3d424c" stroke-width=".45"/>
+ </g>
+ <g id="aPowerToggle">
+  <use xlink:href="#aNut"/>
+  <rect x="-4.7" y="-10" rx="2" width="7" height="13" fill="url(#aPower)" stroke="#310e11" stroke-width=".58"/>
+  <ellipse rx="3.4" ry="1.66" cx="-1.2" cy="-9.7" fill="#f35c3d" stroke="#781911" stroke-width=".52"/>
+ </g>
+</defs><path fill="#201c19" opacity=".26" filter="url(#aSoft)" d="M29 348 130 283 605 297 518 375 66 355Z"/>
+<path fill="#12161e" opacity=".34" filter="url(#aSoft)" d="M47 345 501 364 577 311 166 296Z"/>
+<g fill="#202326">
+ <path d="M47 333h41v16l-7 6-33-1Z M465 347h41v20l-7 6-33-1Z M555 280h38v16l-7 6-30-1Z"/>
+ <path d="M50 349l30 1M468 366l30 1" stroke="#45494b" stroke-width="2"/>
+</g>
+<path d="M26 108 112 31Q115 29 120 29L610 50 525 130Z" fill="#225797" stroke="#112e57" stroke-width="1"/>
+<path d="M36 105 114 33 603 54 524 126Z" fill="url(#aCover)" stroke="#a1a1a5" stroke-width=".7"/>
+<path d="M43 99 519 120 594 54M106 41 578 61" fill="none" stroke="#878889" stroke-width=".75"/>
+<path d="M42 101 520 122 596 54M105 42 578 62" fill="none" stroke="#fdfbf1" stroke-width=".9"/>
+<g transform="matrix(1 .043 -1 0.89 146 42)">
+<rect x="14" y="4" height="32" width="3.95" rx="1.9" fill="#303947" stroke="#fff" stroke-opacity=".56" stroke-width=".75"/>
+<rect x="22.2" y="4" height="32" width="3.95" rx="1.9" fill="#303947" stroke="#fff" stroke-opacity=".56" stroke-width=".75"/>
+<rect x="30.4" y="4" height="32" width="3.95" rx="1.9" fill="#303947" stroke="#fff" stroke-opacity=".56" stroke-width=".75"/>
+<rect x="38.6" y="4" height="32" width="3.95" rx="1.9" fill="#303947" stroke="#fff" stroke-opacity=".56" stroke-width=".75"/>
+<rect x="46.8" y="4" height="32" width="3.95" rx="1.9" fill="#303947" stroke="#fff" stroke-opacity=".56" stroke-width=".75"/>
+<rect x="55" y="4" height="32" width="3.95" rx="1.9" fill="#303947" stroke="#fff" stroke-opacity=".56" stroke-width=".75"/>
+<rect x="63.2" y="4" height="32" width="3.95" rx="1.9" fill="#303947" stroke="#fff" stroke-opacity=".56" stroke-width=".75"/>
+<rect x="71.4" y="4" height="32" width="3.95" rx="1.9" fill="#303947" stroke="#fff" stroke-opacity=".56" stroke-width=".75"/>
+<rect x="79.6" y="4" height="32" width="3.95" rx="1.9" fill="#303947" stroke="#fff" stroke-opacity=".56" stroke-width=".75"/>
+<rect x="87.8" y="4" height="32" width="3.95" rx="1.9" fill="#303947" stroke="#fff" stroke-opacity=".56" stroke-width=".75"/>
+<rect x="96" y="4" height="32" width="3.95" rx="1.9" fill="#303947" stroke="#fff" stroke-opacity=".56" stroke-width=".75"/>
+<rect x="104.2" y="4" height="32" width="3.95" rx="1.9" fill="#303947" stroke="#fff" stroke-opacity=".56" stroke-width=".75"/>
+<rect x="112.4" y="4" height="32" width="3.95" rx="1.9" fill="#303947" stroke="#fff" stroke-opacity=".56" stroke-width=".75"/>
+<rect x="120.6" y="4" height="32" width="3.95" rx="1.9" fill="#303947" stroke="#fff" stroke-opacity=".56" stroke-width=".75"/>
+<rect x="128.8" y="4" height="32" width="3.95" rx="1.9" fill="#303947" stroke="#fff" stroke-opacity=".56" stroke-width=".75"/>
+<rect x="137" y="4" height="32" width="3.95" rx="1.9" fill="#303947" stroke="#fff" stroke-opacity=".56" stroke-width=".75"/>
+<rect x="145.2" y="4" height="32" width="3.95" rx="1.9" fill="#303947" stroke="#fff" stroke-opacity=".56" stroke-width=".75"/>
+<rect x="153.4" y="4" height="32" width="3.95" rx="1.9" fill="#303947" stroke="#fff" stroke-opacity=".56" stroke-width=".75"/>
+<rect x="161.6" y="4" height="32" width="3.95" rx="1.9" fill="#303947" stroke="#fff" stroke-opacity=".56" stroke-width=".75"/>
+<rect x="169.8" y="4" height="32" width="3.95" rx="1.9" fill="#303947" stroke="#fff" stroke-opacity=".56" stroke-width=".75"/>
+<rect x="178" y="4" height="32" width="3.95" rx="1.9" fill="#303947" stroke="#fff" stroke-opacity=".56" stroke-width=".75"/>
+<rect x="186.2" y="4" height="32" width="3.95" rx="1.9" fill="#303947" stroke="#fff" stroke-opacity=".56" stroke-width=".75"/>
+<rect x="221" y="4" height="32" width="3.95" rx="1.9" fill="#303947" stroke="#fff" stroke-opacity=".56" stroke-width=".75"/>
+<rect x="229.2" y="4" height="32" width="3.95" rx="1.9" fill="#303947" stroke="#fff" stroke-opacity=".56" stroke-width=".75"/>
+<rect x="237.4" y="4" height="32" width="3.95" rx="1.9" fill="#303947" stroke="#fff" stroke-opacity=".56" stroke-width=".75"/>
+<rect x="245.6" y="4" height="32" width="3.95" rx="1.9" fill="#303947" stroke="#fff" stroke-opacity=".56" stroke-width=".75"/>
+<rect x="253.8" y="4" height="32" width="3.95" rx="1.9" fill="#303947" stroke="#fff" stroke-opacity=".56" stroke-width=".75"/>
+<rect x="262" y="4" height="32" width="3.95" rx="1.9" fill="#303947" stroke="#fff" stroke-opacity=".56" stroke-width=".75"/>
+<rect x="270.2" y="4" height="32" width="3.95" rx="1.9" fill="#303947" stroke="#fff" stroke-opacity=".56" stroke-width=".75"/>
+<rect x="278.4" y="4" height="32" width="3.95" rx="1.9" fill="#303947" stroke="#fff" stroke-opacity=".56" stroke-width=".75"/>
+<rect x="286.6" y="4" height="32" width="3.95" rx="1.9" fill="#303947" stroke="#fff" stroke-opacity=".56" stroke-width=".75"/>
+<rect x="294.8" y="4" height="32" width="3.95" rx="1.9" fill="#303947" stroke="#fff" stroke-opacity=".56" stroke-width=".75"/>
+<rect x="303" y="4" height="32" width="3.95" rx="1.9" fill="#303947" stroke="#fff" stroke-opacity=".56" stroke-width=".75"/>
+<rect x="311.2" y="4" height="32" width="3.95" rx="1.9" fill="#303947" stroke="#fff" stroke-opacity=".56" stroke-width=".75"/>
+<rect x="319.4" y="4" height="32" width="3.95" rx="1.9" fill="#303947" stroke="#fff" stroke-opacity=".56" stroke-width=".75"/>
+<rect x="327.6" y="4" height="32" width="3.95" rx="1.9" fill="#303947" stroke="#fff" stroke-opacity=".56" stroke-width=".75"/>
+<rect x="335.8" y="4" height="32" width="3.95" rx="1.9" fill="#303947" stroke="#fff" stroke-opacity=".56" stroke-width=".75"/>
+<rect x="344" y="4" height="32" width="3.95" rx="1.9" fill="#303947" stroke="#fff" stroke-opacity=".56" stroke-width=".75"/>
+<rect x="352.2" y="4" height="32" width="3.95" rx="1.9" fill="#303947" stroke="#fff" stroke-opacity=".56" stroke-width=".75"/>
+<rect x="360.4" y="4" height="32" width="3.95" rx="1.9" fill="#303947" stroke="#fff" stroke-opacity=".56" stroke-width=".75"/>
+<rect x="368.6" y="4" height="32" width="3.95" rx="1.9" fill="#303947" stroke="#fff" stroke-opacity=".56" stroke-width=".75"/>
+<rect x="376.8" y="4" height="32" width="3.95" rx="1.9" fill="#303947" stroke="#fff" stroke-opacity=".56" stroke-width=".75"/>
+<rect x="385" y="4" height="32" width="3.95" rx="1.9" fill="#303947" stroke="#fff" stroke-opacity=".56" stroke-width=".75"/>
+<rect x="393.2" y="4" height="32" width="3.95" rx="1.9" fill="#303947" stroke="#fff" stroke-opacity=".56" stroke-width=".75"/>
+</g>
+<path d="M524 128 609 50 Q614 50 614 54V275Q614 283 609 287L524 363Z" fill="url(#aSide)" stroke="#142f4f" stroke-width="1"/>
+<g transform="matrix(1 -.893 0 1 528 129)">
+ <path d="M2 0V231M5 0V230M82 1V230M79 2V230" stroke="#112947" stroke-width="1.2"/>
+ <path d="M3 1V230M80 3V230" stroke="#4b7ca9" stroke-width="1"/>
+ <path d="M10 28v77m0 39v55" stroke="#4376a0" stroke-linecap="round" stroke-width="3.85"/><path d="M9.6 26.4v77m0 39v55" stroke="#101f35" stroke-linecap="round" stroke-width="3.36"/>
+<path d="M15.9 28v77m0 39v55" stroke="#4376a0" stroke-linecap="round" stroke-width="3.85"/><path d="M15.5 26.4v77m0 39v55" stroke="#101f35" stroke-linecap="round" stroke-width="3.36"/>
+<path d="M21.8 28v77m0 39v55" stroke="#4376a0" stroke-linecap="round" stroke-width="3.85"/><path d="M21.4 26.4v77m0 39v55" stroke="#101f35" stroke-linecap="round" stroke-width="3.36"/>
+<path d="M27.7 28v77m0 39v55" stroke="#4376a0" stroke-linecap="round" stroke-width="3.85"/><path d="M27.3 26.4v77m0 39v55" stroke="#101f35" stroke-linecap="round" stroke-width="3.36"/>
+<path d="M33.6 28v77m0 39v55" stroke="#4376a0" stroke-linecap="round" stroke-width="3.85"/><path d="M33.2 26.4v77m0 39v55" stroke="#101f35" stroke-linecap="round" stroke-width="3.36"/>
+<path d="M39.5 28v77m0 39v55" stroke="#4376a0" stroke-linecap="round" stroke-width="3.85"/><path d="M39.1 26.4v77m0 39v55" stroke="#101f35" stroke-linecap="round" stroke-width="3.36"/>
+<path d="M45.4 28v77m0 39v55" stroke="#4376a0" stroke-linecap="round" stroke-width="3.85"/><path d="M45 26.4v77m0 39v55" stroke="#101f35" stroke-linecap="round" stroke-width="3.36"/>
+<path d="M51.3 28v77m0 39v55" stroke="#4376a0" stroke-linecap="round" stroke-width="3.85"/><path d="M50.9 26.4v77m0 39v55" stroke="#101f35" stroke-linecap="round" stroke-width="3.36"/>
+<path d="M57.2 28v77m0 39v55" stroke="#4376a0" stroke-linecap="round" stroke-width="3.85"/><path d="M56.8 26.4v77m0 39v55" stroke="#101f35" stroke-linecap="round" stroke-width="3.36"/>
+<path d="M63.1 28v77m0 39v55" stroke="#4376a0" stroke-linecap="round" stroke-width="3.85"/><path d="M62.7 26.4v77m0 39v55" stroke="#101f35" stroke-linecap="round" stroke-width="3.36"/>
+<path d="M69 28v77m0 39v55" stroke="#4376a0" stroke-linecap="round" stroke-width="3.85"/><path d="M68.6 26.4v77m0 39v55" stroke="#101f35" stroke-linecap="round" stroke-width="3.36"/>
+<path d="M74.9 28v77m0 39v55" stroke="#4376a0" stroke-linecap="round" stroke-width="3.85"/><path d="M74.5 26.4v77m0 39v55" stroke="#101f35" stroke-linecap="round" stroke-width="3.36"/>
+ <use xlink:href="#aScrew" x="13" y="13"/><use xlink:href="#aScrew" x="72" y="12"/>
+ <use xlink:href="#aScrew" x="13" y="219"/><use xlink:href="#aScrew" x="72" y="219"/>
+</g>
+<path d="M30 108 113 32 608 53 M528 127 610 53" stroke="#7da3ce" stroke-width="1.7" opacity=".78" fill="none"/>
+<g transform="matrix(1 .043 0 1 26 107)" font-family="Arial, Helvetica, sans-serif" text-anchor="middle">
+ <rect width="500" height="234" rx="3.2" fill="url(#aFront)" stroke="#16345a" stroke-width="1.2"/>
+ <path d="M1 229V5Q1 1.2 4 1.2H497" fill="none" stroke="#7da5ce" stroke-width="1.65"/>
+ <path d="M5 232H497V2" fill="none" stroke="#102950" stroke-width="1.7"/>
+ <rect x="9" y="8" width="482" height="218" rx="1.5" fill="url(#aRim)"/>
+ <rect x="13" y="11" width="474" height="211" rx="1" fill="url(#aPlate)" stroke="#0c233c" stroke-width="1.25"/>
+ <rect x="13.5" y="11" width="473" height="211" fill="url(#aBrush)"/>
+ <rect x="17" y="14" width="466" height="183.5" rx=".7" fill="url(#aFace)"/>
+ <rect x="17" y="14" width="466" height="183.5" fill="url(#aSheen)"/>
+ <path d="M18 197.4H482" stroke="#fff" stroke-opacity=".78" stroke-width=".7"/>
+ <g fill="#eeeef0" font-weight="600" font-size="6.1">
+  <g fill="none" stroke="#e4e5eb" stroke-width=".72">
+   <path d="M31 29V23H132M167 23H270V29 M276 29V23H362M389 23H467V29"/>
+   <path d="M29 59H470 M32 77V68H231M275 68H468V77"/>
+   <path d="M75 111H268V149H75M277 111H469V149H277" stroke-opacity=".8"/>
+   <path d="M33 153H467"/>
+  </g>
+  <text x="149.5" y="25.5" font-size="6.6" letter-spacing=".7">STATUS</text>
+  <text x="375.5" y="25.5" font-size="6.6" letter-spacing=".7">DATA</text>
+  <text x="253" y="70.3" font-size="6.6" letter-spacing=".7">ADDRESS</text>
+  <text x="43" y="123" font-size="6.3">SENSE</text><text x="43" y="131" font-size="6.3">SW.</text>
+
+  <g transform="translate(40)">
+  <text y="36" font-size="6.3">INTE</text>
+  <use xlink:href="#aLit" y="47"/>
+  <text y="80.5" font-size="6.3">WAIT</text>
+  <use xlink:href="#aLit" y="92"/>
+
+</g>
+<g transform="translate(64)">
+  <text y="36" font-size="6.3">PROT</text>
+  <use xlink:href="#aLed" y="47"/>
+  <text y="80.5" font-size="6.3">HLDA</text>
+  <use xlink:href="#aLed" y="92"/>
+
+</g>
+<g transform="translate(88)">
+  <text y="36" font-size="6.3">MEMR</text>
+  <use xlink:href="#aLit" y="47"/>
+  <text y="80.5" font-size="6.3">A15</text>
+  <use xlink:href="#aLed" y="92"/>
+  <text y="118.7" font-size="7">15</text>
+  <use xlink:href="#aDown" y="133"/>
+</g>
+<g transform="translate(112)">
+  <text y="36" font-size="6.3">INP</text>
+  <use xlink:href="#aLed" y="47"/>
+  <text y="80.5" font-size="6.3">A14</text>
+  <use xlink:href="#aLit" y="92"/>
+  <text y="118.7" font-size="7">14</text>
+  <use xlink:href="#aUp" y="133"/>
+</g>
+<g transform="translate(136)">
+  <text y="36" font-size="6.3">M1</text>
+  <use xlink:href="#aLit" y="47"/>
+  <text y="80.5" font-size="6.3">A13</text>
+  <use xlink:href="#aLed" y="92"/>
+  <text y="118.7" font-size="7">13</text>
+  <use xlink:href="#aDown" y="133"/>
+</g>
+<g transform="translate(160)">
+  <text y="36" font-size="6.3">OUT</text>
+  <use xlink:href="#aLed" y="47"/>
+  <text y="80.5" font-size="6.3">A12</text>
+  <use xlink:href="#aLed" y="92"/>
+  <text y="118.7" font-size="7">12</text>
+  <use xlink:href="#aDown" y="133"/>
+</g>
+<g transform="translate(184)">
+  <text y="36" font-size="6.3">HLTA</text>
+  <use xlink:href="#aLed" y="47"/>
+  <text y="80.5" font-size="6.3">A11</text>
+  <use xlink:href="#aLit" y="92"/>
+  <text y="118.7" font-size="7">11</text>
+  <use xlink:href="#aDown" y="133"/>
+</g>
+<g transform="translate(208)">
+  <text y="36" font-size="6.3">STACK</text>
+  <use xlink:href="#aLed" y="47"/>
+  <text y="80.5" font-size="6.3">A10</text>
+  <use xlink:href="#aLed" y="92"/>
+  <text y="118.7" font-size="7">10</text>
+  <use xlink:href="#aDown" y="133"/>
+</g>
+<g transform="translate(232)">
+  <text y="36" font-size="6.3">WO</text>
+  <use xlink:href="#aLit" y="47"/>
+  <text y="80.5" font-size="6.3">A9</text>
+  <use xlink:href="#aLed" y="92"/>
+  <text y="118.7" font-size="7">9</text>
+  <use xlink:href="#aDown" y="133"/>
+</g>
+<g transform="translate(256)">
+  <text y="36" font-size="6.3">INT</text>
+  <use xlink:href="#aLed" y="47"/>
+  <text y="80.5" font-size="6.3">A8</text>
+  <use xlink:href="#aLit" y="92"/>
+  <text y="118.7" font-size="7">8</text>
+  <use xlink:href="#aUp" y="133"/>
+</g>
+<g transform="translate(289)">
+  <text y="36" font-size="6.3">D7</text>
+  <use xlink:href="#aLit" y="47"/>
+  <text y="80.5" font-size="6.3">A7</text>
+  <use xlink:href="#aLed" y="92"/>
+  <text y="118.7" font-size="7">7</text>
+  <use xlink:href="#aDown" y="133"/>
+</g>
+<g transform="translate(313)">
+  <text y="36" font-size="6.3">D6</text>
+  <use xlink:href="#aLit" y="47"/>
+  <text y="80.5" font-size="6.3">A6</text>
+  <use xlink:href="#aLit" y="92"/>
+  <text y="118.7" font-size="7">6</text>
+  <use xlink:href="#aUp" y="133"/>
+</g>
+<g transform="translate(337)">
+  <text y="36" font-size="6.3">D5</text>
+  <use xlink:href="#aLed" y="47"/>
+  <text y="80.5" font-size="6.3">A5</text>
+  <use xlink:href="#aLed" y="92"/>
+  <text y="118.7" font-size="7">5</text>
+  <use xlink:href="#aDown" y="133"/>
+</g>
+<g transform="translate(361)">
+  <text y="36" font-size="6.3">D4</text>
+  <use xlink:href="#aLit" y="47"/>
+  <text y="80.5" font-size="6.3">A4</text>
+  <use xlink:href="#aLit" y="92"/>
+  <text y="118.7" font-size="7">4</text>
+  <use xlink:href="#aUp" y="133"/>
+</g>
+<g transform="translate(385)">
+  <text y="36" font-size="6.3">D3</text>
+  <use xlink:href="#aLit" y="47"/>
+  <text y="80.5" font-size="6.3">A3</text>
+  <use xlink:href="#aLed" y="92"/>
+  <text y="118.7" font-size="7">3</text>
+  <use xlink:href="#aDown" y="133"/>
+</g>
+<g transform="translate(409)">
+  <text y="36" font-size="6.3">D2</text>
+  <use xlink:href="#aLed" y="47"/>
+  <text y="80.5" font-size="6.3">A2</text>
+  <use xlink:href="#aLit" y="92"/>
+  <text y="118.7" font-size="7">2</text>
+  <use xlink:href="#aDown" y="133"/>
+</g>
+<g transform="translate(433)">
+  <text y="36" font-size="6.3">D1</text>
+  <use xlink:href="#aLit" y="47"/>
+  <text y="80.5" font-size="6.3">A1</text>
+  <use xlink:href="#aLit" y="92"/>
+  <text y="118.7" font-size="7">1</text>
+  <use xlink:href="#aUp" y="133"/>
+</g>
+<g transform="translate(457)">
+  <text y="36" font-size="6.3">D0</text>
+  <use xlink:href="#aLed" y="47"/>
+  <text y="80.5" font-size="6.3">A0</text>
+  <use xlink:href="#aLed" y="92"/>
+  <text y="118.7" font-size="7">0</text>
+  <use xlink:href="#aDown" y="133"/>
+</g>
+ <g stroke="#ededef" opacity=".75" stroke-width=".6" stroke-dasharray="2 2">
+ <path d="M277 40V147"/><path d="M301 40V147"/><path d="M325 40V147"/><path d="M349 40V147"/><path d="M373 40V147"/><path d="M397 40V147"/><path d="M421 40V147"/><path d="M445 40V147"/>
+ </g>
+ <g text-anchor="middle" font-size="5.8">
+   <g transform="translate(43)">
+     <text y="162">ON</text>
+     <use xlink:href="#aPowerToggle" y="175"/>
+     <text y="192.7">OFF</text>
+   </g>
+<g transform="translate(98)">
+     <text y="162">STOP</text>
+     <use xlink:href="#aDown" y="175"/>
+     <text y="192.7">RUN</text>
+   </g>
+<g transform="translate(148)">
+     <text y="162">SINGLE STEP</text>
+     <use xlink:href="#aMiddle" y="175"/>
+     <text y="192.7"></text>
+   </g>
+<g transform="translate(201)">
+     <text y="162">EXAMINE</text>
+     <use xlink:href="#aMiddle" y="175"/>
+     <text y="192.7">EXAMINE NEXT</text>
+   </g>
+<g transform="translate(255)">
+     <text y="162">DEPOSIT</text>
+     <use xlink:href="#aMiddle" y="175"/>
+     <text y="192.7">DEPOSIT NEXT</text>
+   </g>
+<g transform="translate(304)">
+     <text y="162">RESET</text>
+     <use xlink:href="#aMiddle" y="175"/>
+     <text y="192.7">CLR</text>
+   </g>
+<g transform="translate(356)">
+     <text y="162">PROTECT</text>
+     <use xlink:href="#aMiddle" y="175"/>
+     <text y="192.7">UNPROTECT</text>
+   </g>
+<g transform="translate(406)">
+     <text y="162">AUX 1</text>
+     <use xlink:href="#aMiddle" y="175"/>
+     <text y="192.7"></text>
+   </g>
+<g transform="translate(456)">
+     <text y="162">AUX 2</text>
+     <use xlink:href="#aMiddle" y="175"/>
+     <text y="192.7"></text>
+   </g>
+ </g>
+ </g>
+ <g fill="#141f2c" transform="translate(0 198)">
+  <rect x="29" y="4" width="67" height="16" fill="#222932" rx="1"/>
+  <text x="62" y="17.2" font-weight="900" stroke="#d9d9d8" stroke-width=".8" font-size="14.5" fill="#dedfde" textLength="56" lengthAdjust="spacingAndGlyphs">MITS</text>
+  <text x="290" y="17.7" fill="#24262b" font-size="15.5" font-weight="700" letter-spacing="2.2" textLength="346" lengthAdjust="spacingAndGlyphs">ALTAIR 8800 COMPUTER</text>
+ </g>
+ <use xlink:href="#aScrew" x="22.3" y="19.6"/>
+<use xlink:href="#aScrew" x="22.3" y="107"/>
+<use xlink:href="#aScrew" x="22.3" y="209.8"/>
+<use xlink:href="#aScrew" x="477.7" y="19.6"/>
+<use xlink:href="#aScrew" x="477.7" y="107"/>
+<use xlink:href="#aScrew" x="477.7" y="209.8"/>
+ <path d="M13 222.4H487" stroke="#fff" opacity=".45" stroke-width=".65"/>
+</g></svg>

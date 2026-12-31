@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { assemble, H316 } from '../src/cpu'
-import { lab } from '../src/lab'
+import { lab } from '../machines/h316/programs/lab'
 
 const image = assemble(lab.source)
 const { WAIT, REELS, LOADED } = image.labels

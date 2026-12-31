@@ -1,14 +1,32 @@
-# Honeywell 316 simulator
+# 3D Museum of Computing
 
-**[Launch the simulator](https://andrewkirc.github.io/honeywell-316-simulator/)** · [Browse the program library](https://andrewkirc.github.io/honeywell-316-simulator/#library) · [Play a game](https://andrewkirc.github.io/honeywell-316-simulator/#games)
+**[Visit the museum](https://andrewkirc.github.io/honeywell-316-simulator/)** · [Operate the Honeywell 316](https://andrewkirc.github.io/honeywell-316-simulator/#h316) · [Browse programs](https://andrewkirc.github.io/honeywell-316-simulator/#library) · [Play a game](https://andrewkirc.github.io/honeywell-316-simulator/#games)
 
-Operate a 16-bit Honeywell 316 from its switches, step through assembly in core memory, or plan dinner on the Kitchen Computer. A separate ASR-33 prints the results on a moving roll of paper.
+Explore vintage computers in the browser. Choose a machine in the gallery to use its console or read about the exhibit. The Honeywell 316 runs real assembly listings and drives a simulated ASR-33 teletype.
 
-**[Download the offline simulator](https://github.com/andrewkirc/honeywell-316-simulator/raw/refs/heads/main/dist/index.html)** and open the saved HTML file in a modern browser. If you cloned the repository, open [dist/index.html](dist/index.html). No installation, account or server is needed. WebGL 2 enables the interactive model. If unavailable, a still view appears and the console, memory and editor remain usable. The model also supports touch rotation and pinch zoom.
+![3D Museum of Computing gallery with the Honeywell 316, DEC PDP-8/E and Altair 8800](docs/gallery.png)
+
+**[Download the offline museum](https://github.com/andrewkirc/honeywell-316-simulator/raw/refs/heads/gh-pages/index.html)** and open the saved HTML in a modern browser. The [standalone H316 edition](https://github.com/andrewkirc/honeywell-316-simulator/raw/refs/heads/main/dist/index.html) opens directly at the console. Both include the gallery. No installation, account or server is needed.
+
+## Explore the collection
+
+Choose **Gallery** in the simulator header or add `#gallery` to the simulator URL. Switch between illustrated cards and a compact list. The selected layout persists when browser storage is available.
+
+Choose **Open console** on a computer or use the shortcuts on its card. Each computer offers its own **Programs** and **Tapes** when supported. The [PDP-8/E](https://www.computerhistory.org/chess/art-431614f436eaf/) and [Altair 8800](https://computerhistory.org/blog/the-homebrew-computer-club-2013-reunion/) are illustrated exhibits with references. Their configurations are examples and the artwork is interpretive.
+
+Opening the gallery pauses the H316 processor and freezes the ASR-33. The machine keeps its registers, memory, paper, mounted tape and editor draft. Choose **Resume** to continue a suspended reader or source punch. Live recording follows the paper again when you return. Existing shared listings and saved programs belong to the H316.
+
+To open the gallery by default, run `npm run build:gallery` and open or copy `dist/gallery/index.html`. The normal `npm run build` produces `dist/index.html` with the simulator first. Run that command before the gallery build if you want both files. Each edition works on its own, including from disk. Both honor existing program and library links.
+
+To [contribute a computer](CONTRIBUTING.md), start with `npm run new:machine -- my-computer`. The gallery discovers the new folder automatically. See the [working four-bit example](examples/teaching-4/index.html) for a standalone console.
+
+## Operate the Honeywell 316
+
+Use the 16 switches, step through assembly in core memory, or plan dinner on the Kitchen Computer. Rotate with a finger or mouse and pinch or scroll to zoom. If WebGL 2 is unavailable, a still view appears and the console, memory and editor remain usable.
 
 ![Kitchen Computer with a menu selected and the ASR-33 beside it](docs/installation.png)
 
-## First two minutes
+### First two minutes
 
 1. Press **Run** on the loaded Light chaser. The yellow lights display A. Press sense switch **1** to reverse the pattern. Pause and use **Step** to follow the machine one instruction at a time.
 2. Click **Front panel** to move the camera to the controls. Select a register, then press any of the 16 data keys. The leftmost key toggles bit 1. Use the black lamp bank in the sidebar for the same operation. **Reset** restores the original program and data.
@@ -78,7 +96,7 @@ The installation represents a two-wire current loop at 110 baud. Eleven bit time
 
 Choose **Tape** in the sidebar or click the ASR-33 reader in the Teletype view. The red window shows a frame in binary, octal and ASCII. Each channel corresponds to one bit. The smaller holes drive the feed wheel. The tape moves at 10 frames per second, or 80 at 8×.
 
-- **Load a program.** Set the selector to Line. Choose a program tape and click **Load program**. At the end of the tape, the simulator assembles its source into core. Run it in Console. The six supplied listings retain their guided controls when read back unchanged.
+- **Load a program.** Set the selector to Line. Choose a program tape and click **Load program**. At the end of the tape, the simulator assembles its source into core. Run it in Console. The ten supplied listings retain their guided controls when read back unchanged.
 - **Try a binary boot.** Choose **Key-in loader · 316** and click **Boot from tape**. The simulator installs the 15-word ASR routine from Honeywell's [programmer’s reference, figure 2-15](https://walden-family.com/impcode/70130072156_316_516_PgmrRef_Nov70.pdf#page=29). The processor then reads the tape through device 04 and executes the new program. It halts with decimal 316 in A, shown as octal 000474.
 - **Send input.** Select Teletype echo in Console. In Tape, choose **Line test · HELLO 316**, then **Send to computer** and **Run CPU**. The reader waits between input requests. Select raw bytes to preserve channel eight for your own programs.
 - **Punch source.** Choose the loaded program or the current Editor draft, then **Punch**. This copies the listing, including comments. Edits made directly to core are separate. The tape stays in the selector for this session.
@@ -96,7 +114,7 @@ On iPhone, leave the speaker button on, turn up **media volume** and tap **Step*
 
 ## What is simulated
 
-- A 16-bit Series 16 processor with 4,096 words of core and high-speed arithmetic. The six examples assemble to executable words. The switches, lamp display, editor and virtual teletype share a single processor.
+- A 16-bit Series 16 processor with 4,096 words of core and high-speed arithmetic. The ten examples assemble to executable words. The switches, lamp display, editor and virtual teletype share a single processor.
 - Interactive 3D pedestal with a sculpted red shell, cream worktop, access panels, switches, register buttons and individually lit lamps. Both configurations use the pedestal. Kitchen mode adds a book, menu cards and a pencil.
 - The Kitchen program stores the index in core. A helper deposits the entrée number at INPUT. The processor bounds-checks it, indexes BOOK using X, loads the packed word into A and halts. Reading the bits in groups of four gives the starter, main, side and dessert references from left to right. The cookbook provides the text. For example, dish 05 returns hexadecimal 4537, or binary 0100 0101 0011 0111. Changing the table in Memory changes the meal returned by the machine.
 - The original recipes and menu software here are a reconstruction of the advertised workflow. The dimensions, materials, service panels and small details are interpreted from photographs. The cabinet is an illustrative model. Do not use it as a fabrication drawing.
@@ -116,10 +134,10 @@ For a working integration, see [src/scene.ts](src/scene.ts), [src/machine.ts](sr
 | --- | --- | --- |
 | Processor | [CPU and assembler](src/cpu.ts) | Opcode, arithmetic, skip, protection, addressing and error tests |
 | Hardware | [Cabinet](src/cabinet.ts), [panel](src/panel.ts) and camera | Visually inspect profiles and presets, click a real 3D key in the browser |
-| Programs | [Four listings](src/programs.ts) and [teletype](src/machine.ts) | Exercise every guess and target pair, every menu, and data edits |
+| Programs | [H316 listings](machines/h316/programs) and [teletype](src/machine.ts) | Exercise every guess and target pair, every menu, and data edits |
 | Kitchen | [Cookbook and printed cards](src/cookbook.ts) | Compare the returned word, readout and card |
 | Teletype | [Signal cable](src/connection.ts), [ASR-33](src/teletype.ts) and [paper](src/paper.ts) | Exercise the knob, keys, ready checks, echo, roll, download and print layout |
-| Paper tape | [Transport](src/paper-tape.ts), [3D feed](src/tape.ts) and [audio](src/mechanics.ts) | Boot from tape, capture live output, verify frame patterns and test playback and mute |
+| Paper tape | [H316 reels and loaders](machines/h316/tapes), [transport](src/paper-tape.ts), [3D feed](src/tape.ts) and [audio](src/mechanics.ts) | Boot from tape, capture live output, verify frame patterns and test playback and mute |
 | Delivery | Single HTML and five GLBs | Launch from disk without network requests, exercise the UI, validate all five models |
 
 For source development use Node.js 20.14 or newer and npm. Run these commands from the project directory.
@@ -128,6 +146,7 @@ For source development use Node.js 20.14 or newer and npm. Run these commands fr
 npm ci
 npm test
 npm run build
+npm run build:gallery
 npm run smoke
 npm run model
 ~~~
@@ -136,7 +155,9 @@ The browser tests and model exporters use Edge on Windows or Chrome elsewhere. S
 
 ## GitHub Pages
 
-GitHub Pages serves the root of the `gh-pages` branch. The live simulator and offline download use the same self-contained HTML. To publish a new version, build and test it on `main`, then copy `dist/index.html` to the root of `gh-pages` as `index.html`. Keep the empty `.nojekyll` file alongside it. Pushing that branch triggers deployment.
+GitHub Pages serves the root of the `gh-pages` branch. Build and test both editions on `main` in the order above. Publish **`dist/gallery/index.html`** at the root of `gh-pages` as `index.html`. Keep the empty `.nojekyll` alongside it. The root URL opens the gallery. Links ending in `#h316`, `#library`, `#games`, `#program=…` and `#asm=1.…` open the corresponding Honeywell view.
+
+The museum uses the original Honeywell 316 Pages address, so existing program links still work. When sharing from GitHub Pages, the app uses the current project path. Offline files use the public address in [src/catalog.ts](src/catalog.ts). If you move the site, update that fallback, the GitHub links and this guide, then rebuild both editions.
 
 ## Historical references
 

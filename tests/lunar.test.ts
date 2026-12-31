@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { assemble, H316 } from '../src/cpu'
-import { lunar } from '../src/lunar'
+import { lunar } from '../machines/h316/programs/lunar'
 
 const image = assemble(lunar.source)
 

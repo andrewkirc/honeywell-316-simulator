@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "name": "Altair 8800",
+  "year": 1975,
+  "bits": 8,
+  "memory": "4 KB",
+  "color": "blue",
+  "intro": "Explore the computer kit programmed one byte at a time.",
+  "summary": "The Altair put an Intel 8080 behind a panel of toggle switches and red lights. An operator could enter a program byte by byte. This exhibit shows a proposed 4 KB configuration.",
+  "source": "https://computerhistory.org/blog/the-homebrew-computer-club-2013-reunion/",
+  "author": "3D Museum of Computing project",
+  "license": "MIT"
+}

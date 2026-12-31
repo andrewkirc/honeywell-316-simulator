@@ -1,4 +1,5 @@
 import './style.css'
+import { setupGallery, startsInGallery } from './gallery'
 import { Mechanics } from './mechanics'
 import { catalog, personal, type Entry } from './catalog'
 import { setupLibrary } from './library-ui'
@@ -27,6 +28,10 @@ import {
   Github,
   ListOrdered,
   LibraryBig,
+  LayoutGrid,
+  List,
+  ArrowUpRight,
+  CircleQuestionMark,
   Bookmark,
   Copy,
   Rocket,
@@ -63,12 +68,16 @@ import {
 } from 'lucide'
 import { Machine, library, modes, registers, teletypeProgram, type Job } from './machine'
 import { disassemble, oct } from './cpu'
-import { menus } from './programs'
+import { menus } from '../machines/h316/programs/lessons'
 import { createViewer, type View } from './scene'
 
 const icons: Record<string, IconNode> = {
   book: BookOpen,
   library: LibraryBig,
+  gallery: LayoutGrid,
+  rows: List,
+  launch: ArrowUpRight,
+  help: CircleQuestionMark,
   share: Share2,
   search: Search,
   copy: Copy,
@@ -676,7 +685,7 @@ function recipe() {
   $<HTMLDialogElement>('recipe-dialog').showModal()
 }
 listen('guide', () => $<HTMLDialogElement>('guide-dialog').showModal())
-all('dialog').forEach((el) => {
+all('dialog:not(#gallery)').forEach((el) => {
   const d = el as HTMLDialogElement
   d.querySelector<HTMLButtonElement>('.close')!.onclick = () => d.close()
   d.onclick = (e) => {
@@ -810,6 +819,13 @@ function refreshPrinter() {
   updatePrinterStatus()
   const tape = m.tape
   tapeUI.update()
+  if ($<HTMLDialogElement>('gallery').open) {
+    // Freeze pending impressions too, so a live punch never loses a frame.
+    if (printerFrame) cancelAnimationFrame(printerFrame)
+    printerFrame = 0
+    mechanics.spin(false)
+    return
+  }
   if (threaded)
     viewer?.tape({ bytes: tape.bytes, position: tape.position, mode: tape.mode, running: tape.engaged(m) })
   const feeding = tape.running && tape.activity !== 'record' && !tape.waiting(m)
@@ -1245,23 +1261,45 @@ document.addEventListener('keydown', (e) => {
   if (e.key === '3' && viewer) look('printer')
 })
 loadProgram('chase')
-try {
-  viewer = createViewer($<HTMLCanvasElement>('model'), physical, tip, changeView)
-  void chooseCover(coverId, false)
-  refreshPrinter()
-  sync3d()
-} catch (error) {
-  console.error(error)
-  $('fallback').hidden = false
-  $<HTMLImageElement>('poster').src = standardPoster
-  $('model').hidden = true
-  document.querySelector<HTMLElement>('.camera')!.hidden = true
-  $('mouse-hint').hidden = true
-  $('mechanics').hidden = false
-  $('expand-panel').hidden = true
-  $('tape-focus').hidden = true
-  updatePrinterStatus()
+function ensureViewer() {
+  if (viewer || !$('fallback').hidden) return
+  try {
+    viewer = createViewer($<HTMLCanvasElement>('model'), physical, tip, changeView)
+    void chooseCover(coverId, false)
+    refreshPrinter()
+    sync3d()
+  } catch (error) {
+    console.error(error)
+    $('fallback').hidden = false
+    $<HTMLImageElement>('poster').src = standardPoster
+    $('model').hidden = true
+    document.querySelector<HTMLElement>('.camera')!.hidden = true
+    $('mouse-hint').hidden = true
+    $('mechanics').hidden = false
+    $('expand-panel').hidden = true
+    $('tape-focus').hidden = true
+    updatePrinterStatus()
+  }
 }
+if (!startsInGallery) ensureViewer()
+setupGallery({
+  icon,
+  kitchenPoster,
+  pause() {
+    m.pause()
+    // A source reel can finish and replace core even with the CPU halted.
+    if (m.tape.running && m.tape.activity !== 'record') m.tape.paused = true
+    closeList()
+    render()
+  },
+  returnToHost() {
+    ensureViewer()
+    refreshPrinter()
+  },
+  console: () => showTab('console'),
+  programs: () => button('browse').click(),
+  tapes: () => showTab('tape'),
+})
 const openDetails = setupLibrary({
   icon,
   loaded: loadedEntry,

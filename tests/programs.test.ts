@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { H316, assemble } from '../src/cpu'
-import { menuForCode, menus, programs, type ProgramId } from '../src/programs'
+import { menuForCode, menus, programs, type ProgramId } from '../machines/h316/programs/lessons'
 
 function load(id: ProgramId) {
   const image = assemble(programs[id].source)

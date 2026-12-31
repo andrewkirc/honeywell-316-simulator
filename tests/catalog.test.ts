@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { catalog, personal, readLink, readShelf, shareLink, updateShelf } from '../src/catalog'
+import { catalog, personal, readLink, readShelf, shareLink, shareSite, updateShelf } from '../src/catalog'
 import { library } from '../src/machine'
 
 const listing = {
@@ -13,6 +13,16 @@ const listing = {
 function fragment(value: unknown) {
   return '#asm=1.' + Buffer.from(JSON.stringify(value)).toString('base64url')
 }
+
+test('Pages shares the live project path while local files and development use the public site', () => {
+  const site = 'https://andrewkirc.github.io/honeywell-316-simulator/'
+  const moved = 'https://andrewkirc.github.io/another-name/'
+  assert.equal(shareSite(new URL(site + '?v=2#library')), site)
+  assert.equal(shareSite(new URL(moved + 'index.html?test#asm=1.sample')), moved)
+  assert.equal(shareSite(new URL('file:///C:/Museum/index.html')), site)
+  assert.equal(shareSite(new URL('http://localhost:5173/')), site)
+  assert.equal(shareSite(new URL('https://andrewkirc.github.io.example.org/other/')), site)
+})
 
 test('Every built-in has a unique, short link to its original listing', () => {
   assert.deepEqual(catalog.map((item) => item.id).sort(), Object.keys(library).sort())

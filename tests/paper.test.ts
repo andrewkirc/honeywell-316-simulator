@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Paper, menuPrintout } from '../src/paper'
-import { menus } from '../src/programs'
+import { menus } from '../machines/h316/programs/lessons'
 
 test('printing consumes queued characters in order and keeps trailing feeds', () => {
   const paper = new Paper()

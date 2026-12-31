@@ -1,10 +1,23 @@
 import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
 import { viteSingleFile } from 'vite-plugin-singlefile'
+import { galleryData } from './scripts/machines'
 
 export default defineConfig({
   plugins: [
     viteSingleFile(),
+    {
+      name: 'computer-gallery',
+      handleHotUpdate({ file, server }) {
+        if (file.replaceAll('\\', '/').includes('/machines/')) {
+          server.ws.send({ type: 'full-reload' })
+          return []
+        }
+      },
+      transformIndexHtml() {
+        return [{ tag: 'script', attrs: { type: 'application/json', id: 'machines' }, children: galleryData() }]
+      },
+    },
     {
       name: 'include-license-text',
       enforce: 'post',

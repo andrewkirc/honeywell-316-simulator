@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Machine, library } from '../src/machine'
 import { menuPrintout } from '../src/paper'
-import { menus } from '../src/programs'
+import { menus } from '../machines/h316/programs/lessons'
 
 // Use the action names emitted by the model's rocker, selector and toggle meshes.
 function press(machine: Machine, ...keys: string[]) {

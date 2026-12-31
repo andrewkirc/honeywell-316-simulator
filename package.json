@@ -1,17 +1,19 @@
 {
-  "name": "h316-simulator",
+  "name": "3d-museum-of-computing",
   "version": "1.2.0",
   "type": "module",
   "private": true,
   "license": "MIT",
-  "description": "Interactive Honeywell 316 simulator with a Kitchen Computer, ASR-33 teletype and assembler.",
+  "description": "3D Museum of Computing with a working Honeywell 316 simulator, ASR-33 teletype and vintage computer exhibits.",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "test": "tsx --test tests/cpu.test.ts tests/programs.test.ts tests/machine.test.ts tests/paper.test.ts tests/tape.test.ts tests/tape-print.test.ts tests/lunar.test.ts tests/exhibits.test.ts tests/lab.test.ts tests/catalog.test.ts",
+    "build:gallery": "tsc --noEmit && vite build --mode gallery --outDir dist/gallery",
+    "new:machine": "tsx scripts/new-machine.ts",
+    "test": "tsx --test tests/cpu.test.ts tests/programs.test.ts tests/machine.test.ts tests/paper.test.ts tests/tape.test.ts tests/tape-print.test.ts tests/lunar.test.ts tests/exhibits.test.ts tests/lab.test.ts tests/catalog.test.ts tests/exhibits-registry.test.ts examples/teaching-4/test.mjs",
     "preview": "vite preview",
     "model": "node scripts/export.mjs",
-    "smoke": "node tests/smoke.mjs && node tests/tape-smoke.mjs && node tests/audio-smoke.mjs && node tests/library-smoke.mjs",
+    "smoke": "node tests/smoke.mjs && node tests/tape-smoke.mjs && node tests/audio-smoke.mjs && node tests/library-smoke.mjs && node tests/gallery-smoke.mjs",
     "posters": "node scripts/posters.mjs"
   },
   "dependencies": {

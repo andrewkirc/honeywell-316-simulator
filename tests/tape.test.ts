@@ -6,10 +6,32 @@ import {
   bootstrapDemo,
   checkBootstrap,
   keyInLoader,
-  maxFrames,
+  tapeShelf,
+  printerTest,
+  identifyListing,
+  importedTape,
   sourceFrames,
   tapeSource,
-} from '../src/paper-tape'
+} from '../machines/h316/tapes'
+import { maxFrames } from '../src/paper-tape'
+
+test('H316 reels belong to one console and retain the original listings and raw bytes', () => {
+  const shelf = tapeShelf(printerTest())
+  const other = tapeShelf(printerTest())
+  assert.deepEqual(shelf, other)
+  assert.equal(shelf.length, 3 + Object.keys(library).length)
+  for (const reel of shelf.filter((r) => r.destination === 'load')) {
+    const id = identifyListing(tapeSource(reel.bytes))
+    assert.ok(id)
+    assert.equal(library[id].title, reel.name)
+  }
+  shelf[1].bytes[0] = 255
+  assert.equal(other[1].bytes[0], 0)
+  const raw = [0, 0xc1, 0x07, 0xff]
+  assert.deepEqual(importedTape('raw.tap', raw), { name: 'raw.tap', destination: 'list', bytes: raw })
+  assert.equal(importedTape('demo.tap', other[1].bytes).destination, 'boot')
+  assert.equal(identifyListing('SET 14\nADD 4'), undefined)
+})
 
 test('BX48 marked source records have two blank leaders and stop codes', () => {
   const blank = Array(10).fill(0)

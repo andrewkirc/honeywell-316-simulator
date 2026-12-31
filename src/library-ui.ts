@@ -10,7 +10,7 @@ import {
   type Listing,
 } from './catalog'
 import { illustration } from './jackets'
-import { sourceFrames } from './paper-tape'
+import { sourceFrames } from '../machines/h316/tapes'
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const input = (id: string) => el<HTMLInputElement>(id)

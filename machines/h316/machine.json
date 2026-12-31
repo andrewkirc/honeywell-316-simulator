@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "name": "Honeywell 316",
+  "year": 1969,
+  "bits": 16,
+  "memory": "4K words",
+  "tools": ["programs", "tapes"],
+  "color": "coral",
+  "intro": "Build a four-course menu using a cookbook and sixteen lights.",
+  "summary": "Operate the 316 from its switches, explore the Kitchen Computer or run assembly programs on the ASR-33.",
+  "author": "andrewkirc",
+  "license": "MIT · separate credits for recordings and dependencies",
+  "source": "https://www.computerhistory.org/revolution/minicomputers/11/362/2003"
+}

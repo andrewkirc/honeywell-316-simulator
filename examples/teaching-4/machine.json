@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "name": "Teaching 4",
+  "tools": ["programs"],
+  "bits": 4,
+  "intro": "Explore three programs on a fictional four-bit computer.",
+  "summary": "Edit a short program and watch the four lamps on this teaching computer. Its entire simulator fits in one HTML file.",
+  "author": "3D Museum of Computing project",
+  "license": "MIT"
+}

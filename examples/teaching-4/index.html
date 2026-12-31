@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teaching 4 · A four-bit computer</title>
+<style>
+* { box-sizing: border-box }
+body { margin: 0; color: #143f40; background: #f4efe3; font: 16px/1.5 system-ui, sans-serif }
+main { width: min(960px, 92%); margin: auto; padding: 26px 0 60px }
+header, .row { display: flex; align-items: center; justify-content: space-between; gap: 8px }
+header { border-bottom: 1px solid #bfb9ac; padding-bottom: 17px }
+a { color: inherit; text-underline-offset: 4px }
+.tag, code, textarea, output, #log { font-family: "Courier New", monospace; font-weight: bold }
+.tag { font-size: 12px; text-transform: uppercase; letter-spacing: .1em }
+h1, h2, p { margin: 0 }
+h1 { font: bold clamp(44px, 7vw, 78px)/1 Georgia, serif; letter-spacing: -.055em; margin: 29px 0 12px }
+h1 span { color: #c44621 }
+h2 { font-size: 21px; letter-spacing: -.04em }
+.layout { display: grid; grid-template-columns: 1.47fr 1fr; gap: clamp(24px, 4vw, 54px); margin-top: 32px }
+.layout > * { min-width: 0 }
+.frame { background: #e4ddcd; border: 1px solid #bdb5a6; border-radius: 14px; padding: 12px; box-shadow: inset 1px 2px 2px #fff9ec, 0 5px #b8b0a0, 0 16px 24px -11px #3628184f }
+.panel { color: #fff7e5; background: #113b3c; border-radius: 6px; padding: clamp(14px, 2.5vw, 28px); box-shadow: inset 0 3px 8px #061d1e }
+.stripe { display: flex; align-items: center; gap: 12px }
+.stripe::before { content: ""; display: block; width: 40px; height: 12px; background: linear-gradient(90deg,#ef5c2c 50%,#efb443 50%) }
+#status { color: #ffcf70 }
+.bits { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin: 22px 0 }
+button,textarea { font: inherit; color: inherit }
+button { cursor: pointer; font-weight: 650; min-height: 44px; border-radius: 6px; border: 1px solid #a19c8c; background: #fffaf0; padding: 8px 14px }
+button:disabled { cursor: default; opacity: .55 }
+button:enabled:hover { filter: brightness(1.08) }
+:focus-visible { outline: 3px solid #ce5926; outline-offset: 4px }
+.bits button { color: inherit; border: 1px solid #426060; background: #0c3132; padding: 17px 0; font: bold 16px/1 monospace }
+.bits button:disabled { opacity: 1 }
+.bits button::before { content: ""; display: block; margin: auto auto 14px; width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(circle at 35% 24%,#a48863,#563421 40%,#341c0f); box-shadow: 0 0 0 4px #071d1d, 0 2px 0 4px #608081 }
+.bits [aria-pressed=true]::before { background: radial-gradient(#fffee0 8%,#ffcd56 50%,#e76b19 90%); box-shadow: 0 0 0 3px #061b19, 0 0 20px #ffc649a1 }
+.bits button::after { content: ""; display: block; margin: 15px auto 0; width: 62%; max-width: 46px; height: 28px; border-radius: 3px; background: linear-gradient(#968b73,#fbf0cb 83%,white); box-shadow: 0 6px #ac9c7f, 0 8px 4px #041516 }
+.bits [aria-pressed=true]::after { background: linear-gradient(#ffc478,#f06627 42%,#b53719); box-shadow: 0 -5px #fbaa52, 0 2px 4px #041516; transform: translateY(-3px) }
+.meter { border-top: 1px solid #436565; padding-top: 16px; display: flex; flex-wrap: wrap; gap: 12px 23px }
+.meter .tag { display: block; color: #bbd2c9 }
+output { font-size: 23px; line-height: 1.3 }
+.controls { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; margin: 24px 0 15px }
+.primary { background: #b33e1b; color: white; border-color: #a03919 }
+#log { font-size: 14px; min-height: 42px }
+textarea { background: #fffdf5; border-radius: 6px; border: 1px solid #bfb9ac; width: 100%; resize: vertical; display: block; margin: 13px 0; min-height: 125px; font: bold 17px/1.6 "Courier New", monospace; padding: 12px 16px; color: #173d3b }
+.plain { padding: 0 3px; background: transparent; font-size: 14px; text-decoration: underline; border: none; text-underline-offset: 4px }
+#load { background: #164546; color: white; border-color: #164546 }
+#error { color: #a02c16; font-weight: 600; margin-top: 10px }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 7px 17px; font-size: 14px; border-top: 1px solid #bfb9ac; padding-top: 17px; margin-top: 18px }
+dd { margin: 0 }
+.hint { font-size: 14px; color: #475954 }
+dialog { color: inherit; background: #fffaf0; width: min(530px, 94%); max-height: 92dvh; overflow: auto; border: 1px solid #bfb9ac; border-radius: 12px; padding: 0 20px 6px }
+dialog::backdrop { background: #091f20ac }
+dialog .row { position: sticky; top: 0; padding: 10px 0; background: #fffaf0 }
+dialog article { border-top: 1px solid #d9cdb7; margin-top: 14px; padding-top: 14px }
+dialog h3 { margin: 0 0 4px; font-size: 17px }
+.listing { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; gap: 12px }
+.listing pre { background: #e9e4d6; color: #113b3c; font: bold 14px/1.3 monospace; padding: 7px 12px; margin: 0; border-radius: 6px; flex: 1 }
+.listing button { color: #fff; background: #164546; border-color: #164546 }
+@media (max-width: 710px) {
+  main { max-width: 530px; padding-top: 16px }
+  .layout { grid-template-columns: 1fr; margin-top: 22px }
+  header { font-size: 14px }
+  .tag { font-size: 11px }
+  .meter { gap: 8px 16px }
+  output { font-size: 19px }
+  button { padding: 7px 10px }
+}
+@media (max-width: 360px) { .stripe::before { display: none } }
+</style>
+</head>
+<body>
+<main>
+  <header><span>3D Museum of Computing</span><button id="programs" aria-haspopup="dialog">Programs</button></header>
+  <h1>Teaching <span>4</span></h1>
+  <p>A fictional four-bit computer. Choose a program or write your own using five instructions.</p>
+  <div class="layout">
+    <section aria-label="Control panel">
+      <div class="frame"><div class="panel">
+        <div class="row tag"><span class="stripe">Accumulator</span><span id="status">Ready</span></div>
+        <div class="bits" aria-label="Toggle bits in the accumulator">
+          <button aria-pressed="false" aria-label="Toggle 8">8</button>
+          <button aria-pressed="false" aria-label="Toggle 4">4</button>
+          <button aria-pressed="false" aria-label="Toggle 2">2</button>
+          <button aria-pressed="false" aria-label="Toggle 1">1</button>
+        </div>
+        <div class="meter">
+          <div><span class="tag">Binary</span><output id="binary" aria-live="off">0000</output></div>
+          <div><span class="tag">Decimal</span><output id="value" aria-live="off">0</output></div>
+          <div><span class="tag">Next</span><output id="next" aria-live="off"></output></div>
+        </div>
+      </div></div>
+      <div class="controls">
+        <button id="run" class="primary">Run</button>
+        <button id="step">Step</button>
+        <button id="reset">Reset</button>
+      </div>
+      <p id="log" role="status"></p>
+      <p class="hint">Try setting all four switches, then press Step. Each lit lamp adds its number to the total.</p>
+    </section>
+    <section>
+      <h2><label for="source">Program</label></h2>
+      <p class="hint">Up to 16 instructions, numbered from 0.</p>
+      <textarea id="source" spellcheck="false" rows="4" maxlength="512" autocapitalize="characters">ADD 1
+JMP 0</textarea>
+      <div class="row"><button id="load">Load program</button><button id="demo" class="plain">Restore example</button></div>
+      <p id="error" role="alert"></p>
+      <dl>
+        <dt><code>SET n</code></dt><dd>Put n in the accumulator.</dd>
+        <dt><code>ADD n</code></dt><dd>Add n and wrap after 15.</dd>
+        <dt><code>XOR n</code></dt><dd>Flip the bits set in n.</dd>
+        <dt><code>JMP n</code></dt><dd>Jump to instruction n.</dd>
+        <dt><code>HLT</code></dt><dd>Stop the computer.</dd>
+      </dl>
+      <p class="hint">Use decimal numbers from 0 to 15. Load your edits to start again with an empty accumulator.</p>
+    </section>
+  </div>
+</main>
+<dialog id="program-library" aria-labelledby="library-title">
+  <div class="row"><h2 id="library-title">Teaching 4 programs</h2><button id="close" class="plain">Close</button></div>
+  <p class="hint">Loading replaces the editor and resets the lamps. Press Step or Run when you’re ready.</p>
+  <article>
+    <h3>Binary counter</h3>
+    <p class="hint">Press Run. Watch the lamps count up from zero to fifteen, then start again.</p>
+    <div class="listing"><pre>ADD 1
+JMP 0</pre><button data-program="counter" aria-label="Load Binary counter">Load</button></div>
+  </article>
+  <article>
+    <h3>Alternating lights</h3>
+    <p class="hint">Press Run. Each XOR flips all four lamps, alternating between 0101 and 1010.</p>
+    <div class="listing"><pre>SET 5
+XOR 15
+JMP 1</pre><button data-program="blink" aria-label="Load Alternating lights">Load</button></div>
+  </article>
+  <article>
+    <h3>Four-bit overflow</h3>
+    <p class="hint">Press Step twice. Adding 4 to 14 gives 18, but only the low four bits fit. The lamps show 0010.</p>
+    <div class="listing"><pre>SET 14
+ADD 4
+HLT</pre><button data-program="wrap" aria-label="Load Four-bit overflow">Load</button></div>
+  </article>
+</dialog>
+<script id="cpu">
+// The CPU is independent of the front panel. No browser APIs are needed here.
+function assemble(source) {
+  const lines = source.trim().toUpperCase().split(/\r?\n/).filter(line => line.trim())
+  if (!source.trim() || lines.length > 16) throw Error('Enter 1 to 16 instructions.')
+  return lines.map((line, index) => {
+    const parts = line.trim().split(/\s+/)
+    const [op, operand] = parts
+    if (op === 'HLT' && parts.length === 1) return { op }
+    if (!['SET', 'ADD', 'XOR', 'JMP'].includes(op) || parts.length !== 2 ||
+        !/^\d+$/.test(operand) || Number(operand) > 15) {
+      throw Error('Check instruction ' + index + '. Use an instruction from the list below.')
+    }
+    const n = Number(operand)
+    if (op === 'JMP' && n >= lines.length) throw Error('No instruction at address ' + n + '.')
+    return { op, n }
+  })
+}
+function initialState() {
+  return { a: 0, pc: 0, halted: false }
+}
+function step(cpu, program) {
+  if (cpu.halted) return
+  const { op, n } = program[cpu.pc]
+  cpu.pc++
+  switch (op) {
+    case 'SET': cpu.a = n; break
+    case 'ADD': cpu.a = (cpu.a + n) & 15; break
+    case 'XOR': cpu.a ^= n; break
+    case 'JMP': cpu.pc = n; break
+    case 'HLT': cpu.halted = true; break
+  }
+  if (cpu.pc >= program.length) cpu.halted = true
+}
+</script>
+<script>
+const byId = id => document.getElementById(id)
+const switches = [...document.querySelectorAll('.bits button')]
+const source = byId('source')
+const example = source.value
+let program = assemble(example)
+let cpu = initialState()
+let timer = null
+
+function instructionAt(address) {
+  const { op, n } = program[address]
+  return String(address).padStart(2, '0') + ' ' + op + (n === undefined ? '' : ' ' + n)
+}
+function render(message) {
+  const running = timer !== null
+  byId('run').textContent = running ? 'Pause' : 'Run'
+  byId('run').disabled = cpu.halted
+  byId('step').disabled = running || cpu.halted
+  byId('status').textContent = cpu.halted ? 'Halted' : running ? 'Running' : 'Ready'
+  byId('binary').textContent = cpu.a.toString(2).padStart(4, '0')
+  byId('value').textContent = cpu.a
+  byId('next').textContent = cpu.halted ? '—' : instructionAt(cpu.pc)
+  switches.forEach(button => {
+    button.disabled = running
+    button.setAttribute('aria-pressed', Boolean(cpu.a & Number(button.textContent)))
+  })
+  byId('log').textContent = message
+}
+function pause() {
+  clearInterval(timer)
+  timer = null
+}
+function reset() {
+  pause()
+  cpu = initialState()
+  render('Press Run or step through one instruction at a time.')
+}
+function execute() {
+  const previous = cpu.a
+  const instruction = instructionAt(cpu.pc)
+  step(cpu, program)
+  if (cpu.halted) pause()
+  render(instruction + '   ·   A ' + previous + ' → ' + cpu.a + (cpu.halted ? '   ·   Reset to restart.' : ''))
+}
+function load() {
+  pause()
+  try {
+    program = assemble(source.value)
+    byId('error').textContent = ''
+    reset()
+    render('Loaded ' + program.length + (program.length === 1 ? ' instruction.' : ' instructions.'))
+  } catch (error) {
+    byId('error').textContent = error.message
+    render('The previous program is still in memory.')
+  }
+}
+byId('run').onclick = () => {
+  if (timer !== null) {
+    pause()
+    render('Paused. Press Run to continue.')
+  } else {
+    timer = setInterval(execute, 500)
+    execute()
+  }
+}
+byId('step').onclick = execute
+byId('reset').onclick = reset
+byId('load').onclick = load
+byId('demo').onclick = () => { source.value = example; load() }
+const library = byId('program-library')
+function browse() {
+  if (timer !== null) {
+    pause()
+    render('Paused. Press Run to continue.')
+  }
+  library.showModal()
+  library.scrollTop = 0
+}
+byId('programs').onclick = browse
+byId('close').onclick = () => library.close()
+for (const button of library.querySelectorAll('[data-program]')) {
+  button.onclick = () => {
+    source.value = button.parentElement.querySelector('pre').textContent
+    library.close()
+    load()
+    byId('step').focus()
+  }
+}
+source.oninput = () => { byId('error').textContent = 'Edits pending. Press Load program to apply.' }
+switches.forEach(button => {
+  button.onclick = () => {
+    cpu.a ^= Number(button.textContent)
+    render('Switch changed. The accumulator now holds ' + cpu.a + '.')
+  }
+})
+reset()
+if (window.name === 'core-memory:programs') browse()
+</script>
+</body>
+</html>
