@@ -36,11 +36,20 @@ Use the terms that actually cover your contribution. Supply attribution and any 
 | `source` | HTTPS reference for an exhibit. Include primary documentation in your submission when available. |
 | `tools` | Optional shortcuts on a working machine. Use `["programs"]`, `["tapes"]` or both. Omit this for a display exhibit. |
 
-The folder ID, poster and runnable page come from the filesystem. The built-in `h316` ID belongs to the existing Honeywell console. Do not add an `index.html` under that ID.
+The folder ID, poster and runnable page come from the filesystem. The built-in IDs `h316`, `pdp8e` and `altair-8800` belong to reviewed modules. Do not put a guest `index.html` under those IDs.
+
+## Share the 3D workbench
+
+For a computer with a front panel and serial devices, see [the Altair](machines/altair-8800) and [the PDP-8/E](machines/pdp8e). The shared workbench supplies camera controls, the ASR-33, audio, paper, program library, editor, memory view, breakpoints, trace, paper-tape transport and machine-specific saves and links. A guest page remains an option for other architectures.
+
+1. Implement [Computer](src/computer.ts) in your machine folder. Use the processor's own addressing units. Provide a working first program, at least one reel, a validating assembler and tape decoder, plus tests for panel entry, I/O and invalid input. Keep listings and encodings in that folder. Register the tests in [package.json](package.json).
+2. Export a Three.js model with a group and an update function. Put the front at Z = 0 facing +Z and the base at Y = 0. Both current models use [a 1,260-point drawing grid](src/model-parts.ts) scaled to 6.3 units across. Give each interactive mesh a matching `userData.action`. The shared viewer fits the physical width to the existing 22-inch teletype and zooms separately for controls.
+3. Reserve the ID in [exhibits-registry.ts](src/exhibits-registry.ts) and register the factories, real width and depth in inches, panel center in drawing-scale units, dialect and device notes in [builtins.ts](src/builtins.ts). This code runs in the host document and requires source review. Manifests alone cannot register executable host code.
+4. Try `#your-id`, `#your-id/program=hello` with a real program ID and a custom shared source. Check that leaving the console pauses execution and preserves unfinished work. Verify the geometry alongside the teletype, especially if the original drawing was normalized for a standalone view.
 
 ## Programs and paper tape
 
-Keep listings, demonstration reels, encodings and boot routines with their computer. The H316 has separate [programs](machines/h316/programs) and [tapes](machines/h316/tapes) directories. Its old links and `h316.library.v1` saves still refer to Honeywell programs. An ASR-33 can print a text strip for several architectures, but a raw tape carries no machine identifier. Check the intended format before loading.
+Keep listings, demonstration reels, encodings and boot routines with their computer. Each machine has separate [programs](machines/pdp8e/programs) and [tapes](machines/pdp8e/tapes) directories. Old links and `h316.library.v1` saves still refer to Honeywell programs. An ASR-33 can print a text strip for several architectures, but a raw tape carries no machine identifier. Check the intended format before loading.
 
 A guest console receives its initial view through `window.name`. A normal launch uses `core-memory:console`. Each shortcut the guest declares opens its own console with `core-memory:programs` or `core-memory:tapes`. Open the corresponding view without starting execution or loading an unreviewed file. The [Teaching 4 example](examples/teaching-4/index.html) offers three programs and has no tape reader.
 

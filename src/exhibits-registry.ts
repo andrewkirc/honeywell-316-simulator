@@ -1,5 +1,8 @@
 export type MachineTool = 'programs' | 'tapes'
 
+// Only reviewed modules linked into the app can use the museum's document.
+export const builtIns = ['h316', 'pdp8e', 'altair-8800'] as const
+
 export interface Exhibit {
   id: string
   version: 1
@@ -105,13 +108,13 @@ export function buildRegistry(
   }
   for (const [path, html] of Object.entries(consoles)) {
     const id = machineId(path, /^index\.html$/)
-    if (id === 'h316') throw Error('h316 uses the built-in simulator and cannot supply index.html.')
+    if (builtIns.some(key => id === key)) throw Error(id + ' uses a built-in simulator and cannot supply index.html.')
     const entry = registry.get(id)
     if (!entry) throw Error('Missing machine.json for ' + path)
     if (html.trim()) entry.html = html
   }
   for (const entry of registry.values()) {
-    if (entry.tools?.length && entry.id !== 'h316' && !entry.html)
+    if (entry.tools?.length && !builtIns.some(key => entry.id === key) && !entry.html)
       throw Error(entry.id + ': a tools list requires a working index.html.')
   }
   return [...registry.values()].sort((a, b) =>

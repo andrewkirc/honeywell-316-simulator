@@ -2,7 +2,7 @@
 
 **[Visit the museum](https://andrewkirc.github.io/honeywell-316-simulator/)** · [Operate the Honeywell 316](https://andrewkirc.github.io/honeywell-316-simulator/#h316) · [Browse programs](https://andrewkirc.github.io/honeywell-316-simulator/#library) · [Play a game](https://andrewkirc.github.io/honeywell-316-simulator/#games)
 
-Explore vintage computers in the browser. Choose a machine in the gallery to use its console or read about the exhibit. The Honeywell 316 runs real assembly listings and drives a simulated ASR-33 teletype.
+Explore the Honeywell 316, [DEC PDP-8/E](https://andrewkirc.github.io/honeywell-316-simulator/#pdp8e) and [Altair 8800](https://andrewkirc.github.io/honeywell-316-simulator/#altair-8800) in the browser. Operate the switches, follow instructions in memory, play a game on the teletype or punch a program to paper tape.
 
 ![3D Museum of Computing gallery with the Honeywell 316, DEC PDP-8/E and Altair 8800](docs/gallery.png)
 
@@ -12,13 +12,32 @@ Explore vintage computers in the browser. Choose a machine in the gallery to use
 
 Choose **Gallery** in the simulator header or add `#gallery` to the simulator URL. Switch between illustrated cards and a compact list. The selected layout persists when browser storage is available.
 
-Choose **Open console** on a computer or use the shortcuts on its card. Each computer offers its own **Programs** and **Tapes** when supported. The [PDP-8/E](https://www.computerhistory.org/chess/art-431614f436eaf/) and [Altair 8800](https://computerhistory.org/blog/the-homebrew-computer-club-2013-reunion/) are illustrated exhibits with references. Their configurations are examples and the artwork is interpretive.
+Choose **Open console** on a computer or use **Programs** or **Tapes** on its card. Each computer has its own listings, saved programs and tape formats. Opening the gallery pauses the processor and active transfers. The built-in computers keep registers, memory, paper, mounted tape and editor draft until you close or reload the page. Choose **Resume** to continue a suspended transfer.
 
-Opening the gallery pauses the H316 processor and freezes the ASR-33. The machine keeps its registers, memory, paper, mounted tape and editor draft. Choose **Resume** to continue a suspended reader or source punch. Live recording follows the paper again when you return. Existing shared listings and saved programs belong to the H316.
+| Simulator | Try it | Programs and tape |
+| --- | --- | --- |
+| [Honeywell 316](#operate-the-honeywell-316) | [Land on the moon](https://andrewkirc.github.io/honeywell-316-simulator/#program=lunar) or try the Kitchen Computer | [16-bit listings](machines/h316/programs) and [H316 reels](machines/h316/tapes) |
+| [DEC PDP-8/E manual](machines/pdp8e/README.md) | [Crack Vault 8](https://andrewkirc.github.io/honeywell-316-simulator/#pdp8e/program=vault) with the octal digits 0–7 | [Eight 12-bit listings](machines/pdp8e/programs) and [RIM and text reels](machines/pdp8e/tapes) |
+| [Altair 8800 manual](machines/altair-8800/README.md) | [Play Dock 9](https://andrewkirc.github.io/honeywell-316-simulator/#altair-8800/program=game) against the 8080 | [Seven 8-bit listings](machines/altair-8800/programs) and [Intel HEX and text reels](machines/altair-8800/tapes) |
 
 To open the gallery by default, run `npm run build:gallery` and open or copy `dist/gallery/index.html`. The normal `npm run build` produces `dist/index.html` with the simulator first. Run that command before the gallery build if you want both files. Each edition works on its own, including from disk. Both honor existing program and library links.
 
 To [contribute a computer](CONTRIBUTING.md), start with `npm run new:machine -- my-computer`. The gallery discovers the new folder automatically. See the [working four-bit example](examples/teaching-4/index.html) for a standalone console.
+
+## Operate the PDP-8/E and Altair 8800
+
+Press **Run** for the greeting, then **Setup** to see the computer alongside the ASR-33. **Panel** moves the camera in for hand entry, **ASR-33** shows the keys and paper, and **Tape** opens the reader and punch. Drag to orbit, pinch or scroll to zoom, and use the center target to restore the current view. The side controls also work without WebGL.
+
+![PDP-8/E with its greeting on the ASR-33](docs/pdp8e.png)
+
+1. Select **Programs**, choose a listing and press **Load**. Press **Run** or **Step**. Use **Restart** to restore the loaded image and clear the paper. The physical **Clear** or **Reset** follows that computer's hardware behavior.
+2. Open **Memory**. Select an address and choose **Break** to stop before execution reaches it. Choose **Trace** to record the most recent instructions. **Set PC** changes the next address and **Deposit** changes one word or byte while stopped. The PDP-8/E shows octal and the Altair shows hexadecimal.
+3. Use **Editor** to edit the listing. **Assemble & load** replaces memory only after a successful assembly. Save a local copy, download source or share a link. Custom links open for review. **Punch tape** makes an object tape from the draft.
+4. In **Tapes**, choose a reel and **Load program**, then **Run**. Use **Print listing** for text. **Record ASR** captures the teletype. **Record device** captures dedicated punch instructions. Choose **Stop tape** to keep the recording and **Save tape** to export it. Print strips or save an SVG to make a physical copy.
+
+![Altair 8800 console and teletype](docs/altair-8800.png)
+
+Both machines run whole instructions at adjustable teaching speeds. The display samples lamp states and the printer can run at ten characters per second or fast. The models approximate the hardware and peripheral timing. They do not include disks, commercial software or an operating system. The machine manuals cover exact device choices, instructions, assembler syntax and limitations.
 
 ## Operate the Honeywell 316
 
@@ -122,6 +141,8 @@ On iPhone, leave the speaker button on, turn up **media volume** and tap **Step*
 
 ## Reuse the model
 
+Download the [DEC PDP-8/E](models/DEC-PDP-8E.glb) or [Altair 8800](models/Altair-8800.glb) at the same physical scale as the ASR-33. Each snapshot shows the lamps after the greeting halts. Run `npm run model -- pdp8e altair-8800` to regenerate those two files and check their widths.
+
 The [connected H316 and ASR-33](models/H316-with-ASR33.glb) includes the signal cable. The [standalone ASR-33](models/Teletype-ASR33.glb) has a separate print carriage, paper surface and line selector.
 
 The [standard pedestal](models/Honeywell-316.glb), [Kitchen Computer with Holiday Supper](models/Kitchen-Computer.glb) and [Kitchen Computer with Harvest Kitchen](models/Kitchen-Computer-Harvest.glb) are self-contained glTF 2.0 binary models, with Y up, the front facing +Z and the floor at Y = 0. The 316 is approximately 0.90 m high, with a root scale of 0.127 m per model unit. Each export contains a static pose. Select individual lamp nodes named Lamp 1 through Lamp 16, and use the action strings in the extras of the controls to connect your own game logic. The GLBs omit invisible pick targets, screen-space halos and room lighting.
@@ -138,7 +159,8 @@ For a working integration, see [src/scene.ts](src/scene.ts), [src/machine.ts](sr
 | Kitchen | [Cookbook and printed cards](src/cookbook.ts) | Compare the returned word, readout and card |
 | Teletype | [Signal cable](src/connection.ts), [ASR-33](src/teletype.ts) and [paper](src/paper.ts) | Exercise the knob, keys, ready checks, echo, roll, download and print layout |
 | Paper tape | [H316 reels and loaders](machines/h316/tapes), [transport](src/paper-tape.ts), [3D feed](src/tape.ts) and [audio](src/mechanics.ts) | Boot from tape, capture live output, verify frame patterns and test playback and mute |
-| Delivery | Single HTML and five GLBs | Launch from disk without network requests, exercise the UI, validate all five models |
+| PDP-8/E and Altair | [Machine interface](src/computer.ts), [sessions](src/session.ts) and [3D view](src/workbench-view.ts) | Test CPU instructions, panel entry, assembly, games, transfer interruption, sharing, fallback display and mobile layouts |
+| Delivery | Single HTML and seven GLBs | Launch from disk without network requests, exercise the UI and validate the models |
 
 For source development use Node.js 20.14 or newer and npm. Run these commands from the project directory.
 
@@ -160,6 +182,8 @@ GitHub Pages serves the root of the `gh-pages` branch. Build and test both editi
 The museum uses the original Honeywell 316 Pages address, so existing program links still work. When sharing from GitHub Pages, the app uses the current project path. Offline files use the public address in [src/catalog.ts](src/catalog.ts). If you move the site, update that fallback, the GitHub links and this guide, then rebuild both editions.
 
 ## Historical references
+
+- [DEC's PDP-8/E specifications](https://vtda.org/docs/computing/DEC/PDP-8/Dec-PDP8e-Sales-Lit.pdf#page=2) give a 19 × 10½ × 24 inch tabletop cabinet. The Altair uses the approximately 17 × 7 × 18 inch cabinet described by the [Powerhouse Collection](https://collection.powerhouse.com.au/object/167322). Both scenes use the [22-inch ASR-33](https://www.pdp8online.com/asr33/asr33.shtml) and the same world scale of five inches per unit. The table, stand details and cable routing are illustrative.
 
 - Honeywell's [BX47 programmer’s reference](https://walden-family.com/impcode/70130072156_316_516_PgmrRef_Nov70.pdf) and [BX48 operator’s manual](https://www.bitsavers.org/pdf/computerControlCompany/series16/h316/70130072165F_S16_Oper_Nov73.pdf) provide the instruction formats, registers and control-panel operations.
 - The [Computer History Museum exhibit](https://www.computerhistory.org/revolution/minicomputers/11/362) documents the 1969 Neiman Marcus offering. The [Centre for Computing History](https://www.computinghistory.org.uk/det/5819/Honeywell%20releases%20the%20H316) reproduces the original entrée-based menu planning description.

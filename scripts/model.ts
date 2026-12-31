@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { cabinetScale } from '../src/model-parts'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
 import { makeCabinet, panelCenter, panelTilt, counterHeight } from '../src/cabinet'
 import { makePanel } from '../src/panel'
@@ -6,6 +7,7 @@ import { makeCookbook, type CoverId } from '../src/cookbook'
 
 import { makeTeletype } from '../src/teletype'
 import { makeConnection, placeTeletype } from '../src/connection'
+import { definition } from '../src/builtins'
 
 function checkPanel(group: THREE.Group) {
   // Probe the dark lamp surround and the light label strip in panel space.
@@ -35,12 +37,81 @@ function checkSpine(group: THREE.Group) {
   }
 }
 
-export async function generate(model: CoverId | null | 'tty' | 'system') {
+type Tabletop = 'pdp8e' | 'altair-8800'
+
+function tabletop(id: Tabletop) {
+  const def = definition(id)!
+  const cpu = def.createMachine()
+  const hello = cpu.programs.find(program => program.id === 'hello')!
+  cpu.load(cpu.assemble(hello.source))
+  cpu.action('run')
+  for (let i = 0; i < 100000 && cpu.running; i++) cpu.step()
+  if (cpu.running) throw Error(id + ': greeting did not reach its final lamp pattern')
+  const model = def.makeModel()
+  model.update(cpu.panel())
+  model.group.scale.setScalar(cabinetScale(def.widthInches))
+
+  // Each physical bulb is a separate GLB node sharing one lens mesh.
+  // This preserves the panel snapshot without EXT_mesh_gpu_instancing,
+  // unlit materials or the additive billboards used by the live viewer.
+  const banks: THREE.InstancedMesh[] = []
+  model.group.traverse(node => {
+    if (node instanceof THREE.InstancedMesh) banks.push(node)
+    if (!(node instanceof THREE.Mesh)) return
+    // The backlit legend's low intensity fits in glTF's emissive factor.
+    // Keep it readable even in viewers without emissive-strength support.
+    const mat = node.material
+    if (mat instanceof THREE.MeshStandardMaterial && mat.emissiveIntensity < 1) {
+      mat.emissive.multiplyScalar(mat.emissiveIntensity)
+      mat.emissiveIntensity = 1
+    }
+    if (!mat.map && !mat.emissiveMap) node.geometry.deleteAttribute('uv')
+    // Bake tiled ventilation holes into the UVs for readers that ignore
+    // KHR_texture_transform. No other part shares this static geometry.
+    const map = node.material.map
+    if (map instanceof THREE.Texture && (map.repeat.x !== 1 || map.repeat.y !== 1)) {
+      const uv = node.geometry.getAttribute('uv')
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * map.repeat.x, uv.getY(i) * map.repeat.y)
+      map.repeat.set(1, 1)
+    }
+  })
+  let number = 0
+  for (const bank of banks) {
+    const parent = bank.parent!
+    bank.removeFromParent()
+    if (!(bank.material instanceof THREE.MeshBasicMaterial) || bank.material.blending === THREE.AdditiveBlending) continue
+    const material = new THREE.MeshStandardMaterial({
+      color: 0x777777, map: bank.material.map, emissive: 0xe6e6e6, emissiveMap: bank.material.map, roughness: 0.4,
+    })
+    const matrix = new THREE.Matrix4()
+    bank.updateMatrix()
+    for (let i = 0; i < bank.count; i++) {
+      bank.getMatrixAt(i, matrix)
+      const lamp = new THREE.Mesh(bank.geometry, material)
+      lamp.name = 'Lamp ' + ++number
+      lamp.applyMatrix4(matrix.premultiply(bank.matrix))
+      parent.add(lamp)
+    }
+  }
+  if (number !== (id === 'pdp8e' ? 28 : 36)) throw Error(id + ': missing front panel lamps')
+  return model.group
+}
+
+export async function generate(model: CoverId | null | 'tty' | 'system' | Tabletop) {
   const root = new THREE.Group()
-  const cover = model === 'tty' || model === 'system' ? null : model
-  root.name = cover ? 'Kitchen Computer' : 'Honeywell 316'
   root.scale.setScalar(0.127)
-  if (model !== 'tty') {
+  if (model === 'pdp8e' || model === 'altair-8800') {
+    const machine = tabletop(model)
+    root.name = machine.name
+    root.add(machine)
+    const bounds = new THREE.Box3().setFromObject(root)
+    const width = bounds.max.x - bounds.min.x
+    // The nominal cabinet width excludes the Altair's side screw heads.
+    if (Math.abs(width - definition(model)!.widthInches * 0.0254) > 0.002)
+      throw Error(model + ': cabinet width is out of scale (' + width + ' m)')
+  } else if (model !== 'tty') {
+    const cover = model === 'system' ? null : model
+    root.name = cover ? 'Kitchen Computer' : 'Honeywell 316'
     const cabinet = makeCabinet()
     cabinet.name = 'Enclosure'
     cabinet.children[0].name = 'Pedestal'

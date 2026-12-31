@@ -43,26 +43,30 @@ function validate(value: unknown): Listing {
   return { title: title.trim(), author: author.trim(), instructions: instructions.trim(), source }
 }
 
-export function readShelf(storage: Pick<Storage, 'getItem'>): Listing[] {
-  const items: unknown = JSON.parse(storage.getItem(storageKey) ?? '[]')
+export function readShelf(storage: Pick<Storage, 'getItem'>, key = storageKey): Listing[] {
+  const items: unknown = JSON.parse(storage.getItem(key) ?? '[]')
   if (!Array.isArray(items)) throw Error('Cannot read the saved programs.')
   return items.map(validate)
 }
 
-export function updateShelf(storage: Pick<Storage, 'getItem' | 'setItem'>, title: string, next?: Listing) {
-  const items = readShelf(storage).filter((item) => item.title !== title.trim())
+export function updateShelf(storage: Pick<Storage, 'getItem' | 'setItem'>, title: string, next?: Listing, key = storageKey) {
+  const items = readShelf(storage, key).filter((item) => item.title !== title.trim())
   if (next) {
     const checked = validate(next)
     if (items.some((item) => item.title === checked.title)) throw Error('Choose another program title.')
     items.unshift(checked)
   }
-  storage.setItem(storageKey, JSON.stringify(items))
+  storage.setItem(key, JSON.stringify(items))
   return items
 }
 
 export function shareLink(entry: Entry) {
   const site = shareSite()
   if (entry.id) return site + '#program=' + entry.id
+  return site + '#' + shareSource(entry)
+}
+
+export function shareSource(entry: Listing) {
   const data = new TextEncoder().encode(JSON.stringify(validate(entry)))
   if (data.length > maxLinkBytes)
     throw Error('This program is too long for a link. Share the .asm or .tap file instead.')
@@ -70,7 +74,7 @@ export function shareLink(entry: Entry) {
     .replaceAll('+', '-')
     .replaceAll('/', '_')
     .replace(/=+$/, '')
-  return site + '#asm=1.' + payload
+  return 'asm=1.' + payload
 }
 
 export function readLink(hash: string): Entry | undefined {

@@ -52,19 +52,23 @@ function strip(bytes: ArrayLike<number>, start: number, index: number) {
   </g>`
 }
 
-function sheets(bytes: ArrayLike<number>, name: string) {
-  const title = name
+function escapeLabel(name: string) {
+  return name
     .slice(0, 32)
     .replace(/[\p{Cc}\p{Cs}\uFFFE\uFFFF]/gu, ' ')
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
+}
+
+function sheets(bytes: ArrayLike<number>, name: string, machine = 'Honeywell 316') {
+  const title = escapeLabel(name)
   const count = tapePageCount(bytes.length)
   return Array.from({ length: count }, (_, page) => {
     const first = page * framesPerSheet
     const strips = Math.min(stripsPerSheet, Math.ceil((bytes.length - first) / framesPerStrip))
     return `<g fill="#181818" font-family="Courier New,monospace" font-size="115">
-      <text x="80" y="195" font-family="Georgia,serif" font-size="220" font-weight="bold" fill="${accent}">Honeywell 316</text>
+      <text x="80" y="195" font-family="Georgia,serif" font-size="220" font-weight="bold" fill="${accent}">${escapeLabel(machine)}</text>
       <text x="80" y="380" letter-spacing="14">ASR-33  /  PAPER TAPE</text>
       <text x="6920" y="170" text-anchor="end" font-size="142" font-weight="bold">${title}</text>
       <text x="6920" y="380" text-anchor="end">${bytes.length} FRAMES · ${(bytes.length / 10).toFixed(1)} IN · SHEET ${page + 1} OF ${count}</text>
@@ -84,20 +88,20 @@ function svg(pages: string[]) {
   </svg>`
 }
 
-export function tapeSvg(bytes: ArrayLike<number>, name: string) {
-  return svg(sheets(bytes, name))
+export function tapeSvg(bytes: ArrayLike<number>, name: string, machine?: string) {
+  return svg(sheets(bytes, name, machine))
 }
 
-export function downloadTapeSvg(bytes: ArrayLike<number>, name: string) {
+export function downloadTapeSvg(bytes: ArrayLike<number>, name: string, machine?: string) {
   if (!bytes.length) return
   const link = document.createElement('a')
   link.download = (name.replace(/[^\w.-]+/g, '-').slice(0, 64) || 'H316-tape') + '.svg'
-  link.href = URL.createObjectURL(new Blob([tapeSvg(bytes, name)], { type: 'image/svg+xml;charset=utf-8' }))
+  link.href = URL.createObjectURL(new Blob([tapeSvg(bytes, name, machine)], { type: 'image/svg+xml;charset=utf-8' }))
   link.click()
   window.setTimeout(() => URL.revokeObjectURL(link.href), 1000)
 }
 
-export function printTape(bytes: ArrayLike<number>, name: string) {
+export function printTape(bytes: ArrayLike<number>, name: string, machine?: string) {
   if (!bytes.length) return
   // Keep the simulator's dialog, canvas and printout styles out of the
   // pagination context. Each sheet fits portrait A4 and US Letter at 1:1.
@@ -109,7 +113,7 @@ export function printTape(bytes: ArrayLike<number>, name: string) {
   frame.style.cssText = 'position:fixed;left:-10in;top:0;width:8in;height:10in;border:none'
   document.body.append(frame)
   const doc = frame.contentDocument!
-  doc.title = 'H316 paper tape'
+  doc.title = (machine ?? 'H316') + ' paper tape'
   const style = doc.createElement('style')
   style.textContent = `
     @page { size: portrait; margin: 0.5in }
@@ -117,7 +121,7 @@ export function printTape(bytes: ArrayLike<number>, name: string) {
     svg { display: block; margin: auto; break-inside: avoid }
     svg + svg { break-before: page }`
   doc.head.append(style)
-  doc.body.innerHTML = sheets(bytes, name).map((page) => svg([page])).join('')
+  doc.body.innerHTML = sheets(bytes, name, machine).map((page) => svg([page])).join('')
   frame.contentWindow!.addEventListener('afterprint', () => setTimeout(() => frame.remove(), 0))
   frame.contentWindow!.print()
 }

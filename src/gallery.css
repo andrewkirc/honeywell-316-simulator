@@ -146,6 +146,14 @@ body:has(#gallery[open]) { overflow: hidden }
 .as-list .gallery-name { font-size: 1.5em; margin: .12em 0 .2em }
 .as-list .gallery-actions { border: 0; flex: none }
 .as-list .gallery-action { flex: none; gap: .55em }
+@media (min-width: 871px) {
+  #computers:not(.as-list) .gallery-actions { column-gap: .58em; margin-inline: 1em }
+  #computers:not(.as-list) .gallery-action { font-size: .92em }
+  #computers:not(.as-list) .machine-tool { font-size: .78em }
+}
+@media (min-width: 871px) and (max-width: 1240px) {
+  #computers:not(.as-list) .machine-tool svg { display: none }
+}
 @media (min-width: 701px) and (max-width: 1160px) {
   .machine-tool svg { display: none }
   .gallery-actions { gap: .7em; margin-inline: 1em }

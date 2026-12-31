@@ -40,10 +40,10 @@ try {
 
   async function details(id, name) {
     await machine(id)
-    await checkWidth('#exhibit-dialog')
-    assert.match(await page.locator('#exhibit-dialog').innerText(), name)
+    await checkWidth('.workbench[open]')
+    assert.match(await page.locator('.workbench[open] [data-el=name]').innerText(), name)
     await page.keyboard.press('Escape')
-    await hidden('#exhibit-dialog')
+    await hidden('.workbench[open]')
     await visible('#gallery[open]')
   }
 
@@ -63,7 +63,7 @@ try {
   await visible('#gallery[open]')
   assert.equal(await page.locator('.gallery-top [data-tool]').count(), 0)
   assert.equal(await page.locator('[data-machine=h316] [data-tool]').count(), 2)
-  assert.equal(await page.locator('[data-machine=pdp8e] [data-tool], [data-machine=altair-8800] [data-tool]').count(), 0)
+  assert.equal(await page.locator('[data-machine=pdp8e] [data-tool], [data-machine=altair-8800] [data-tool]').count(), 4)
   await layout('list')
   await details('pdp8e', /PDP.8\/?E/i)
   await layout('grid')

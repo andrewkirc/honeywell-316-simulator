@@ -1,3 +1,4 @@
+import { cameraGestures } from './camera-gestures'
 import * as T from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { makeCabinet, panelCenter, panelTilt, counterHeight, shadowPlane } from './cabinet'
@@ -232,64 +233,12 @@ export function createViewer(
     }
     return ''
   }
-  const touches = new Map<number, [number, number]>()
-  let dragged = false,
-    dist = 0
-  function pinchDistance() {
-    const [a, b] = Array.from(touches.values())
-    return Math.hypot(a[0] - b[0], a[1] - b[1])
-  }
-  canvas.addEventListener('pointerdown', (e) => {
-    canvas.setPointerCapture(e.pointerId)
-    touches.set(e.pointerId, [e.clientX, e.clientY])
-    dragged = touches.size > 1
-    if (dragged) dist = pinchDistance()
-    hover('', 0, 0)
-    canvas.style.cursor = 'grabbing'
-  })
-  canvas.addEventListener('pointermove', (e) => {
-    const touch = touches.get(e.pointerId)
-    if (!touch) {
-      if (e.pointerType === 'touch') return
-      const action = hit(e)
-      canvas.style.cursor = action ? 'pointer' : 'grab'
-      hover(action, e.clientX, e.clientY)
-      return
-    }
-    const dx = e.clientX - touch[0],
-      dy = e.clientY - touch[1]
-    if (!dragged && Math.hypot(dx, dy) < 4) return
-    touches.set(e.pointerId, [e.clientX, e.clientY])
-    dragged = true
-    if (touches.size > 1) {
-      const next = pinchDistance()
-      if (next && dist) zoom(dist / next)
-      dist = next
-    } else {
+  cameraGestures(canvas, hit, hover, action => action === 'panel' ? lookAt('panel') : click(action),
+    zoom, (dx, dy) => {
       goal.yaw -= dx * 0.008
       goal.pitch = T.MathUtils.clamp(goal.pitch + dy * 0.006, 0.055, 1.53)
       invalidate()
-    }
-  })
-  canvas.addEventListener('pointerup', (e) => {
-    if (!dragged && touches.has(e.pointerId)) {
-      const action = hit(e)
-      if (action === 'panel') lookAt('panel')
-      else if (action) click(action)
-    }
-    touches.delete(e.pointerId)
-    canvas.style.cursor = 'grab'
-  })
-  canvas.addEventListener('pointerleave', () => hover('', 0, 0))
-  canvas.addEventListener('pointercancel', (e) => touches.delete(e.pointerId))
-  canvas.addEventListener(
-    'wheel',
-    (e) => {
-      e.preventDefault()
-      zoom(Math.exp(T.MathUtils.clamp(e.deltaY * 0.0015, -0.3, 0.3)))
-    },
-    { passive: false },
-  )
+    })
   let previous = ''
   function update(panelState: PanelState, isKitchen: boolean, menu?: Menu) {
     const key = JSON.stringify(panelState)

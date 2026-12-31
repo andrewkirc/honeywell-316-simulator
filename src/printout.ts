@@ -1,9 +1,9 @@
 import './printout.css'
 import { createElement, Download, FastForward, FilePlus2, Printer, X, type IconNode } from 'lucide'
-import type { Machine } from './machine'
+import type { Paper } from './paper'
 
-export function setupTranscript(m: Machine, refresh: () => void) {
-  const paper = m.paper
+export function setupTranscript(m: { paper: Paper }, refreshHost: () => void) {
+  let paper = m.paper, refresh = refreshHost, prefix = 'H316'
   const dialog = document.createElement('dialog')
   dialog.id = 'paper-dialog'
   dialog.setAttribute('aria-labelledby', 'paper-heading')
@@ -18,7 +18,7 @@ export function setupTranscript(m: Machine, refresh: () => void) {
     <div class="paper-sheet">
       <pre id="paper-text" role="region" tabindex="0" aria-label="Teletype output"></pre>
       <p id="paper-blank">
-        Run <strong>Teletype greeting</strong> or type on the teletype keyboard to start printing.
+        Run a printing program or type on the keyboard in Local mode to start printing.
       </p>
     </div>
     <div class="paper-actions">
@@ -66,7 +66,7 @@ export function setupTranscript(m: Machine, refresh: () => void) {
   const save = action('save', Download, () => {
     finish()
     const link = document.createElement('a')
-    link.download = 'H316-teletype.txt'
+    link.download = prefix + '-teletype.txt'
     link.href = URL.createObjectURL(new Blob([paper.text], { type: 'text/plain;charset=utf-8' }))
     link.click()
     window.setTimeout(() => URL.revokeObjectURL(link.href), 1000)
@@ -105,12 +105,16 @@ export function setupTranscript(m: Machine, refresh: () => void) {
       ? queued + ' queued · Saving or printing finishes the queue first.'
       : '72 columns · New roll clears the paper.'
   }
-  function open() {
+  function show(roll: Paper, machine: string, sync: () => void) {
     if (dialog.open) return
+    paper = roll
+    refresh = sync
+    prefix = machine
+    revision = queued = -1
     dialog.showModal()
     update()
     text.scrollLeft = 0
     text.scrollTop = text.scrollHeight
   }
-  return { open, update }
+  return { open: () => show(m.paper, 'H316', refreshHost), show, update, close: () => dialog.close() }
 }

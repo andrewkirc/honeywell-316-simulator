@@ -5,8 +5,9 @@
   "bits": 8,
   "memory": "4 KB",
   "color": "blue",
-  "intro": "Explore the computer kit programmed one byte at a time.",
-  "summary": "The Altair put an Intel 8080 behind a panel of toggle switches and red lights. An operator could enter a program byte by byte. This exhibit shows a proposed 4 KB configuration.",
+  "tools": ["programs", "tapes"],
+  "intro": "Program the Intel 8080 one byte at a time or play a teletype game.",
+  "summary": "The Altair puts an Intel 8080 behind a panel of toggle switches and red lights. This machine has 4 KB of RAM and two serial channels for the terminal and tape.",
   "source": "https://computerhistory.org/blog/the-homebrew-computer-club-2013-reunion/",
   "author": "3D Museum of Computing project",
   "license": "MIT"

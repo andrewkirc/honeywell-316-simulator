@@ -1,9 +1,12 @@
 import './gallery.css'
+import { definition } from './builtins'
+import { workbench, type Museum } from './workbench'
 import type { Exhibit, MachineTool } from './exhibits-registry'
 
 const el = (id: string) => document.getElementById(id)!
 const dialog = (id: string) => el(id) as HTMLDialogElement
-export const startsInGallery =
+const route = () => location.hash.slice(1).split('/')
+export const startsInGallery = !!definition(route()[0]) ||
   location.hash === '#gallery' || (import.meta.env.MODE === 'gallery' && !location.hash)
 
 function span(className: string, text = '') {
@@ -29,8 +32,7 @@ function portrait(entry: Exhibit) {
   return art
 }
 
-export function setupGallery(app: {
-  icon: (key: string) => SVGElement
+export function setupGallery(app: Museum & {
   kitchenPoster: string
   pause: () => void
   returnToHost: () => void
@@ -50,6 +52,28 @@ export function setupGallery(app: {
   const storageKey = 'core-memory.gallery.layout'
   let built = false
   let fromLink = false
+  const sessions = new Map<string, ReturnType<typeof workbench>>()
+  let active: ReturnType<typeof workbench> | undefined
+  function replace(hash: string) {
+    try { history.replaceState(null, '', hash) }
+    catch { location.hash = hash }
+  }
+  function returnToGallery() {
+    active?.close()
+    active = undefined
+    document.title = museumTitle
+    fromLink = true
+    replace('#gallery')
+  }
+  function openMachine(entry: Exhibit, tool?: MachineTool, link?: string) {
+    const def = definition(entry.id)!
+    active?.close()
+    active = sessions.get(entry.id) ?? workbench(app, entry, def, returnToGallery)
+    sessions.set(entry.id, active)
+    document.title = entry.name + ' · ' + museumTitle
+    if (!link && location.hash !== '#' + entry.id) replace('#' + entry.id)
+    active.open(tool, link)
+  }
 
   function layout(list: boolean) {
     grid.classList.toggle('as-list', list)
@@ -109,13 +133,14 @@ export function setupGallery(app: {
     const actions = span('gallery-actions')
     const action = document.createElement('button')
     action.className = 'gallery-action'
-    action.textContent = host || entry.html ? 'Open console' : 'View exhibit'
+    action.textContent = host || definition(entry.id) || entry.html ? 'Open console' : 'View exhibit'
     action.setAttribute('aria-label', action.textContent + ' · ' + entry.name)
     action.append(app.icon('launch'))
     actions.append(action)
     item.append(art, info, actions)
     action.onclick = () => {
       if (host) leave(app.console)
+      else if (definition(entry.id)) openMachine(entry)
       else if (entry.html) openGuest(entry)
       else inspect(entry)
     }
@@ -127,7 +152,8 @@ export function setupGallery(app: {
       shortcut.title = entry.name + ' · ' + name
       shortcut.setAttribute('aria-label', entry.name + ' ' + name)
       shortcut.append(app.icon(tool === 'programs' ? 'library' : 'tape'), name)
-      shortcut.onclick = () => host ? leave(app[tool]) : openGuest(entry, tool)
+      shortcut.onclick = () => host ? leave(app[tool]) :
+        definition(entry.id) ? openMachine(entry, tool) : openGuest(entry, tool)
       actions.append(shortcut)
     }
     return item
@@ -151,6 +177,8 @@ export function setupGallery(app: {
   }
 
   function leave(next?: () => void) {
+    active?.close()
+    active = undefined
     for (const d of [guide, details, guest, gallery]) if (d.open) d.close()
     document.title = consoleTitle
     if (fromLink && location.hash === '#gallery') {
@@ -170,9 +198,20 @@ export function setupGallery(app: {
     event.preventDefault()
     leave()
   }
-  window.addEventListener('hashchange', () => {
-    if (location.hash === '#gallery') enter()
-    else if (gallery.open) leave()
-  })
-  if (startsInGallery) enter()
+  function visit() {
+    const [id, link] = route()
+    const entry = machines.find(m => m.id === id && definition(id))
+    if (entry) {
+      enter()
+      openMachine(entry, undefined, link)
+    } else if (location.hash === '#gallery') {
+      if (active) returnToGallery()
+      enter()
+    } else if (gallery.open) leave()
+  }
+  window.addEventListener('hashchange', visit)
+  if (startsInGallery) {
+    enter()
+    if (location.hash) visit()
+  }
 }

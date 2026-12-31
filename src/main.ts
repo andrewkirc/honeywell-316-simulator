@@ -1284,6 +1284,10 @@ function ensureViewer() {
 if (!startsInGallery) ensureViewer()
 setupGallery({
   icon,
+  transcript,
+  mechanics,
+  sound: () => sound,
+  toggleSound: () => button('audio').click(),
   kitchenPoster,
   pause() {
     m.pause()

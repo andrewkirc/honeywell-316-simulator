@@ -1,0 +1,366 @@
+import './workbench.css'
+import template from './workbench.html?raw'
+import type { Exhibit, MachineTool } from './exhibits-registry'
+import type { Mechanics } from './mechanics'
+import type { setupTranscript } from './printout'
+import type { Computer } from './computer'
+import { workbenchView, type Cabinet, type Camera } from './workbench-view'
+import { Session } from './session'
+import { debuggerUI } from './bench-debug'
+import { benchLibrary } from './bench-library'
+import { tapeDeck } from './bench-tape'
+
+export type Page = 'console' | 'tapes' | 'debug' | 'editor'
+export interface BenchUI {
+  el<T extends HTMLElement = HTMLElement>(key: string): T
+  cmd(key: string): HTMLButtonElement
+  on(key: string, action: () => void): void
+  notice(message: string): void
+  showPage(page: Page): void
+  sync(): void
+}
+export interface Museum {
+  icon: (key: string) => SVGElement
+  transcript: ReturnType<typeof setupTranscript>
+  mechanics: Mechanics
+  sound(): boolean
+  toggleSound(): void
+}
+export interface Definition {
+  createMachine(): Computer
+  makeModel(): Cabinet
+  panelY: number
+  widthInches: number
+  depthInches: number
+  switchName(bit: number): string
+  dialect: string
+  reset: string
+  syntax: string
+  devices: string
+}
+
+export function workbench(app: Museum, entry: Exhibit, def: Definition, back: () => void) {
+  const { icon, transcript, mechanics } = app
+  const cpu = def.createMachine()
+  const s = new Session(cpu)
+  const root = document.createElement('dialog')
+  root.className = 'workbench'
+  root.dataset.computer = entry.id
+  root.setAttribute('aria-label', entry.name)
+  root.innerHTML = template
+  document.body.append(root)
+  const get = <T extends HTMLElement = HTMLElement>(q: string) => root.querySelector<T>(q)!
+  const el = <T extends HTMLElement = HTMLElement>(key: string) => get<T>('[data-el="' + key + '"]')
+  const cmd = (key: string) => get<HTMLButtonElement>('[data-cmd="' + key + '"]')
+  const canvas = el<HTMLCanvasElement>('canvas')
+  const keys = el<HTMLInputElement>('key')
+  const mode = el<HTMLSelectElement>('line')
+  const guide = el<HTMLDialogElement>('guide')
+  const roll = el('roll')
+  let viewer: ReturnType<typeof workbenchView> | undefined
+  let page: Page = 'console', view: Camera = 'cabinet'
+  let raf = 0, last = 0, revision = -1, release = 0, toast = 0, held = ''
+  function notice(message: string) {
+    const text = el('notice')
+    text.hidden = false
+    text.textContent = message
+    clearTimeout(toast)
+    toast = window.setTimeout(() => { text.hidden = true }, 4200)
+  }
+  function attempt(fn: () => void) {
+    try { fn() } catch (e) { notice((e as Error).message) }
+    sync()
+  }
+  function on(key: string, fn: () => void) {
+    cmd(key).onclick = () => {
+      if (['read', 'printReel', 'feed', 'pauseTape', 'punch', 'encode', 'asr', 'device'].includes(key))
+        mechanics.click()
+      attempt(fn)
+    }
+  }
+  const ui = { el, on, cmd, notice, showPage, sync }
+  const debug = debuggerUI(ui, s)
+  const library = benchLibrary(ui, s, entry.id)
+  const tape = tapeDeck(ui, s, entry.name, library.draft)
+  const pages: Page[] = ['console', 'debug', 'editor', 'tapes']
+  const cameras: Camera[] = ['cabinet', 'panel', 'desk', 'printer', 'tape']
+  function mark(key: string, value: boolean) {
+    cmd(key).setAttribute('aria-pressed', String(value))
+  }
+  function look(camera: Camera) {
+    view = camera
+    viewer?.look(view)
+    for (const key of cameras) mark(key, key === view)
+    el('tip').hidden = true
+    if (viewer) el('hint').textContent = view === 'desk' ?
+      entry.name + ' ' + def.widthInches + '″ wide · ASR-33 22″ wide' :
+      view === 'panel' ? 'Select a switch to operate it' :
+      view === 'printer' ? 'Tap a key or type on your keyboard' : 'Drag to rotate · Scroll or pinch to zoom'
+  }
+  function showPage(next: Page) {
+    page = next
+    for (const p of pages) {
+      mark(p, p === page)
+      get('[data-page="' + p + '"]').hidden = p !== page
+    }
+    if (next === 'tapes') look('tape')
+    else if (view === 'tape') look('cabinet')
+    get('.wb-controls').scrollTop = 0
+    if (matchMedia('(max-width: 800px)').matches) root.scrollTop = 0
+    sync()
+  }
+  for (const tab of pages) on(tab, () => showPage(tab))
+  for (const name of cameras) on(name, () => {
+    if (name === 'tape') showPage('tapes')
+    if (name === 'printer' || name === 'panel') showPage('console')
+    look(name)
+  })
+  on('in', () => viewer?.zoom(.82))
+  on('out', () => viewer?.zoom(1 / .82))
+  on('home', () => look(view))
+  on('fullscreen', () => {
+    const request = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()
+    request.catch(() => notice('Full screen is unavailable.'))
+  })
+  on('gallery', back)
+  on('guide', () => guide.showModal())
+  on('closeGuide', () => guide.close())
+  on('audio', () => { app.toggleSound(); audio() })
+  function audio() {
+    const enabled = app.sound()
+    cmd('audio').replaceChildren(icon(enabled ? 'audio' : 'mute'))
+    cmd('audio').title = enabled ? 'Mute sound' : 'Turn on sound'
+    cmd('audio').setAttribute('aria-label', cmd('audio').title)
+  }
+  root.oncancel = event => { event.preventDefault(); back() }
+  for (const modal of root.querySelectorAll('dialog')) {
+    modal.onclick = event => { if (event.target === modal) modal.close() }
+  }
+
+  el('name').textContent = entry.name
+  el('spec').textContent = [entry.year, entry.bits + '-bit', entry.memory].join('  /  ')
+  el('intro').textContent = entry.summary
+  el('syntax').textContent = def.syntax
+  el('devices').textContent = def.devices
+  el('dialect').textContent = def.dialect
+  el<HTMLAnchorElement>('reference').href = entry.source!
+  el('numbering').textContent = 'Switches · ' + (cpu.radix === 8 ? 'Octal' : 'Hex')
+  const actions = [...cpu.controls, { id: 'reset', label: def.reset, help: 'Reset the processor without reloading memory.' }]
+  const labels: Record<string, string> = {
+    power: 'Power', printer: 'Inspect ASR-33', paper: 'Read paper', tape: 'Inspect tape',
+    panel: 'Front panel', line: 'Line / Local / Off', 'tape-start': 'Feed tape', 'tape-stop': 'Stop tape',
+    'tape-on': 'Record ASR', 'tape-off': 'Stop punch', run: 'Run', stop: 'Stop', step: 'Single step',
+    programs: 'Programs', tapes: 'Tapes', debug: 'Memory', guide: 'Operator guide',
+  }
+  for (const { id, label, help } of actions) {
+    const b = document.createElement('button')
+    b.textContent = labels[id] = label
+    b.title = help
+    b.dataset.control = id
+    b.className = 'outline'
+    b.onclick = () => physical(id)
+    el('actions').append(b)
+    const line = document.createElement('p'), strong = document.createElement('strong')
+    strong.textContent = label + ' '
+    line.append(strong, help)
+    el('legend').append(line)
+  }
+  const bits = Array.from({ length: cpu.addressBits }, (_, index) => {
+    const bit = cpu.addressBits - 1 - index
+    const b = document.createElement('button')
+    b.title = labels['bit' + bit] = 'Switch ' + def.switchName(bit)
+    b.setAttribute('aria-label', b.title)
+    b.dataset.bit = String(bit)
+    b.textContent = def.switchName(bit).replace(/^A/, '')
+    b.onclick = () => physical('bit' + bit)
+    el('bits').append(b)
+    return b
+  })
+  for (const placeholder of root.querySelectorAll<HTMLElement>('[data-icon]'))
+    placeholder.replaceWith(icon(placeholder.dataset.icon!))
+  for (const b of root.querySelectorAll<HTMLButtonElement>('button[title]'))
+    if (!b.textContent?.trim()) b.setAttribute('aria-label', b.title)
+
+  function hover(name: string, x: number, y: number) {
+    const tip = el('tip')
+    tip.hidden = !name
+    if (!name) return
+    tip.textContent = name.startsWith('ttykey:') ? ({ '\r': 'Return', '\n': 'Line feed', ' ': 'Space',
+      '\x7f': 'Rub out', '\x1b': 'Escape' } as Record<string,string>)[name[7]] || name[7] : labels[name] || name
+    tip.style.left = Math.min(x + 12, innerWidth - tip.offsetWidth - 12) + 'px'
+    tip.style.top = Math.max(8, y - 40) + 'px'
+  }
+  function type(str: string) {
+    for (const key of str.toUpperCase()) {
+      if (key.charCodeAt(0) > 127) continue
+      if (!s.key(key.charCodeAt(0))) throw Error('The keyboard buffer is full or the computer is off.')
+      viewer?.press(key)
+    }
+    mechanics.click()
+  }
+  function changeLine() {
+    s.mode = mode.value as Session['mode']
+    mechanics.unlock()
+    void mechanics.play(s.mode === 'off' ? 'off' : 'on')
+  }
+  mode.onchange = () => attempt(changeLine)
+  keys.oninput = event => {
+    if ((event as InputEvent).isComposing) return
+    const value = keys.value
+    keys.value = ''
+    attempt(() => type(value))
+  }
+  keys.onkeydown = e => {
+    if (e.key === 'Backspace') { e.preventDefault(); attempt(() => type('\b')) }
+  }
+  el('keys').onsubmit = e => { e.preventDefault(); attempt(() => type('\r')) }
+  on('paper', () => transcript.show(s.paper, entry.id, sync))
+  function fast() {
+    s.fast = !s.fast
+    for (const key of ['fast', 'speed']) cmd(key).textContent = s.fast ? 'Fast' : '10 cps'
+  }
+  s.fast = false
+  fast()
+  on('speed', fast)
+  on('fast', fast)
+  const rate = el<HTMLSelectElement>('rate')
+  rate.onchange = () => { s.rate = Number(rate.value) }
+
+  function physical(name: string) {
+    attempt(() => {
+      if (name.startsWith('ttykey:')) return type(name.slice(7))
+      if (['panel', 'printer', 'tape', 'paper', 'programs', 'tapes', 'debug', 'guide'].includes(name))
+        return cmd(name).click()
+      if (name === 'line') {
+        mode.selectedIndex = (mode.selectedIndex + 1) % mode.length
+        return changeLine()
+      }
+      mechanics.click()
+      held = name
+      clearTimeout(release)
+      release = window.setTimeout(() => { held = ''; sync() }, 130)
+      if (name === 'tape-start') return s.start('input')
+      if (name === 'tape-stop' || name === 'tape-off') return s.stopTransfer()
+      if (name === 'tape-on') return s.record('asr')
+      s.action(name)
+      if (name === 'ext') notice('This machine has one memory field.')
+    })
+  }
+  on('power', () => physical('power'))
+  on('go', () => physical(cpu.running ? 'stop' : 'run'))
+  on('step', () => physical('step'))
+  on('restart', () => { mechanics.click(); s.restart() })
+  root.onkeydown = event => {
+    if (event.ctrlKey || event.altKey || event.metaKey || root.querySelector('dialog[open]')) return
+    const target = event.target as HTMLElement
+    if (target.closest('textarea, input, select, a')) return
+    if (event.key === 'Escape') return
+    if (event.key === 'Enter' && target.closest('button') && !(target === cmd('go') && cpu.running)) return
+    if ((view === 'printer' || cpu.running || (page === 'console' && s.mode === 'local')) &&
+        (event.key.length === 1 || event.key === 'Enter' || event.key === 'Backspace')) {
+      event.preventDefault()
+      if (target.closest('button')) (canvas.hidden ? roll : canvas).focus({ preventScroll: true })
+      attempt(() => type(event.key === 'Enter' ? '\r' : event.key === 'Backspace' ? '\b' : event.key))
+    } else if (event.code === 'Space' && !target.closest('button')) {
+      event.preventDefault()
+      if (!event.repeat) cmd('go').click()
+    }
+  }
+
+  s.onNotice = notice
+  s.onLoad = () => { debug.reset(); revision = -1 }
+  s.onFrame = effect => void mechanics.play(effect, effect, .045)
+  s.onStrike = byte => mechanics.frame(byte, s.paper.column)
+  function frame(time: number) {
+    raf = 0
+    if (!root.open) return
+    try {
+      s.advance((time - last) / 1000)
+    } catch (e) {
+      s.pause()
+      notice((e as Error).message)
+    }
+    last = time
+    sync()
+  }
+  let runLabel = ''
+  function sync() {
+    if (!root.open) return
+    const noRun = !cpu.power || s.activity === 'load'
+    cmd('go').disabled = !!noRun
+    cmd('step').disabled = !!noRun || cpu.running
+    cmd('restart').disabled = !!s.activity || !!s.recording
+    const label = cpu.running ? 'Pause' : 'Run'
+    if (runLabel !== label) {
+      cmd('go').replaceChildren(icon(cpu.running ? 'pause' : 'play'), label)
+      runLabel = label
+    }
+    const state = el('status')
+    const status = s.status + ' · ' + s.address(cpu.pc)
+    state.classList.toggle('running', cpu.running)
+    if (state.textContent !== status) state.textContent = status
+    if (page === 'console') {
+      const panel = cpu.panel()
+      if (el('title').textContent !== s.program.name) {
+        el('title').textContent = s.program.name
+      }
+      if (el('instructions').textContent !== s.program.instructions) el('instructions').textContent = s.program.instructions
+      mark('power', cpu.power)
+      for (const bit of bits) {
+        const mask = 1 << Number(bit.dataset.bit)
+        const pressed = String(!!(panel.switches & mask))
+        if (bit.getAttribute('aria-pressed') !== pressed) bit.setAttribute('aria-pressed', pressed)
+        bit.classList.toggle('lit', panel.power && !!(panel.data & mask))
+      }
+      const values = 'ADDR ' + s.address(panel.address) + '   DATA ' + s.format(panel.data) +
+        '   SW ' + s.address(cpu.switches)
+      if (el('values').textContent !== values) el('values').textContent = values
+      if (revision !== s.paper.revision) {
+        revision = s.paper.revision
+        roll.textContent = s.paper.text
+        roll.scrollTop = roll.scrollHeight
+      }
+    } else if (page === 'debug') debug.render()
+    else if (page === 'tapes') tape()
+    viewer?.update(s, held)
+    transcript.update()
+    mechanics.spin(!!(s.paper.pending || s.busy))
+    if (s.awake && !raf) {
+      if (!last) last = performance.now()
+      raf = requestAnimationFrame(frame)
+    } else if (!s.awake) last = 0
+  }
+
+  function open(tool?: MachineTool, link?: string) {
+    if (!root.open) root.showModal()
+    audio()
+    if (!viewer && !canvas.hidden) {
+      try {
+        viewer = workbenchView(canvas, def.makeModel(), def, physical, hover)
+      } catch (error) {
+        console.warn('3D viewer unavailable', error)
+        canvas.hidden = true
+        get('.wb-views').hidden = get('.wb-zoom').hidden = true
+        const poster = el<HTMLImageElement>('poster')
+        poster.src = entry.poster!
+        poster.hidden = false
+        el('hint').textContent = 'WebGL unavailable · Use the console controls'
+      }
+    }
+    if (!cmd('cabinet').hasAttribute('aria-pressed')) look('cabinet')
+    showPage(tool === 'tapes' ? 'tapes' : 'console')
+    if (tool === 'programs') library.open()
+    if (link) attempt(() => library.visit(link))
+  }
+  function close() {
+    if (!root.open) return
+    s.pause()
+    cancelAnimationFrame(raf)
+    raf = last = 0
+    mechanics.spin(false)
+    transcript.close()
+    for (const dialog of root.querySelectorAll('dialog[open]')) (dialog as HTMLDialogElement).close()
+    root.close()
+  }
+  return { open, close }
+}
