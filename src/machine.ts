@@ -1,8 +1,11 @@
 import { H316, assemble, type Image, oct } from './cpu'
 import { Paper, menuPrintout } from './paper'
 import { TapeDeck, printerTest } from './paper-tape'
-import { menuForCode, programs, type ProgramId, type Menu } from './programs'
+import { menuForCode, programs, type Menu } from './programs'
 import type { PanelState } from './panel'
+import { lunar } from './lunar'
+import { lab } from './lab'
+import { primes, sonar } from './exhibits'
 
 export const teletype = {
   title: 'Teletype greeting',
@@ -49,8 +52,15 @@ CR:     DEC 13
 LF:     DEC 10
         END START`,
 }
-export const library = { ...programs, tty: teletype, echo }
-export type Job = ProgramId | 'tty' | 'echo' | 'custom'
+export const teletypePrograms = { lunar, sonar, lab, primes }
+export const library = { ...programs, tty: teletype, echo, ...teletypePrograms }
+export type BuiltIn = keyof typeof library
+export type Job = BuiltIn | 'custom'
+export function teletypeProgram(id: Job) {
+  return Object.hasOwn(teletypePrograms, id)
+    ? teletypePrograms[id as keyof typeof teletypePrograms]
+    : undefined
+}
 export type TtyMode = 'line' | 'local' | 'off'
 export const registers = ['A', 'B', 'OP', 'P/Y', 'M']
 export const modes = ['Run', 'Single instruction', 'Memory access']
@@ -119,7 +129,8 @@ export class Machine {
     this.attempts = []
     this.terms = []
     this.store = this.increment = false
-    if (this.program === 'game') this.cpu.memory[this.image.labels.TARGET] = 1 + Math.floor(Math.random() * 63)
+    if (this.program === 'game')
+      this.cpu.memory[this.image.labels.TARGET] = 1 + Math.floor(Math.random() * 63)
     if (this.program === 'chase') this.cpu.a = this.cpu.memory[this.image.labels.LIGHTS]
     if (this.hasInput) this.cpu.a = this.input
   }

@@ -123,8 +123,9 @@
         </nav>
         <div id="content">
           <section id="console" class="page">
-            <div class="row">
-              <h2>Program</h2>
+            <div class="row program-tools">
+              <h2><button id="browse" aria-haspopup="dialog"><i data-i="library"></i>Program library</button></h2>
+              <button class="plain" id="share" aria-haspopup="dialog"><i data-i="share"></i>Share</button>
               <span id="status" role="status"></span>
             </div>
             <div class="picker">
@@ -152,7 +153,7 @@
             </div>
             <div class="row clock">
               <label for="speed">Speed</label
-              ><input type="range" id="speed" min="0" max="7" value="4" step="1" />
+              ><input type="range" id="speed" min="0" max="8" value="4" step="1" />
               <output for="speed" id="rate" title="Instructions per second">24 IPS</output>
             </div>
             <div id="error" hidden role="alert"></div>
@@ -315,9 +316,8 @@
                 ><input type="file" hidden accept=".asm,.s,.txt,text/plain" id="file" />
               </div>
             </div>
-            <p class="desc">
-              Edit the loaded program or write your own. Assembly replaces the current contents of core.
-            </p>
+            <p class="desc"><strong id="draft-title"></strong> · Assemble to replace the current contents of core.</p>
+            <button class="plain" id="recover" hidden><i data-i="reset"></i>Restore previous draft</button>
             <textarea
               spellcheck="false"
               autocapitalize="off"
@@ -327,7 +327,12 @@
             ></textarea>
             <div class="row code-actions">
               <button class="primary" id="assemble"><i data-i="load"></i>Assemble &amp; load</button>
-              <button class="outline" id="save" title="Download source"><i data-i="save"></i>Save</button>
+              <button class="outline" id="save" title="Download source"><i data-i="save"></i>.asm</button>
+            </div>
+            <div class="row shelf-actions">
+              <button id="keep" class="plain"><i data-i="bookmark"></i>Save to library</button>
+              <button id="browse-saved" class="plain"><i data-i="library"></i>Library</button>
+              <button id="share-editor" class="plain"><i data-i="share"></i>Share</button>
             </div>
             <div id="report" role="alert"></div>
             <div class="row">
@@ -366,6 +371,81 @@
         </footer>
       </aside>
     </main>
+    <dialog id="library-dialog" aria-labelledby="library-heading">
+      <div class="row modal-title">
+        <h3 id="library-heading">Program library</h3>
+        <button class="square close" aria-label="Close library"><i data-i="x"></i></button>
+      </div>
+      <div class="catalog">
+        <div id="shelf">
+          <label class="find-program">
+            <i data-i="search"></i>
+            <input id="find-program" type="search" aria-label="Search programs" placeholder="Search programs" />
+          </label>
+          <div id="categories" aria-label="Program category" role="group">
+            <button>All</button><button>Games</button><button>Demos</button><button>Saved</button>
+          </div>
+          <div id="entries" aria-label="Programs" role="group"></div>
+        </div>
+        <section id="details" aria-label="Program details">
+          <button id="back-to-shelf" class="plain"><i data-i="left"></i>All programs</button>
+          <div id="sleeve">
+            <svg id="art" viewBox="0 0 200 155" aria-hidden="true"></svg>
+            <div id="series"></div>
+            <h4 id="entry-title"></h4>
+            <div id="entry-type"></div>
+          </div>
+          <div id="entry-info">
+            <div id="entry-credit"></div>
+            <strong id="goal"></strong>
+            <p id="instructions"></p>
+            <div class="row">
+              <button class="primary" id="library-load"><i data-i="load"></i><span>Load program</span></button>
+              <button class="outline" id="library-source"><i data-i="code"></i>View source</button>
+            </div>
+            <div class="row exports">
+              <button class="plain" id="library-share"><i data-i="share"></i>Share</button>
+              <button class="plain" id="library-tape"><i data-i="tape"></i>Save .tap</button>
+              <button class="plain" id="library-keep"><i data-i="bookmark"></i>Save</button>
+              <button class="plain" id="forget"><i data-i="trash"></i>Delete</button>
+            </div>
+            <p role="alert" id="entry-error"></p>
+          </div>
+        </section>
+        <p id="empty-shelf" hidden></p>
+      </div>
+    </dialog>
+    <dialog id="keep-dialog" aria-labelledby="save-title">
+      <div class="row modal-title">
+        <h3 id="save-title">Save to library</h3>
+        <button class="square close" aria-label="Cancel save"><i data-i="x"></i></button>
+      </div>
+      <form id="save-listing" class="body">
+        <label>Program title<input id="listing-name" required maxlength="64" /></label>
+        <label>Author (optional)<input id="listing-author" maxlength="64" /></label>
+        <label>Operating instructions (optional)<textarea id="listing-notes" rows="3" maxlength="600"></textarea></label>
+        <p>Saved on this browser. Download an .asm file for a permanent copy.</p>
+        <p id="save-error" role="alert"></p>
+        <button class="primary" type="submit" id="store-listing">Save program</button>
+      </form>
+    </dialog>
+    <dialog id="share-dialog" aria-labelledby="share-heading">
+      <div class="row modal-title">
+        <h3 id="share-heading">Share program</h3>
+        <button class="square close" aria-label="Close sharing"><i data-i="x"></i></button>
+      </div>
+      <div class="body">
+        <strong id="share-name"></strong>
+        <p id="share-note"></p>
+        <input id="share-url" aria-label="Program link" readonly />
+        <div class="row exports">
+          <button id="copy-link" class="primary"><i data-i="copy"></i>Copy link</button>
+          <button id="share-asm" class="plain"><i data-i="save"></i>Save .asm</button>
+          <button id="share-tape" class="plain"><i data-i="tape"></i>Save .tap</button>
+        </div>
+        <div role="status" id="copy-note"></div>
+      </div>
+    </dialog>
     <dialog id="guide-dialog">
       <div class="row modal-title">
         <h3>Operator guide</h3>
@@ -375,6 +455,17 @@
         <p>
           The 1969 Honeywell 316 stores 16 bits in each word. This simulator has 4,096 words of magnetic core
           memory. Its panel lights show the contents of one register at a time.
+        </p>
+        <h4>Games and the program library</h4>
+        <p>
+          Open <strong>Program library</strong> in Console to browse games and demonstrations. Load a game,
+          press Run and follow the printed prompts. In the new teletype games, enter one digit at a time on
+          the console, keyboard or 3D ASR-33. No Return is needed. Use Reset to start over.
+        </p>
+        <p>
+          Save your own listings from Editor with <strong>Save to library</strong>. Choose <strong>Share</strong>
+          and <strong>Copy link</strong> to share the source, author and notes. Anyone with the link can read them.
+          Open a shared listing to review it before loading. The link leaves out core edits, paper and game progress.
         </p>
         <h4>Reading the output</h4>
         <p>
@@ -474,7 +565,7 @@
           any of the 16 data keys to toggle a bit while paused. Bit 1 on the left is the sign bit. The
           rightmost bit is worth one. Each group of three after the first bit is an octal digit.
         </p>
-        <h4>Program library</h4>
+        <h4>Front panel programs</h4>
         <p>
           Click the program name to choose a different program. Fibonacci halts after each term. Run it again
           to advance. In Guess the number, enter a decimal value from 1 to 63 or set the six rightmost keys.
@@ -510,7 +601,7 @@
           <summary>Writing your own program</summary>
           <p>
             In Editor, choose Load example, then Assemble &amp; load. Run the program and look at A in
-            decimal. The example adds 30 and 12. Use Save to keep your source before switching programs. Open
+            decimal. The example adds 30 and 12. Choose .asm to download the source before switching programs. Open
             file reads a saved text or assembly file.
           </p>
           <p>
@@ -555,6 +646,7 @@
           </p>
         </details>
         <p class="keys">
+          Honeywell 316 Simulator · v1.2.0<br />
           Outside the Teletype and Tape views<br /><kbd>Space</kbd> Run / pause <kbd>S</kbd> Step
           <kbd>1</kbd> Overview <kbd>2</kbd> Panel <kbd>3</kbd> Teletype
         </p>

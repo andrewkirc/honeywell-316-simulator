@@ -1,5 +1,7 @@
 import './style.css'
 import { Mechanics } from './mechanics'
+import { catalog, personal, type Entry } from './catalog'
+import { setupLibrary } from './library-ui'
 import { setupTape } from './tape-controls'
 import { setupTranscript } from './printout'
 import kitchenPoster from './kitchen.png'
@@ -24,6 +26,16 @@ import {
   Focus,
   Github,
   ListOrdered,
+  LibraryBig,
+  Bookmark,
+  Copy,
+  Rocket,
+  Radar,
+  RadioTower,
+  Search,
+  Share2,
+  Sigma,
+  Trash2,
   Maximize,
   MemoryStick,
   Minimize,
@@ -49,13 +61,23 @@ import {
   VolumeX,
   X,
 } from 'lucide'
-import { Machine, library, modes, registers, type Job } from './machine'
+import { Machine, library, modes, registers, teletypeProgram, type Job } from './machine'
 import { disassemble, oct } from './cpu'
 import { menus } from './programs'
 import { createViewer, type View } from './scene'
 
 const icons: Record<string, IconNode> = {
   book: BookOpen,
+  library: LibraryBig,
+  share: Share2,
+  search: Search,
+  copy: Copy,
+  bookmark: Bookmark,
+  trash: Trash2,
+  lunar: Rocket,
+  sonar: Radar,
+  lab: RadioTower,
+  primes: Sigma,
   github: Github,
   printer: Printer,
   cable: Cable,
@@ -141,9 +163,8 @@ let currentRun = '',
   lastResult = '',
   lastSource = '',
   lastPage = 0,
-  cursor = 0,
-  lastProgram = ''
-const rates = [1, 2, 6, 12, 24, 48, 96, 480]
+  cursor = 0
+const rates = [1, 2, 6, 12, 24, 48, 96, 480, 4800]
 const speed = () => rates[Number(field('speed').value)]
 const example = `        ORG 100
 START:  LDA FIRST
@@ -154,6 +175,52 @@ FIRST:  DEC 30
 SECOND: DEC 12
         END START`
 const source = $<HTMLTextAreaElement>('source')
+let customEntry: Entry | undefined
+let editorEntry: Entry | undefined
+let previousDraft: Entry | undefined
+function loadedEntry() {
+  return m.program === 'custom'
+    ? (customEntry ??
+        personal({ title: 'Custom program', source: m.custom, author: '', instructions: '' }, 'Saved'))
+    : catalog.find((item) => item.id === m.program)!
+}
+function draftEntry() {
+  const entry = editorEntry ?? loadedEntry()
+  if (source.value === entry.source) return entry
+  return personal(
+    {
+      title: entry.id ? entry.title + ' copy' : entry.title,
+      author: entry.id ? '' : entry.author,
+      instructions: entry.id ? '' : entry.instructions,
+      source: source.value,
+    },
+    'Saved',
+  )
+}
+function edit(entry: Entry) {
+  // Keep the most recent unsaved edit in memory if a different listing
+  // replaces it. Do not persist or publish a draft without a save action.
+  if (
+    editorEntry &&
+    source.value.trim() &&
+    source.value !== editorEntry.source &&
+    source.value !== entry.source
+  )
+    previousDraft = draftEntry()
+  $('recover').hidden = !previousDraft
+  editorEntry = entry
+  lastSource = m.source
+  if (source.value !== entry.source) source.value = entry.source
+  setText('draft-title', entry.title)
+  setText('report', '')
+}
+listen('recover', () => {
+  if (!previousDraft) return
+  const restored = previousDraft
+  previousDraft = undefined
+  edit(restored)
+  source.focus()
+})
 const isKitchen = () => m.program === 'kitchen'
 const preference = 'h316.bookCover'
 let coverId: CoverId = 'supper'
@@ -205,7 +272,7 @@ all('[data-cover]').forEach((option) => {
   }
 })
 updateCoverControls()
-const title = (id: Job) => (id === 'custom' ? 'Custom program' : library[id].title)
+const title = (id: Job) => (id === 'custom' ? (customEntry?.title ?? 'Custom program') : library[id].title)
 const regNames = ['A', 'B', 'P', 'X']
 const values = () => [cpu.a, cpu.b, cpu.pc, cpu.x]
 const valueText = (n: number) => (decimal ? String(n) : oct(n))
@@ -247,10 +314,7 @@ function showTab(name: string) {
     threaded = true
     look('tape')
   }
-  if (name === 'editor' && lastSource !== m.source) {
-    source.value = lastSource = m.source
-    setText('report', '')
-  }
+  if (name === 'editor' && lastSource !== m.source) edit(loadedEntry())
   render()
 }
 all('[data-tab]').forEach((el) => (el.onclick = () => showTab(el.dataset.tab!)))
@@ -467,7 +531,8 @@ function programUI() {
   $('glyph').replaceChildren(icon(job))
   $('desc').textContent =
     job === 'custom'
-      ? 'Run your assembled program. Inspect the instructions in Memory or return to the editor to make changes.'
+      ? customEntry?.instructions ||
+        'Run your assembled program. Inspect the instructions in Memory or return to the editor to make changes.'
       : library[job].description
   $('book').hidden = !isKitchen()
   $('covers').hidden = !isKitchen()
@@ -517,19 +582,55 @@ function programUI() {
     result.id = 'result'
     extra.append(result)
   }
+  const program = teletypeProgram(job)
+  extra.classList.toggle('listing', !!program)
+  if (program) {
+    const keys = document.createElement('div')
+    keys.className = 'choice-keys'
+    const line = document.createElement('div')
+    line.className = 'row game-prompt'
+    const hint = document.createElement('span')
+    hint.id = 'prompt'
+    const help = document.createElement('button')
+    help.className = 'plain'
+    help.append(icon('book'), program.choices.length ? 'How to play' : 'Instructions')
+    help.onclick = () => openDetails()
+    line.append(hint, help)
+    for (const key of program.choices) {
+      const b = document.createElement('button')
+      b.className = 'outline'
+      b.textContent = key
+      b.onclick = () => typeKey(key)
+      keys.append(b)
+    }
+    extra.append(line, keys)
+  }
 }
-function loadProgram(id: Job, custom?: string, boot = false) {
+let normalSpeed: { value: string; fast: boolean } | undefined
+function loadProgram(id: Job, custom?: string, boot = false, metadata?: Entry) {
   const kitchenChange = (id === 'kitchen') !== isKitchen()
   m.load(id, custom)
+  if (id === 'custom' && custom !== undefined) customEntry = metadata
+  const featured = teletypeProgram(id)
+  const printerListing = id === 'custom' && !boot && [...m.image.words.values()].includes(0o170004)
+  if (featured || printerListing) {
+    normalSpeed ??= { value: field('speed').value, fast }
+    field('speed').value = String(rates.length - 1)
+    setFast(true)
+  } else if (normalSpeed) {
+    field('speed').value = normalSpeed.value
+    setFast(normalSpeed.fast)
+    normalSpeed = undefined
+  }
+  field('speed').dispatchEvent(new Event('input'))
   // Keep completed pages. Finish any old job before acquiring the line.
   if (m.paper.pending && m.ttyMode !== 'off') m.paper.advance(m.paper.pending)
   if (!isKitchen()) lastStandard = id
   if (!boot) {
-    if ((id === 'tty' || id === 'echo') && viewer) look('printer')
+    if (featured || printerListing || id === 'tty' || id === 'echo') look('printer')
     else if (kitchenChange || camera === 'tape') look('overview')
   }
-  if (id !== lastProgram) lastSource = ''
-  lastProgram = id
+  lastSource = ''
   programUI()
   if (!boot) showTab('console')
 }
@@ -606,6 +707,12 @@ listen('tape-speed', () => button('fast').click())
 
 function typeKey(key: string) {
   if (m.ttyMode === 'off') return notify('Set the teletype to Line or Local')
+  if (
+    teletypeProgram(m.program)?.choices.length &&
+    m.ttyMode === 'line' &&
+    (!m.running || !cpu.receiving || cpu.input)
+  )
+    return
   $('model').focus({ preventScroll: true })
   viewer?.press(key)
   m.ttyKey(key)
@@ -621,7 +728,7 @@ function setMode(mode: Machine['ttyMode']) {
   if (mode === 'off') void mechanics.play('off')
   else if (previous === 'off') void mechanics.play('on')
   else clickSound()
-  refreshPrinter()
+  render()
   notify(
     mode === 'line'
       ? 'Line · connected to device 04'
@@ -632,12 +739,16 @@ function setMode(mode: Machine['ttyMode']) {
 }
 modeSelect.onchange = () => setMode(modeSelect.value as Machine['ttyMode'])
 listen('line-view', () => look(camera === 'cable' ? 'printer' : 'cable'))
-listen('fast', () => {
-  fast = !fast
+function setFast(value: boolean) {
+  fast = value
   printTime = performance.now()
   tapeUI.update()
   pressed($('fast'), fast)
   setText('fast', fast ? '8×' : '1×')
+}
+listen('fast', () => {
+  setFast(!fast)
+  refreshPrinter()
   notify(fast ? 'Fast · 80 characters per second' : 'Normal · 10 characters per second')
 })
 listen('read-paper', transcript.open)
@@ -681,6 +792,18 @@ function updatePrinterStatus() {
   if (caption.textContent !== text) caption.textContent = text
   $('printer').classList.toggle('busy', printing)
 }
+// At 4,800 IPS the 8× teleprinter gets a strike every 60 instructions.
+// Interleave those strikes with the CPU so output isn't capped at one byte
+// per animation frame. A tape feeding the reader keeps its own clock.
+function interleaved() {
+  return (
+    m.running &&
+    fast &&
+    speed() === 4800 &&
+    m.ttyMode === 'line' &&
+    (!m.tape.active || m.tape.activity === 'record')
+  )
+}
 function refreshPrinter() {
   viewer?.paper(m.paper)
   transcript.update()
@@ -692,7 +815,7 @@ function refreshPrinter() {
   const feeding = tape.running && tape.activity !== 'record' && !tape.waiting(m)
   const active = m.ttyMode !== 'off' && (m.paper.pending > 0 || feeding)
   mechanics.spin(active || (tape.streaming && tape.engaged(m) && m.cpu.receiving))
-  if (active) {
+  if (active && !interleaved()) {
     if (!printerFrame) {
       printTime = performance.now()
       printerFrame = requestAnimationFrame(advancePrinter)
@@ -768,10 +891,35 @@ function showResults() {
     }
   } else if (job === 'fibonacci' && m.terms.length) {
     html = '<span class="support">Terms &nbsp; </span><strong>' + m.terms.join(' · ') + '</strong>'
-  } else if (job === 'tty' || job === 'echo' || job === 'custom') {
-    if (!result.querySelector('pre')) result.replaceChildren(document.createElement('pre'))
+  } else if (job === 'tty' || job === 'echo' || job === 'custom' || teletypeProgram(job)) {
+    const program = teletypeProgram(job)
+    if (program) {
+      const ready = m.running && m.ttyMode === 'line' && cpu.receiving && !cpu.input
+      const message =
+        m.ttyMode !== 'line'
+          ? 'Set teletype to Line'
+          : !m.power
+            ? 'Power off'
+            : m.phase === 'halted'
+              ? 'Program ended'
+              : !m.running
+                ? 'Press Run'
+                : ready
+                  ? 'Your turn'
+                  : 'Printing…'
+      if ($('prompt').textContent !== message) {
+        setText('prompt', message)
+        all('.choice-keys button').forEach((b) => ((b as HTMLButtonElement).disabled = !ready))
+      }
+    }
+    if (!result.querySelector('pre')) {
+      const page = document.createElement('pre')
+      page.setAttribute('aria-label', 'Teletype transcript')
+      page.tabIndex = 0
+      result.replaceChildren(page)
+    }
     const paper = result.firstElementChild as HTMLElement
-    const value = cpu.output || 'Waiting for output'
+    const value = cpu.output || program?.goal || 'Waiting for output'
     if (paper.textContent !== value) {
       paper.textContent = value
       paper.scrollTop = paper.scrollHeight
@@ -795,6 +943,11 @@ function run() {
   if (m.won) {
     reset()
     return
+  }
+  if (m.phase === 'halted' && teletypeProgram(m.program)) {
+    const senses = cpu.senses
+    m.reset()
+    cpu.senses = senses
   }
   if (m.program === 'game' && !m.running && (!field('guess').checkValidity() || !field('guess').value)) {
     notify('Enter a whole number from 1 to 63')
@@ -828,7 +981,10 @@ listen('step', step)
 listen('reset', reset)
 field('speed').oninput = () => {
   setText('rate', speed() + ' IPS')
-  field('speed').style.setProperty('--progress', (Number(field('speed').value) * 100) / 7 + '%')
+  field('speed').style.setProperty(
+    '--progress',
+    (Number(field('speed').value) * 100) / (rates.length - 1) + '%',
+  )
   field('speed').setAttribute('aria-valuetext', speed() + ' instructions per second')
 }
 field('speed').dispatchEvent(new Event('input'))
@@ -843,7 +999,15 @@ function play(time: number) {
   const whole = Math.floor(credit)
   if (whole > 0) {
     credit -= whole
-    m.tick(whole)
+    if (interleaved()) {
+      let remaining = whole
+      while (remaining && m.running) {
+        const batch = Math.min(remaining, 60 - (cpu.steps % 60))
+        m.tick(batch)
+        remaining -= batch
+        if (cpu.steps % 60 === 0) m.paper.advance(1)
+      }
+    } else m.tick(whole)
     render()
   }
   if (m.running && !raf) raf = requestAnimationFrame(play)
@@ -855,7 +1019,15 @@ function render() {
   const status = !m.power ? 'off' : cpu.error ? 'error' : m.running ? 'running' : m.phase
   $('status').dataset.status = status
   setText('status', status)
-  const text = m.running ? 'Pause' : m.won ? 'New game' : m.program === 'game' ? 'Guess' : 'Run'
+  const text = m.running
+    ? 'Pause'
+    : m.won
+      ? 'New game'
+      : m.program === 'game'
+        ? 'Guess'
+        : m.phase === 'halted' && teletypeProgram(m.program)
+          ? 'Replay'
+          : 'Run'
   if (currentRun !== text) {
     currentRun = text
     button('run').replaceChildren(icon(m.running ? 'pause' : m.won ? 'reset' : 'play'), text)
@@ -994,22 +1166,30 @@ field('file').onchange = async () => {
     return
   }
   try {
-    source.value = await file.text()
-    setText('report', '')
+    edit(
+      personal(
+        {
+          title: file.name.replace(/\.[^.]+$/, '').slice(0, 64) || 'Custom program',
+          source: await file.text(),
+          author: '',
+          instructions: '',
+        },
+        'Saved',
+      ),
+    )
     source.focus()
   } catch {
     setText('report', 'The file could not be read.')
   }
 }
 listen('example', () => {
-  source.value = example
-  setText('report', '')
+  edit(personal({ title: 'Simple addition', source: example, author: '', instructions: '' }, 'Saved'))
 })
 listen('assemble', () => {
   try {
-    loadProgram('custom', source.value)
-    lastSource = m.custom
-    setText('report', '')
+    const draft = draftEntry()
+    loadProgram(draft.id ?? 'custom', source.value, false, draft.id ? undefined : draft)
+    edit(draft)
     notify('Loaded ' + m.image.words.size + ' words at ' + oct(cpu.pc, 4))
   } catch (e) {
     setText('report', e instanceof Error ? e.message : String(e))
@@ -1045,7 +1225,9 @@ document.addEventListener('keydown', (e) => {
     return
   if (e.code === 'Space' && (e.target as Element).closest('button')) return
   if (
-    (camera === 'printer' || camera === 'tape') &&
+    (camera === 'printer' ||
+      camera === 'tape' ||
+      (tab === 'console' && teletypeProgram(m.program)?.choices.length)) &&
     (e.key.length === 1 || e.key === 'Enter' || e.key === 'Backspace')
   ) {
     if (e.key === 'Enter' && (e.target as Element).closest('button')) return
@@ -1080,3 +1262,27 @@ try {
   $('tape-focus').hidden = true
   updatePrinterStatus()
 }
+const openDetails = setupLibrary({
+  icon,
+  loaded: loadedEntry,
+  draft: draftEntry,
+  load(entry) {
+    if (entry.id) loadProgram(entry.id)
+    else loadProgram('custom', entry.source, false, entry)
+    if (matchMedia('(max-width:800px)').matches) $('console').scrollIntoView({ block: 'nearest' })
+  },
+  inspect(entry) {
+    edit(entry)
+    showTab('editor')
+  },
+  saved(entry) {
+    editorEntry = entry
+    setText('draft-title', entry.title)
+    if (m.program === 'custom' && m.source === entry.source) {
+      customEntry = entry
+      setText('title', entry.title)
+      if (entry.instructions) setText('desc', entry.instructions)
+    }
+  },
+  notice: notify,
+})
