@@ -1,6 +1,6 @@
 {
   "name": "h316-simulator",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "type": "module",
   "private": true,
   "license": "MIT",
@@ -8,10 +8,10 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "test": "tsx --test tests/cpu.test.ts tests/programs.test.ts tests/machine.test.ts tests/paper.test.ts tests/tape.test.ts tests/tape-print.test.ts",
+    "test": "tsx --test tests/cpu.test.ts tests/programs.test.ts tests/machine.test.ts tests/paper.test.ts tests/tape.test.ts tests/tape-print.test.ts tests/lunar.test.ts tests/exhibits.test.ts tests/lab.test.ts tests/catalog.test.ts",
     "preview": "vite preview",
     "model": "node scripts/export.mjs",
-    "smoke": "node tests/smoke.mjs && node tests/tape-smoke.mjs && node tests/audio-smoke.mjs",
+    "smoke": "node tests/smoke.mjs && node tests/tape-smoke.mjs && node tests/audio-smoke.mjs && node tests/library-smoke.mjs",
     "posters": "node scripts/posters.mjs"
   },
   "dependencies": {

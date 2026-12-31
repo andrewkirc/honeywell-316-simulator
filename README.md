@@ -1,6 +1,6 @@
 # Honeywell 316 simulator
 
-**[Launch the simulator in your browser](https://andrewkirc.github.io/honeywell-316-simulator/)**
+**[Launch the simulator](https://andrewkirc.github.io/honeywell-316-simulator/)** · [Browse the program library](https://andrewkirc.github.io/honeywell-316-simulator/#library) · [Play a game](https://andrewkirc.github.io/honeywell-316-simulator/#games)
 
 Operate a 16-bit Honeywell 316 from its switches, step through assembly in core memory, or plan dinner on the Kitchen Computer. A separate ASR-33 prints the results on a moving roll of paper.
 
@@ -20,7 +20,33 @@ Operate a 16-bit Honeywell 316 from its switches, step through assembly in core 
 
 Run and Step set the corresponding mode for you. The physical START key follows the mode lever. In MA it performs a FETCH or STORE at P, incrementing first if P+1 is selected. **Memory** provides an octal view of the same core. Its disassembler interprets all words, including data, as potential instructions. Select a row, change the word and click **Deposit**. **Set P** sets the next instruction address.
 
-The in-app **Operator guide** covers the switches and keyboard shortcuts. [CPU.md](CPU.md) describes the instruction set, assembler, teletype, and a short exercise you can hand-key into memory. **Save** downloads the editor contents as plain assembly text. **Open file** imports a saved source. Save before reloading the page or changing programs. Edits to core are temporary and do not rewrite the source.
+The in-app **Operator guide** covers the switches and keyboard shortcuts. [CPU.md](CPU.md) describes the instruction set, assembler, teletype, and a short exercise you can hand-key into memory. **.asm** downloads the editor contents as plain assembly text. **Open file** imports a saved source. Save before reloading the page or changing programs. Edits to core are temporary and do not rewrite the source.
+
+## Version 1.2 · Program library
+
+![Program library with the Lunar landing sleeve, operating instructions and export controls](docs/library.png)
+
+Open **Program library** in Console. Search ten built-in listings, filter games or demos, and select a title for its operating instructions. **View source** puts the listing in Editor without changing core. **Load program** replaces core and waits for you to press **Run**.
+
+The four new listings are original programs written for this simulator. The H316 executes the arithmetic, decisions and printing from assembly. Each can also run from a source tape. Set the teletype to **Line** and press **Run**. At each game prompt, enter one digit with the on-screen keys, the 3D teletype or your keyboard. There is no need to press Return.
+
+| Program | What to try | Experiment |
+| --- | --- | --- |
+| [Lunar landing](https://andrewkirc.github.io/honeywell-316-simulator/#program=lunar) | Start 42 meters above the Moon. Burn 0–5 units per turn to land at 2 m/s or less. | Set sense switch 1 before launch for a smaller tank. |
+| [Sonar patrol](https://andrewkirc.github.io/honeywell-316-simulator/#program=sonar) | Find a submarine in four tries. Enter a row and column from 1 to 8. A miss prints a direction and the total horizontal and vertical distance. | The first keystroke determines the target. Sense switch 1 selects a repeatable training patrol. |
+| [The midnight relay](https://andrewkirc.github.io/honeywell-316-simulator/#program=lab) | Investigate a distress call at a snowbound laboratory in 1969. Read the log, decode a punched key and patch the line. | Try a different shift with sense switch 1. The final register A identifies one of three endings. |
+| [Prime numbers](https://andrewkirc.github.io/honeywell-316-simulator/#program=primes) | Watch the processor divide each candidate by trial factors and print 25 primes through 100. | Edit the decimal LIMIT in the source to a value from 2 through 999. Assemble and run again. |
+
+These listings start at 4,800 instructions per second and 8× paper speed. Use the speed slider or switch the teletype to 1× to follow the mechanism. **Replay** starts a fresh run with the current sense switches. The paper stays on the roll.
+
+### Save and share
+
+- In **Editor**, choose **Save to library** and enter a title, optional author and operating instructions. The **Saved** filter lists this browser’s copies. Reusing a title asks before replacing it. **Restore previous draft** recovers the last unsaved edit replaced in the current session. Download an **.asm** copy for long-term storage, particularly if you use private browsing or open the offline file.
+- **Share** in Console links to the loaded program. **Share** in Editor includes the current draft. A built-in link opens the original listing ready to run. Custom links open for review. You can inspect the source, save a local copy or load it. Opening a link never starts the CPU.
+- Links point to the public simulator even when you copy them from the offline version. A custom link carries the source, author and notes in the URL fragment. Anyone with the link can read them. Current register values, memory changes, printer output and game progress stay on your machine. The limit is 24 KiB of UTF-8 JSON before encoding. If a messaging app cuts off a link, share the file instead.
+- **Save .tap** exports a marked ASR source tape. To run one, choose **Tape → Open**, select the file and choose **Load program**. Press **Finish** to skip the rest of the feed. A source tape contains the listing alone. The simulator recognizes exact copies of the built-ins and restores their controls.
+
+To contribute a listing on GitHub, include the assembly, your preferred author credit, operating instructions and an example input and expected output in a pull request. Include permission to redistribute the code. You can also share a link directly without submitting anything to the project.
 
 ## Choosing the cookbook and reading results
 
