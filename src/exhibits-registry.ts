@@ -3,6 +3,15 @@ export type MachineTool = 'programs' | 'tapes'
 // Only reviewed modules linked into the app can use the museum's document.
 export const builtIns = ['h316', 'pdp8e', 'altair-8800'] as const
 
+const views = ['printer', 'tape', 'transport', 'cable'] as const
+export type HistoryView = typeof views[number]
+export interface HistorySection {
+  title: string
+  text: string
+  sources: { label: string; url: string }[]
+  view?: HistoryView
+}
+
 export interface Exhibit {
   id: string
   version: 1
@@ -16,13 +25,14 @@ export interface Exhibit {
   memory?: string
   color?: 'coral' | 'ochre' | 'blue' | 'green'
   intro?: string
+  history?: HistorySection[]
   poster?: string
   html?: string
   tools?: MachineTool[]
 }
 
 const limits = { name: 56, summary: 240, author: 80, license: 120, memory: 30, intro: 120 }
-const fields = new Set([...Object.keys(limits), 'version', 'year', 'bits', 'source', 'color', 'tools'])
+const fields = new Set([...Object.keys(limits), 'version', 'year', 'bits', 'source', 'color', 'tools', 'history'])
 const reserved = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/
 
 function machineId(path: string, file: RegExp) {
@@ -30,6 +40,41 @@ function machineId(path: string, file: RegExp) {
   if (!match || !file.test(match[2]) || match[1].length > 48 || reserved.test(match[1]))
     throw Error('Invalid machine path or nonportable ID: ' + path)
   return match[1]
+}
+
+function sourceUrl(id: string, value: unknown) {
+  const invalid = Error(id + ': Use an HTTPS source URL without credentials.')
+  if (typeof value !== 'string' || value.length > 512 || !/^https:\/\/[^/]/.test(value) ||
+      /[\s\\]/.test(value)) throw invalid
+  let url: URL
+  try {
+    url = new URL(value)
+  } catch {
+    throw invalid
+  }
+  if (url.username || url.password) throw invalid
+  return url.href
+}
+
+function readHistory(id: string, value: unknown): HistorySection[] {
+  if (!Array.isArray(value) || !value.length) throw Error(id + ': history needs at least one section.')
+  function required(text: unknown, field: string) {
+    if (typeof text !== 'string' || !text.trim()) throw Error(id + ': history requires ' + field + '.')
+    return text.trim()
+  }
+  return value.map(part => {
+    if (!Array.isArray(part?.sources) || !part.sources.length)
+      throw Error(id + ': each history section needs sources.')
+    if (part.view !== undefined && !views.includes(part.view))
+      throw Error(id + ': unknown history camera view.')
+    return {
+      title: required(part.title, 'a title'), text: required(part.text, 'text'),
+      sources: part.sources.map((ref: { label?: unknown; url?: unknown }) => ({
+        label: required(ref?.label, 'a source label'), url: sourceUrl(id + ' history', ref?.url),
+      })),
+      ...(part.view && { view: part.view }),
+    }
+  })
 }
 
 function readManifest(id: string, value: unknown): Exhibit {
@@ -47,6 +92,7 @@ function readManifest(id: string, value: unknown): Exhibit {
     id, version: 1, name: text('name'), summary: text('summary'), author: text('author'), license: text('license'),
   }
   if ('intro' in m) entry.intro = text('intro')
+  if ('history' in m) entry.history = readHistory(id, m.history)
   if ('memory' in m) entry.memory = text('memory')
   if ('tools' in m) {
     const tools = m.tools
@@ -70,19 +116,7 @@ function readManifest(id: string, value: unknown): Exhibit {
       throw Error(id + ': Invalid bits.')
     entry.bits = m.bits
   }
-  if ('source' in m) {
-    const invalid = Error(id + ': Use an HTTPS source URL without credentials.')
-    if (typeof m.source !== 'string' || m.source.length > 512 || !/^https:\/\/[^/]/.test(m.source) ||
-        /[\s\\]/.test(m.source)) throw invalid
-    let url: URL
-    try {
-      url = new URL(m.source)
-    } catch {
-      throw invalid
-    }
-    if (url.username || url.password) throw invalid
-    entry.source = url.href
-  }
+  if ('source' in m) entry.source = sourceUrl(id, m.source)
   return entry
 }
 

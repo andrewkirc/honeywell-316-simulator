@@ -134,6 +134,19 @@ test('only HTTPS sources without credentials and local poster assets', () => {
     assert.throws(() => buildRegistry(manifest, { [path('teaching-4', 'poster.svg')]: url }, {}))
 })
 
+test('optional history requires cited plain text and known camera views', () => {
+  const source = { label: 'Manual · p. 3', url: 'https://example.org/manual.pdf#page=3' }
+  const part = { title: 'A small computer', text: 'First paragraph.\n\nSecond paragraph.', sources: [source] }
+  const read = (history: unknown) => buildRegistry({ [path('t')]: { ...base, history } }, {}, {})[0].history
+  const sections = [part, { ...part, title: 'Reader', view: 'tape' }]
+  assert.deepEqual(read(sections), sections)
+  for (const bad of [null, [], {}, [null], [{ ...part, title: ' ' }], [{ ...part, text: 3 }],
+    [{ ...part, view: 'go' }], [{ ...part, sources: [] }], [{ ...part, sources: [null] }],
+    [{ ...part, sources: [{ ...source, label: '' }] }]]) assert.throws(() => read(bad), /history/)
+  for (const url of ['javascript:alert(1)', '//example.org', 'https://user:pw@example.org', 'file:///tmp/file'])
+    assert.throws(() => read([{ ...part, sources: [{ ...source, url }] }]), /source/)
+})
+
 test('choose one optional poster per machine and reserve the host console', () => {
   for (const ext of ['png', 'webp', 'jpg', 'svg']) {
     const poster = '/machines/teaching-4/poster.' + ext

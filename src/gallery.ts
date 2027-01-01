@@ -1,4 +1,5 @@
 import { setPoster } from './placeholder'
+import { renderHistory } from './history'
 import './gallery.css'
 import { definition } from './builtins'
 import { workbench, type Museum } from './workbench'
@@ -91,6 +92,8 @@ export function setupGallery(app: Museum & {
     el('exhibit-name').textContent = entry.name
     el('exhibit-preview').replaceChildren(portrait(entry))
     el('exhibit-summary').textContent = entry.summary
+    renderHistory(el('exhibit-history'), entry, app.icon)
+    el('exhibit-display').hidden = !!entry.html
     el('exhibit-credit').textContent = entry.author + ' · ' + entry.license
     const source = el('exhibit-source') as HTMLAnchorElement
     source.hidden = !entry.source
@@ -109,6 +112,8 @@ export function setupGallery(app: Museum & {
     frame.setAttribute('sandbox', 'allow-scripts')
     frame.srcdoc = entry.html!
     el('guest-name').textContent = entry.name
+    el('guest-history').hidden = !entry.history
+    el('guest-history').onclick = () => inspect(entry)
     guest.append(frame)
     guest.showModal()
     guest.addEventListener('close', () => frame.remove(), { once: true })
@@ -209,4 +214,5 @@ export function setupGallery(app: Museum & {
     enter()
     if (location.hash) visit()
   }
+  return machines.find(m => m.id === 'h316')!
 }

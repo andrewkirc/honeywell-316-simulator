@@ -91,6 +91,10 @@ export function cablePicker(host: HTMLElement, views: CableView[], icon: (name: 
   host.append(step(-1), menu, step(1), caption)
   return {
     get selectedIndex() { return menu.selectedIndex },
+    selectSample() {
+      menu.selectedIndex = Math.max(0, views.findIndex(view => view.sample))
+      describe()
+    },
     reset() { menu.selectedIndex = 0; describe() },
   }
 }

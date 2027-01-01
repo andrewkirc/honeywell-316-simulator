@@ -130,6 +130,7 @@
 
       <aside>
         <nav aria-label="Simulator tools">
+          <button data-tab="history" hidden><i data-i="history"></i>History</button>
           <button data-tab="console" aria-pressed="true"><i data-i="console"></i>Console</button>
           <button data-tab="memory"><i data-i="memory"></i>Memory</button>
           <button data-tab="editor"><i data-i="code"></i>Editor</button>
@@ -378,6 +379,7 @@
               </p>
             </details>
           </section>
+          <article class="page machine-history" id="history" aria-label="Computer history" hidden></article>
         </div>
         <footer>
           <button id="power" aria-pressed="true" title="Toggle power">
@@ -805,6 +807,7 @@
       </div>
       <div class="body">
           <p>Choose <strong>Open console</strong> to use a simulator. Press <strong>Run</strong> to start the loaded program. Select a front panel to operate its switches, or use the equivalent controls beside the model.</p>
+        <p>Open <strong>History</strong> to read about the computer and its accessories. Choose <strong>View in 3D</strong> for a close look, or expand <strong>Sources</strong> to find the original documents. Links open online in a new tab.</p>
         <p>Each computer lists its own <strong>Programs</strong> and <strong>Tapes</strong> when available. Use the controls on its card to go straight there. The same tape reader can serve different computers, but the recorded instructions and boot formats can differ.</p>
           <p>Select Gallery to return. The three built-in computers pause and keep their memory, paper, tape and editor drafts while you visit another. Save your source before closing the page.</p>
         <p>Want to add a computer? A description and credit are enough for a first exhibit. Add a picture or a standalone simulator when it’s ready.</p>
@@ -818,13 +821,15 @@
       <div class="body">
         <div id="exhibit-preview"></div>
         <p id="exhibit-summary"></p>
-        <p><strong>Display exhibit.</strong> An interactive simulator is not available for this machine.</p>
+        <article class="machine-history" id="exhibit-history" aria-label="Computer history"></article>
+        <p id="exhibit-display"><strong>Display exhibit.</strong> An interactive simulator is not available for this machine.</p>
         <p id="exhibit-credit"></p>
         <a id="exhibit-source" target="_blank" rel="noopener noreferrer">Historical reference ↗</a>
       </div>
     </dialog>
     <dialog id="guest-console" aria-labelledby="guest-name">
       <div class="row modal-title"><h3 id="guest-name"></h3>
+        <button id="guest-history" aria-haspopup="dialog" hidden>History</button>
         <button class="close outline"><i data-i="left"></i>Gallery</button>
       </div>
     </dialog>

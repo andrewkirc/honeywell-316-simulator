@@ -21,6 +21,12 @@ try {
   scaffold('h316')
   scaffold('workshop-4', '--console')
   scaffold('broken-photo')
+  const manifest = join(folder, 'workshop-4', 'machine.json')
+  const section = {
+    title: 'Teaching <four>', text: 'An example </script> exhibit.',
+    sources: [{ label: 'Museum record', url: 'https://example.org/record' }],
+  }
+  writeFileSync(manifest, JSON.stringify({ ...JSON.parse(readFileSync(manifest, 'utf8')), history: [section] }))
   writeFileSync(join(folder, 'broken-photo/poster.png'), 'invalid image')
   const build = readFileSync('dist/index.html', 'utf8')
   const html = build.replace(/(<script type="application\/json" id="machines">).*?<\/script>/s,
@@ -43,9 +49,17 @@ try {
   const guest = page.frameLocator('#guest-console iframe')
   await guest.locator('#step').click()
   assert.equal(await guest.locator('#binary').textContent(), '0001')
+  await page.click('#guest-history')
+  assert.equal(await page.textContent('#exhibit-history h2'), section.title)
+  assert.equal(await page.textContent('#exhibit-history p'), section.text)
+  assert.ok(await page.isHidden('#exhibit-display'))
+  await page.click('#exhibit-dialog .close')
+  assert.equal(await guest.locator('#binary').textContent(), '0001')
   await page.click('#guest-console .close')
   await page.click('[data-machine=broken-photo] .gallery-action')
   await page.locator('#exhibit-preview img[data-placeholder]').waitFor()
+  assert.ok(await page.isVisible('#exhibit-display'))
+  assert.ok(await page.isHidden('#exhibit-history'))
   assert.deepEqual(errors, [])
   console.log('Contributor starter passed · offline execution, missing and invalid posters at 320 px')
 } finally {

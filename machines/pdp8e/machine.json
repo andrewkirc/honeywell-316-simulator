@@ -6,9 +6,55 @@
   "memory": "4K words",
   "color": "ochre",
   "tools": ["programs", "tapes"],
-  "intro": "Toggle twelve switches, load a paper tape and print a greeting.",
+  "intro": "DEC’s plug-in design let researchers adapt the PDP-8/E to jobs as specialized as mapping brain activity.",
+  "history": [
+    {
+      "title": "A computer built to fit the lab",
+      "text": "Under the lid of the PDP-8/E sat a row of 20 slots. Digital Equipment Corporation called this shared connection the OMNIBUS. The basic computer took up just ten slots, leaving ten more for owners to add memory or connect instruments.\n\nOne PDP-8/E in the Computer History Museum’s collection served in an operating room. It controlled equipment that mapped how the brain responded when doctors stimulated nerves.",
+      "sources": [
+        { "label": "DEC · PDP-8/E maintenance manual, §1.2", "url": "https://bitsavers.org/pdf/dec/pdp8/pdp8e/DEC-8E-HMM1A-D-D_PDP-8e_Maintenance_Manual_Volume_1_Processor_Sep73.pdf#page=19" },
+        { "label": "Computer History Museum · Brain surgery station", "url": "https://www.computerhistory.org/revolution/minicomputers/11/331/1971" }
+      ]
+    },
+    {
+      "title": "ASR-33 Teletype",
+      "view": "printer",
+      "text": "To a programmer, the Teletype was two devices sharing one case. The PDP-8/E used device 03 to read a keystroke and 04 to print it. That simple exchange could leave a permanent record of a conversation with the computer.",
+      "sources": [
+        { "label": "DEC · Teletype control, §3.46.1", "url": "https://bitsavers.org/pdf/dec/pdp8/pdp8e/DEC-8E-HMM1A-D-D_PDP-8e_Maintenance_Manual_Volume_1_Processor_Sep73.pdf#page=194" },
+        { "label": "PDP-8 Online · ASR-33 Teletype", "url": "https://www.pdp8online.com/asr33/asr33.shtml" }
+      ]
+    },
+    {
+      "title": "PC04 reader and punch",
+      "view": "tape",
+      "text": "A strip of 3,000 characters took five minutes to read on the Teletype. The PC04’s optical reader could read it in ten seconds. Its mechanical punch cut new tape at 50 characters a second.",
+      "sources": [
+        { "label": "PDP-8 Online · ASR-33 tape speed", "url": "https://www.pdp8online.com/asr33/asr33.shtml" },
+        { "label": "PDP-8 Online · PC04 specifications", "url": "https://www.pdp8online.com/pc04/pc04.shtml" }
+      ]
+    },
+    {
+      "title": "TU56H DECtape drive",
+      "view": "transport",
+      "text": "DEC gave each block on the tape a number and recorded it at both ends of the block. The drive could find its place going forward or backward. A programmer could rewrite one block and leave its neighbors intact. The single-drive TU56H occupies just the left half of the panel.",
+      "sources": [
+        { "label": "DEC · TU56 maintenance manual, §1.1", "url": "https://bitsavers.org/pdf/dec/dectape/tu56/DEC-00-HRTC-D_TU56_Mantenance_Manual_Jan73.pdf#page=8" },
+        { "label": "PDP-8 Online · How DECtape stores data", "url": "https://www.pdp8online.com/tu56/tu56.shtml" }
+      ]
+    },
+    {
+      "title": "Teletype connection",
+      "view": "cable",
+      "text": "The cable left the bottom of the Teletype stand and ran inside the computer’s cover. Hidden there was an eight-position Mate-N-Lok plug. A second lead carried the signals to the KL8-E serial interface board.",
+      "sources": [
+        { "label": "DEC · PDP-8/E maintenance manual, §2.2.6", "url": "https://bitsavers.org/pdf/dec/pdp8/pdp8e/DEC-8E-HMM1A-D-D_PDP-8e_Maintenance_Manual_Volume_1_Processor_Sep73.pdf#page=32" },
+        { "label": "DEC · Cable assembly drawing 7008360", "url": "https://deramp.com/downloads/mfe_archive/011-Digital%20Equipment%20Corporation/02%20PDP-8e/01%20PDP-8e%20Documentation/PDP-8e%20Engineering%20Drawings%20and%20Documents/PDP-8E%20Engineering%20Drawings%20RevAD%20Dec72.pdf#page=52" }
+      ]
+    }
+  ],
   "summary": "A common PDP-8/E setup paired a bank of switches with a teletype. The keyboard and printer had separate device codes, so a short program could read a character and echo it on paper.",
-  "source": "https://www.computerhistory.org/chess/art-431614f436eaf/",
+  "source": "https://www.computerhistory.org/revolution/minicomputers/11/331/1971",
   "author": "3D Museum of Computing project",
   "license": "MIT"
 }

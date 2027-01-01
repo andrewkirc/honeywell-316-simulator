@@ -1,6 +1,7 @@
 import './workbench.css'
 import { cablePicker, type Wiring } from './wiring'
 import { setPoster } from './placeholder'
+import { renderHistory } from './history'
 import template from './workbench.html?raw'
 import type { Exhibit, MachineTool } from './exhibits-registry'
 import type { Mechanics } from './mechanics'
@@ -15,7 +16,7 @@ import { tapeDeck } from './bench-tape'
 import { driveControl, driveLabels, type DriveInstallation, type DrivePreview } from './drive-model'
 import type { TapeReader } from './workbench-view'
 
-export type Page = 'console' | 'tapes' | 'debug' | 'editor'
+export type Page = 'console' | 'tapes' | 'debug' | 'editor' | 'history'
 export interface BenchUI {
   el<T extends HTMLElement = HTMLElement>(key: string): T
   cmd(key: string): HTMLButtonElement
@@ -104,7 +105,9 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
   const debug = debuggerUI(ui, s)
   const library = benchLibrary(ui, s, entry, app)
   const tape = tapeDeck(ui, s, entry.name, library.draft)
-  const pages: Page[] = ['console', 'debug', 'editor', 'tapes']
+  const pages: Page[] = ['history', 'console', 'debug', 'editor', 'tapes']
+  const historyPage = get('[data-page="history"]')
+  cmd('history').hidden = !entry.history
   const cableMenu = def.wiring && cablePicker(el('cables'), def.wiring.views, icon,
     i => viewer?.look('cable', i))
   if (def.wiring) el('cableGuide').textContent = 'Choose Cables and use the arrows to inspect each connection. Drag to rotate the loose plug. ' + def.wiring.guide
@@ -141,7 +144,13 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
       mark(p, p === page)
       get('[data-page="' + p + '"]').hidden = p !== page
     }
-    if (next === 'tapes') look('tape')
+    if (next === 'history') {
+      if (!historyPage.childElementCount) renderHistory(historyPage, entry, icon, viewer && (view => {
+        if (view === 'cable') cableMenu?.selectSample()
+        look(view)
+      }))
+      historyPage.scrollTop = 0
+    } else if (next === 'tapes') look('tape')
     else if (view === 'tape' || view === 'asrTape') look('cabinet')
     get('.wb-controls').scrollTop = 0
     if (matchMedia('(max-width: 800px)').matches) root.scrollTop = 0
@@ -149,8 +158,10 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
   }
   for (const tab of pages) on(tab, () => showPage(tab))
   for (const name of cameras) on(name, () => {
-    if ((name === 'tape' || name === 'asrTape') && page !== 'tapes') showPage('tapes')
-    if (name === 'printer' || name === 'panel') showPage('console')
+    if (page !== 'history') {
+      if ((name === 'tape' || name === 'asrTape') && page !== 'tapes') showPage('tapes')
+      if (name === 'printer' || name === 'panel') showPage('console')
+    }
     look(name)
   })
   on('in', () => viewer?.zoom(.82))
@@ -312,7 +323,7 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
   root.onkeydown = event => {
     if (event.ctrlKey || event.altKey || event.metaKey || root.querySelector('dialog[open]')) return
     const target = event.target as HTMLElement
-    if (target.closest('textarea, input, select, a')) return
+    if (page === 'history' || target.closest('textarea, input, select, a')) return
     if (event.key === 'Escape') return
     if (event.key === 'Enter' && target.closest('button') && !(target === cmd('go') && cpu.running)) return
     if ((view === 'printer' || cpu.running || (page === 'console' && s.mode === 'local')) &&
@@ -414,9 +425,9 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
       }
     }
     if (!cmd('cabinet').hasAttribute('aria-pressed')) look('cabinet')
-    showPage(tool === 'tapes' ? 'tapes' : 'console')
+    showPage(link === 'history' && entry.history ? 'history' : tool === 'tapes' ? 'tapes' : 'console')
     if (tool === 'programs') library.open()
-    if (link) attempt(() => library.visit(link))
+    if (link && link !== 'history') attempt(() => library.visit(link))
   }
   function close() {
     if (!root.open) return

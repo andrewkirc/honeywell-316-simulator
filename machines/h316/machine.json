@@ -6,9 +6,57 @@
   "memory": "4K words",
   "tools": ["programs", "tapes"],
   "color": "coral",
-  "intro": "Build a four-course menu using a cookbook and sixteen lights.",
+  "intro": "The 316 appeared in a Christmas catalog as a Kitchen Computer and later linked terminals to the ARPANET.",
+  "history": [
+    {
+      "title": "From recipes to the ARPANET",
+      "text": "Honeywell built the 316 to collect scientific data and control machinery. In 1969, Neiman Marcus put one on the cover of its Christmas catalog. The $10,600 Kitchen Computer came with a cutting board, a cookbook, an apron and two weeks of programming lessons. To get a recipe, you had to read the lights.\n\nEngineers at Bolt Beranek and Newman gave the 316 another job. With a special controller, one expanded 316 could connect up to 63 terminal lines to the ARPANET, giving people access to computers at distant sites.",
+      "sources": [
+        { "label": "Honeywell · H316 brochure, pp. 3–4", "url": "https://archive.computerhistory.org/resources/access/text/2024/06/102776813-05-0001-acc.pdf#page=3" },
+        { "label": "Computer History Museum · The Kitchen Computer", "url": "https://www.computerhistory.org/revolution/minicomputers/11/362" },
+        { "label": "BBN · Terminal IMP, Report 2277, §§1–2", "url": "https://archive.computerhistory.org/resources/access/text/2024/01/102803380-05-0001-acc.pdf#page=10" }
+      ]
+    },
+    {
+      "title": "ASR-33 Teletype",
+      "view": "printer",
+      "text": "The ASR-33 combined a keyboard with a printer that typed the 316’s replies onto a roll of paper. At ten characters a second, a 60-character reply took six seconds to appear.",
+      "sources": [
+        { "label": "Honeywell · Central Processor Description, p. 2-29", "url": "https://archive.computerhistory.org/resources/access/text/2024/06/102776815-05-0001-acc.pdf#page=47" },
+        { "label": "University of Queensland · Teletype ASR-33", "url": "https://physicsmuseum.uq.edu.au/teletype-asr-33-model-3320-6wa" }
+      ]
+    },
+    {
+      "title": "Paper tape reader and punch",
+      "view": "tape",
+      "text": "Each row of holes in the narrow strip beside the keyboard recorded a character. An operator could punch a program with the computer disconnected, save the strip and feed it through the reader later.",
+      "sources": [
+        { "label": "University of Queensland · Teletype ASR-33", "url": "https://physicsmuseum.uq.edu.au/teletype-asr-33-model-3320-6wa" }
+      ]
+    },
+    {
+      "title": "Magnetic tape drive",
+      "view": "transport",
+      "text": "A reel held records one after another. A program could mark the end of a file, back up one record or rewind the whole reel. Reaching the last file meant winding past the earlier ones. The museum cabinet draws on Honeywell’s 316 brochure and the related 516 installation.",
+      "sources": [
+        { "label": "Honeywell · H316 brochure, p. 4", "url": "https://archive.computerhistory.org/resources/access/text/2024/06/102776813-05-0001-acc.pdf#page=4" },
+        { "label": "Honeywell · DDP-516 installation, fig. 1-8", "url": "https://archive.computerhistory.org/resources/access/text/2024/06/102776804-05-0001-acc.pdf#page=22" },
+        { "label": "Honeywell · Programmer’s reference, p. E-4", "url": "https://bitsavers.org/pdf/computerControlCompany/series16/h316/130071585C_H316PRM_May69.pdf#page=169" }
+      ]
+    },
+    {
+      "title": "Two-wire connection",
+      "view": "cable",
+      "text": "The Teletype sent each character one bit at a time over a pair of wires. Honeywell described an in-line plug on the related 516. The two-blade coupling here is a period example. The exact plug used on the 316 is uncertain.",
+      "sources": [
+        { "label": "Honeywell · Central Processor Description, p. 2-29", "url": "https://archive.computerhistory.org/resources/access/text/2024/06/102776815-05-0001-acc.pdf#page=47" },
+        { "label": "Honeywell · DDP-516 installation, p. 3-3", "url": "https://archive.computerhistory.org/resources/access/text/2024/06/102776804-05-0001-acc.pdf#page=58" },
+        { "label": "Lafayette · 1957 catalog, p. 98", "url": "https://www.worldradiohistory.com/Archive-Catalogs/Lafayette-Catalogs/Lafayette-1957-305.pdf#page=98" }
+      ]
+    }
+  ],
   "summary": "Operate the 316 from its switches, explore the Kitchen Computer or run assembly programs on the ASR-33.",
   "author": "andrewkirc",
   "license": "MIT · separate credits for recordings and dependencies",
-  "source": "https://www.computerhistory.org/revolution/minicomputers/11/362/2003"
+  "source": "https://www.computerhistory.org/revolution/minicomputers/11/362"
 }

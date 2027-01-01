@@ -6,9 +6,53 @@
   "memory": "4 KB",
   "color": "blue",
   "tools": ["programs", "tapes"],
-  "intro": "Program the Intel 8080 one byte at a time or play a teletype game.",
+  "intro": "This computer kit inspired Bill Gates and Paul Allen to write Altair BASIC, Microsoft’s first product.",
+  "history": [
+    {
+      "title": "A computer on a magazine cover",
+      "text": "The January 1975 issue of Popular Electronics showed hobbyists a computer they could build. Orders poured in to MITS. Two readers, Paul Allen and Bill Gates, saw a market for software, too. They wrote a BASIC interpreter for the Altair and licensed it to MITS, Microsoft’s first customer.\n\nThe basic kit had just 256 bytes of memory. Its 100 electrical connections for plug-in boards became the basis of the S-100 standard. The museum shows an expanded system with 4 KB of memory and peripherals an owner could add over time.",
+      "sources": [
+        { "label": "Computer History Museum · The Altair kit, 1975", "url": "https://www.computerhistory.org/timeline/1975/" },
+        { "label": "Microsoft · The History of Microsoft, 1975", "url": "https://learn.microsoft.com/en-us/shows/history/history-of-microsoft-1975" }
+      ]
+    },
+    {
+      "title": "ASR-33 Teletype",
+      "view": "printer",
+      "text": "The kit came with switches and lights. A keyboard and printer were extras. Connecting a Teletype let an owner type instructions, read replies on paper and save a program by punching it into a strip of tape.",
+      "sources": [
+        { "label": "MITS · Basic Altair and options, 1975", "url": "https://archive.computerhistory.org/resources/access/text/2014/06/102665605/102665605-05-01-acc.pdf#page=9" },
+        { "label": "University of Queensland · Teletype ASR-33", "url": "https://physicsmuseum.uq.edu.au/teletype-asr-33-model-3320-6wa" }
+      ]
+    },
+    {
+      "title": "Roytron 1560-AS",
+      "view": "tape",
+      "text": "In 1977, Sweda advertised this optical paper tape reader and punch. It could even duplicate a tape without help from the computer. Here it uses the Altair’s second serial port, leaving the first free for the Teletype.",
+      "sources": [
+        { "label": "Sweda · Electronic Design, Oct. 25, 1977, p. 87", "url": "https://www.worldradiohistory.com/Archive-Electronic-Design/1977/Electronic-Design-V25-N22-1977-1025.pdf#page=89" }
+      ]
+    },
+    {
+      "title": "88-DCDD floppy drive",
+      "view": "transport",
+      "text": "Two controller boards inside the Altair operated an external eight-inch floppy drive. Each disk stored more than 300,000 bytes across 77 tracks. The drive could go straight to a track to retrieve a program.",
+      "sources": [
+        { "label": "MITS · 88-DCDD specifications, pp. 1–2", "url": "https://vtda.org/docs/computing/MITS/MITS_AltairFloppyDisk88-DCDD_Specs.pdf" },
+        { "label": "Mike Douglas · Altair eight-inch drives", "url": "https://deramp.com/altair.html" }
+      ]
+    },
+    {
+      "title": "88-2SIO serial connection",
+      "view": "cable",
+      "text": "The 88-2SIO board provided two serial ports. Look closely at the Teletype’s DB-25 plug. MITS told builders to clip off pin 1 and block the matching hole, so a plug with all its pins could no longer fit that socket.",
+      "sources": [
+        { "label": "MITS · 88-2SIO serial interface manual, p. 30", "url": "https://altairclone.com/downloads/manuals/Altair%202SIO%20Serial%20I-O.pdf#page=46" }
+      ]
+    }
+  ],
   "summary": "The Altair puts an Intel 8080 behind a panel of toggle switches and red lights. This machine has 4 KB of RAM and two serial channels for the terminal and tape.",
-  "source": "https://computerhistory.org/blog/the-homebrew-computer-club-2013-reunion/",
+  "source": "https://www.computerhistory.org/timeline/1975/",
   "author": "3D Museum of Computing project",
   "license": "MIT"
 }

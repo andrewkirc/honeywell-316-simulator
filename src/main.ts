@@ -1,5 +1,6 @@
 import './style.css'
 import { setupGallery, startsInGallery } from './gallery'
+import { renderHistory } from './history'
 import { setupUpdates } from './updates'
 import { Mechanics } from './mechanics'
 import { catalog, personal, readLink, type Entry, type LibraryEntry } from './catalog'
@@ -29,6 +30,7 @@ import {
   Focus,
   Github,
   HardDrive,
+  History,
   ArrowUpFromLine,
   Vault,
   Timer,
@@ -84,6 +86,7 @@ import { driveControl, driveLabels } from './drive-model'
 
 const icons: Record<string, IconNode> = {
   book: BookOpen,
+  history: History,
   library: LibraryBig,
   drive: HardDrive,
   eject: ArrowUpFromLine,
@@ -338,6 +341,14 @@ function showTab(name: string) {
   all('.page').forEach((el) => (el.hidden = el.id !== name))
   all('[data-tab]').forEach((el) => pressed(el, el.dataset.tab === name))
   $('content').scrollTop = 0
+  if (name === 'history' && !$('history').childElementCount) {
+    renderHistory($('history'), honeywell, icon, viewer && (view => {
+      if (view === 'cable') {
+        cableMenu.selectSample()
+        viewer?.lookAt('cable', cableMenu.selectedIndex)
+      } else look(view)
+    }))
+  }
   if (name === 'memory') selectAddress(cpu.pc)
   if (name === 'tape') {
     threaded = true
@@ -1229,6 +1240,7 @@ document.addEventListener('keydown', (e) => {
   }
   if (
     document.querySelector('dialog[open]') ||
+    tab === 'history' ||
     e.altKey ||
     e.ctrlKey ||
     e.metaKey ||
@@ -1281,7 +1293,7 @@ function ensureViewer() {
 }
 if (!startsInGallery) ensureViewer()
 const programs = setupLibrary()
-setupGallery({
+const honeywell = setupGallery({
   icon,
   programsUI: programs,
   transcript,
@@ -1303,6 +1315,7 @@ setupGallery({
   programs: () => button('browse').click(),
   tapes: () => showTab('tape'),
 })
+document.querySelector<HTMLButtonElement>('[data-tab="history"]')!.hidden = !honeywell.history
 // The legacy Honeywell console uses its own Job union and unprefixed links.
 function hostEntry(entry: LibraryEntry): Entry {
   return entry.id ? catalog.find(p => p.id === entry.id)! :
@@ -1358,6 +1371,7 @@ listen('share', () => programs.share(hostLibrary, loadedEntry()))
 listen('share-editor', () => programs.share(hostLibrary, draftEntry()))
 function visitHost(firstVisit: boolean) {
   try {
+    if (location.hash === '#h316/history' && honeywell.history) return showTab('history')
     if (location.hash === '#drive') return programs.drive(hostLibrary)
     if (location.hash === '#library' || location.hash === '#games')
       return programs.open(hostLibrary, location.hash === '#games' ? 'Games' : 'All')

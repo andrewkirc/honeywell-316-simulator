@@ -39,7 +39,8 @@ Use the terms that actually cover your contribution. Supply attribution and any 
 
 | Optional field | Meaning |
 | --- | --- |
-| `intro` | Card description up to 120 characters. Otherwise the card uses the summary. |
+| `intro` | One sentence about the computer’s historical significance, up to 120 characters. Both gallery layouts fall back to the summary. |
+| `history` | Optional list of sections with sources for the computer and its accessories. |
 | `year` | Positive integer up to 9999. Omit it for fictional or undated machines. Cards sort by year, then ID. |
 | `bits` | Positive integer for the machine word size when applicable. |
 | `memory` | Description up to 30 characters, such as `4K words`. |
@@ -48,6 +49,12 @@ Use the terms that actually cover your contribution. Supply attribution and any 
 | `tools` | Optional shortcuts on a working machine. Use `["programs"]`, `["tapes"]` or both. Omit this for a display exhibit. |
 
 The folder ID, poster and runnable page come from the filesystem. The built-in IDs `h316`, `pdp8e` and `altair-8800` belong to reviewed modules. Do not put a guest `index.html` under those IDs.
+
+## Write a History tab
+
+See [the PDP-8/E manifest](machines/pdp8e/machine.json) for a complete example. Put the computer’s story first in `history`. Each following section describes one accessory. Give each section a `title`, plain `text` (separate paragraphs with `\n\n`) and a nonempty `sources` array. Each citation needs a descriptive `label` and an HTTPS `url`. Name the publisher and the document and link to the relevant page when possible. Cite the gallery claim in the first section. Distinguish original equipment from later additions and museum reconstructions.
+
+Display exhibits show this text in **View exhibit**. Guest consoles get a **History** button outside the sandboxed frame. Native consoles show a **History** tab. The optional `view` field links a native accessory to its 3D camera. Use `printer` for the Teletype, `tape` for paper tape, `transport` for storage or `cable` for the connector. Omit it when the camera is unavailable. The text and citations work offline. Opening the linked documents requires a connection.
 
 ## Share the 3D workbench
 

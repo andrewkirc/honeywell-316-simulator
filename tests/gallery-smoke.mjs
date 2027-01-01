@@ -36,12 +36,16 @@ try {
     }
     await checkWidth('html')
     await checkWidth('#gallery')
+    for (const intro of await page.locator('.gallery-intro').all()) assert.ok(await intro.isVisible())
   }
 
   async function details(id, name) {
     await machine(id)
     await checkWidth('.workbench[open]')
     assert.match(await page.locator('.workbench[open] [data-el=name]').innerText(), name)
+    await click('.workbench[open] [data-cmd=history]')
+    await visible('.workbench[open] .machine-history h2')
+    await click('.workbench[open] [data-cmd=console]')
     await page.keyboard.press('Escape')
     await hidden('.workbench[open]')
     await visible('#gallery[open]')
@@ -65,12 +69,19 @@ try {
   assert.equal(await page.locator('[data-machine=h316] [data-tool]').count(), 2)
   assert.equal(await page.locator('[data-machine=pdp8e] [data-tool], [data-machine=altair-8800] [data-tool]').count(), 4)
   await layout('list')
+  assert.match(await page.innerText('[data-machine=h316] .gallery-intro'), /ARPANET/)
+  assert.match(await page.innerText('[data-machine=pdp8e] .gallery-intro'), /brain/)
+  assert.match(await page.innerText('[data-machine=altair-8800] .gallery-intro'), /BASIC/)
   await details('pdp8e', /PDP.8\/?E/i)
   await layout('grid')
   await details('altair-8800', /Altair\s+8800/i)
   await machine('h316')
   await hidden('#gallery')
   await visible('#console')
+  await click('[data-tab=history]')
+  await visible('#history h2')
+  await click('#history [data-inspect=printer]')
+  await visible('#history [data-inspect=tape]')
   assert.equal(await page.textContent('#r0'), edited)
   await click('[data-tab="editor"]')
   assert.equal(await page.inputValue('#source'), draft)
@@ -126,12 +137,53 @@ try {
   await visible('#tape')
 
   await page.goto('about:blank')
+  await page.setViewportSize({ width: 320, height: 720 })
+  for (const [id, title, reader, drive] of [
+    ['h316', 'ARPANET', 'Paper tape', 'Magnetic tape'],
+    ['pdp8e', 'lab', 'PC04', 'TU56H'],
+    ['altair-8800', 'magazine', 'Roytron', '88-DCDD'],
+  ]) {
+    await page.goto(base + '#' + id + '/history')
+    const h = id === 'h316'
+    const root = h ? 'aside' : '.workbench[open]'
+    const article = page.locator(root + ' .machine-history')
+    const bar = root + (h ? ' nav' : ' .wb-tabs')
+    await checkWidth(bar)
+    assert.equal(await page.locator(bar + ' button').first().innerText(), 'History')
+    await checkWidth(root + ' .machine-history')
+    assert.ok((await article.locator('h2').innerText()).includes(title))
+    for (const part of ['ASR-33', reader, drive, 'connection'])
+      assert.ok((await article.innerText()).includes(part), part)
+    for (const section of await article.locator('section').all()) {
+      const summary = section.locator('summary')
+      await summary.press('Space')
+      const links = await section.locator('a').all()
+      assert.ok(links.length)
+      for (const link of links) {
+        assert.ok(await link.isVisible())
+        assert.match(await link.getAttribute('href'), /^https:\/\//)
+        assert.equal(await link.getAttribute('target'), '_blank')
+        assert.match(await link.getAttribute('rel'), /noopener/)
+      }
+      await summary.press('Enter')
+    }
+    for (const camera of ['printer', 'tape', 'transport', 'cable']) {
+      await article.locator('[data-inspect=' + camera + ']').click()
+      const selector = h ? '#' + ({ tape: 'tape-view', cable: 'line-view' }[camera] || camera)
+        : root + ' [data-cmd=' + camera + ']'
+      assert.equal(await page.getAttribute(selector, 'aria-pressed'), 'true')
+      assert.ok(await article.isVisible())
+      await article.locator('.history-resume').click()
+      assert.ok(await article.locator('h3:focus').isVisible())
+    }
+    await page.goto('about:blank')
+  }
   await page.goto(base + '#program=lunar')
   await visible('#status[data-status="ready"]')
   assert.equal(await page.textContent('#title'), 'Lunar landing')
   await hidden('#gallery')
   assert.deepEqual(problems, [])
-  console.log('Offline gallery passed · layouts, exhibits, guide, library, tape, draft, register and links')
+  console.log('Offline gallery passed · layouts, history, citations, accessory views, guide, library, tape, draft, register and links')
 } finally {
   await browser.close()
 }
