@@ -1,4 +1,5 @@
 import { H316, assemble, disassemble, type Image, oct } from './cpu'
+import { ADM3A } from './adm'
 import { Paper, menuPrintout } from './paper'
 import { TapeDeck } from './paper-tape'
 import { menuForCode, type Menu } from '../machines/h316/programs/lessons'
@@ -14,6 +15,7 @@ export const modes = ['Run', 'Single instruction', 'Memory access']
 /** The front panel and the guided controls share one processor and core. */
 export class Machine {
   cpu = new H316()
+  readonly crt = new ADM3A()
   readonly paper = new Paper()
   readonly tape = new TapeDeck(printerTest())
   ttyMode: TtyMode = 'line'
@@ -43,8 +45,15 @@ export class Machine {
   phase: 'ready' | 'paused' | 'halted' = 'ready'
   submitted?: number
   constructor() {
-    this.cpu.teletypeIdle = () => this.ttyMode === 'line' && (!this.timedTeletype || !this.paper.pending)
-    this.cpu.onOutput = (_, frame) => this.paper.enqueueFrame(frame)
+    this.cpu.teletypeIdle = () => this.crt.connected || (this.ttyMode === 'line' && (!this.timedTeletype || !this.paper.pending))
+    this.cpu.onOutput = (_, frame) => {
+      if (this.crt.connected) {
+        // Our 316 listings use LF alone to start a new line. Expand it only
+        // in the museum adapter, leaving the original OTA frame intact.
+        if ((frame & 127) === 10) this.crt.write(13)
+        this.crt.write(frame)
+      } else this.paper.enqueueFrame(frame)
+    }
     this.paper.onStrike = (frame) => {
       this.tape.capture(frame)
       this.onImpression?.(frame)
@@ -53,6 +62,10 @@ export class Machine {
   }
 
   ttyKey(char: string) {
+    if (this.crt.connected) {
+      if (!this.crt.locked) this.cpu.input += char
+      return
+    }
     if (this.ttyMode === 'off') return
     // Buffer type-ahead while the echo listing briefly reverses the line.
     if (this.ttyMode === 'line' && (this.cpu.receiving || this.program === 'echo')) this.cpu.input += char
@@ -62,6 +75,10 @@ export class Machine {
   // Guided programs return their results in A. Keep these printouts separate
   // from the raw stream of bytes actually sent by OTA 4.
   private printResult(text: string) {
+    if (this.crt.connected) {
+      for (const ch of text.replaceAll('\n', '\r\n')) this.crt.write(ch.charCodeAt(0))
+      return
+    }
     if (this.ttyMode !== 'line') return
     if (this.paper.needsLineFeed) this.paper.enqueue('\n')
     this.paper.enqueue(text)
@@ -78,6 +95,7 @@ export class Machine {
   reset() {
     if (this.tape.activity === 'read' && this.tape.reel.destination !== 'list') this.tape.stop()
     this.power = true
+    this.crt.clear()
     this.cpu.load(this.image)
     this.initialize()
     this.attempts = []

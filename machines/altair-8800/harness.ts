@@ -95,12 +95,31 @@ function route(points: number[][]) {
   return path
 }
 
+// Plain serial connectors use all 25 contacts. Only the current-loop
+// Teletype cable has the MITS key cut.
+export function serialPlug(g: T.Group, base: number[], keyed = false) {
+  return plug(g, keyed ? 'terminal' : 'reader', base)
+}
+
+// Reuse the same 88-2SIO current-loop connection and keying for a
+// monitor set for current loop. The chassis port is shared with the ASR.
+export function monitorLead(end: number[]) {
+  const g = new T.Group()
+  const start = serialPlug(g, [-1.338, 1.918, -3.557], true)
+  batch(g)
+  const path = route([start, [-1.338, 1.918, -4.21], [-.94, 1.74, -4.78], [-.21, 1.35, -5.25],
+    [.43, .46, -5.8], [1.2, -.58, -5.96], [2.41, -2.62, -5.9], [3.96, -3.06, -5.45],
+    [5.42, -1.95, -5.32], [5.75, .15, -4.92], [end[0], end[1], end[2] - .38], end])
+  g.add(new T.Mesh(new T.TubeGeometry(path, 128, .03, 12), ttyWire))
+  return g
+}
+
 // A sectioned current-loop lead for the inspection camera. The ferrules,
 // locking screws, key and conductors are at the same scale as the exhibit.
-export function makeSample() {
+export function makeSample(keyed = true) {
   const sample = new T.Group()
-  sample.name = '88-2SIO · keyed DB-25 teletype plug'
-  const start = plug(sample, 'terminal', [0, 0, .108 * inch])
+  sample.name = keyed ? '88-2SIO · keyed DB-25 teletype plug' : 'SIO 2 · DB-25 serial plug'
+  const start = serialPlug(sample, [0, 0, .108 * inch], keyed)
   const z = start[2] - .35
   disc(sample, ttyWire, 0, 0, z + .175, .026, .35, 40)
   disc(sample, ivory, 0, 0, z, .021, .0003)

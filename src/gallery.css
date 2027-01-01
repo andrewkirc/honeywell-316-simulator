@@ -91,7 +91,16 @@ html, .workbench { scroll-padding-top: 62px }
 .gallery-views svg { width: 21px; height: 21px }
 .gallery-views button[aria-pressed=true] { color: #252521; background: #fffcf6; box-shadow: 0 1px 3px #31230a29 }
 .gallery-views button:hover { color: #b43921 }
-#computers { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(15px,1.8vw,24px) }
+#computers { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: clamp(15px,1.8vw,24px) }
+@media (min-width: 1120px) {
+  #computers:not(.as-list) { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 16px }
+  #computers:not(.as-list) .machine-card { font-size: clamp(14px,1.15vw,16px) }
+  #computers:not(.as-list) .gallery-name { font-size: 1.63em }
+  #computers:not(.as-list) .machine-tool svg { display: none }
+  #computers:not(.as-list) .gallery-actions { flex-wrap: nowrap }
+  #computers:not(.as-list) .gallery-action:not(:only-child) svg { display: none }
+  .gallery-wrap { width: min(92%, 1330px) }
+}
 .machine-card {
   display: flex;
   flex-direction: column;

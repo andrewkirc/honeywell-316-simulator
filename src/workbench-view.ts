@@ -2,6 +2,7 @@ import * as T from 'three'
 import { cord, skirtClamp, type Wiring } from './wiring'
 import { shadeHardware, studio } from './studio'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { installMonitor } from './crt-view'
 import { makeTeletype } from './teletype'
 import { shadowPlane } from './cabinet'
 import { cameraGestures } from './camera-gestures'
@@ -18,7 +19,7 @@ export interface Cabinet {
   update(state: PanelState): void
 }
 
-export type Camera = 'cabinet' | 'panel' | 'desk' | 'printer' | 'tape' | 'asrTape' | 'transport' | 'cable'
+export type Camera = 'cabinet' | 'panel' | 'desk' | 'printer' | 'tape' | 'asrTape' | 'transport' | 'cable' | 'crt'
 
 export interface TapeReader {
   group: T.Group
@@ -92,13 +93,13 @@ function installation(extension: number, [portX, portY, portZ]: [number, number,
     cable.add(clamp)
   }
   desk.add(cable)
-  return desk
+  return { desk, cable }
 }
 
 export function workbenchView(
-  canvas: HTMLCanvasElement, model: Cabinet, { panelY, widthInches, depthInches, terminalOutlet, wiring, driveInstallation: spec, reader: unit }: Definition,
+  canvas: HTMLCanvasElement, model: Cabinet, { panelY, widthInches, depthInches, terminalOutlet, monitor, wiring, driveInstallation: spec, reader: unit }: Definition,
   action: (name: string) => void, hover: (name: string, x: number, y: number) => void,
-  drive: RemovableDrive | undefined, selectView: (name: Camera) => void,
+  drive: RemovableDrive | undefined, selectView: (name: Camera) => void, screen?: HTMLCanvasElement,
 ) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' })
   const camera = new T.PerspectiveCamera(25)
@@ -108,8 +109,8 @@ export function workbenchView(
   const scale = cabinetScale(widthInches)
   const depth = depthInches * inch
   cabinet.scale.setScalar(scale)
-  const extension = unit?.extension ?? 0
-  const desk = installation(extension, terminalOutlet ?? [1.1, .57, -depth + .14], wiring)
+  const extension = monitor?.primary ? 3.45 : unit?.extension ?? 0
+  const { desk, cable: asrLead } = installation(extension, terminalOutlet ?? [1.1, .57, -depth + .14], wiring)
   const sample = wiring?.makeSample()
   if (sample) {
     scene.add(sample)
@@ -140,6 +141,8 @@ export function workbenchView(
     () => { selectView('transport'); Object.assign(current, goal) }, orbit, zoom, instant)
   const stack = deck && spec?.stack || 0
   cabinet.position.y = stack
+  let connected = !!monitor?.primary
+  const display = monitor && screen && installMonitor(scene, screen, monitor, invalidate)
   const reader = unit?.make()
   if (reader && unit) {
     reader.group.position.add(new T.Vector3(unit.x, unit.y, unit.z))
@@ -159,6 +162,7 @@ export function workbenchView(
   const asrTape = { yaw: -.32, pitch: .96, x: tx - 1.85, y: floorY + 5.89, z: tz + .85, width: 2, height: 3.12 }
   let detail = 0
   const poses = {
+    crt: display?.focus ?? asrTape,
     cable: wiring?.views[0].focus ?? asrTape,
     transport: deck?.focus ?? asrTape,
     cabinet: { yaw: -.39, pitch: .32, x: 0, y: scale * (panelY - (panelY > 1.5 ? .49 : .23)) + stack * .5,
@@ -202,10 +206,13 @@ export function workbenchView(
     const terminal = view === 'printer' || view === 'asrTape' || (view === 'tape' && !reader)
     const stackView = !!stack && view === 'cabinet'
     const deckView = view === 'transport' || (view === 'tape' && !!reader)
-    cabinet.visible = !isolated && !terminal && !deckView
+    cabinet.visible = view !== 'crt' && !isolated && !terminal && !deckView
     shadow.visible = cabinet.visible && !stack
     desk.visible = floor.visible = view === 'desk' || (inspecting && !isolated)
-    tty.group.visible = terminal || desk.visible
+    const monitorOnDesk = desk.visible && (monitor?.primary || (connected && !inspecting))
+    asrLead.visible = !monitorOnDesk || !!monitor?.primary
+    tty.group.visible = terminal || (desk.visible && asrLead.visible)
+    if (display?.show(!!monitorOnDesk, view === 'crt', dt)) moving = true
     if (reader) {
       reader.group.visible = desk.visible || view === 'tape' || (!stack && view === 'transport')
       if (reader.update(dt)) moving = true
@@ -238,10 +245,13 @@ export function workbenchView(
     const b = canvas.getBoundingClientRect()
     ray.setFromCamera(new T.Vector2(2 * (e.clientX - b.x) / b.width - 1, 1 - 2 * (e.clientY - b.y) / b.height), camera)
     const targets: T.Object3D[] = [cabinet, tty.group, desk].filter(o => o.visible)
+    if (display?.unit.visible) targets.push(display.unit)
+    if (display?.cable.visible) targets.push(display.cable)
     if (reader?.group.visible) targets.push(reader.group)
     if (deck?.group.visible) targets.push(deck.group)
     if (deck?.cable.visible) targets.push(deck.cable)
     let obj: T.Object3D | null = ray.intersectObjects(targets).find(visiblePart)?.object ?? null
+    if (obj && view !== 'crt' && display?.unit.getObjectById(obj.id)) return 'crt'
     if (obj && view !== 'tape' && reader?.group.getObjectById(obj.id)) return 'tape'
     if (obj && view !== 'transport' && deck?.group.getObjectById(obj.id)) return 'transport'
     if (obj && view === 'desk' && tty.group.getObjectById(obj.id)) return 'printer'
@@ -258,7 +268,7 @@ export function workbenchView(
     return ''
   }
   function look(name: Camera, index = 0) {
-    const switching = view === 'cable' || name === 'cable'
+    const switching = view === 'cable' || name === 'cable' || name === 'crt' || view === 'crt'
     view = name
     detail = index
     if (name === 'cable' && wiring) poses.cable = wiring.views[detail].focus
@@ -284,6 +294,7 @@ export function workbenchView(
   cameraGestures(canvas, hit, hover, action, zoom, orbit)
   let previousPanel = '', mode = ''
   function update(s: Session, pressed?: string) {
+    if (connected !== s.crt.connected) { connected = s.crt.connected; invalidate() }
     deck?.sync()
     if (reader?.set(s, pressed, instant)) invalidate()
     const state = s.cpu.panel()
@@ -306,5 +317,5 @@ export function workbenchView(
         mode: asr && s.punching ? 'punch' : 'read', running: asr && (s.busy || !!s.recording) }, instant)) invalidate()
     }
   }
-  return { look, zoom, update, preview: deck?.preview, press: (key: string) => { if (!instant) tty.press(key); invalidate() } }
+  return { look, zoom, update, display, preview: deck?.preview, press: (key: string) => { if (!instant) tty.press(key); invalidate() } }
 }

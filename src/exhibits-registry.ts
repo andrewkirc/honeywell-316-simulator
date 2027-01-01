@@ -1,9 +1,9 @@
 export type MachineTool = 'programs' | 'tapes'
 
 // Only reviewed modules linked into the app can use the museum's document.
-export const builtIns = ['h316', 'pdp8e', 'altair-8800'] as const
+export const builtIns = ['h316', 'pdp8e', 'altair-8800', 'imsai-8080'] as const
 
-const views = ['printer', 'tape', 'transport', 'cable'] as const
+const views = ['printer', 'tape', 'transport', 'cable', 'crt'] as const
 export type HistoryView = typeof views[number]
 export interface HistorySection {
   title: string

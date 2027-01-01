@@ -1,0 +1,78 @@
+.terminal-select {
+  display: flex; padding: 3px; gap: 3px; background: #eae7dd; border-radius: 8px; margin-block: 11px 8px;
+}
+.terminal-select button {
+  flex: 1; min-height: 34px; gap: 7px; color: #585750; font-size: 13px;
+}
+.terminal-select button[aria-pressed=true] {
+  color: var(--accent, var(--red)); background: #fffefa; box-shadow: 0 1px 4px #20140d24;
+}
+.terminal-select svg, .crt-head svg { width: 16px; height: 16px }
+#crt-suggestion { margin-bottom: 12px; font-size: 14px }
+#crt-greeting { color: var(--red); padding: 5px 0 }
+.crt-station { margin-bottom: 12px; color: var(--ink) }
+.crt-head, .crt-input { display: flex; align-items: center; gap: 8px }
+.crt-head { color: var(--sub); font: 500 12px var(--mono); padding-block: 2px 6px }
+.crt-head b { letter-spacing: .06em; color: var(--ink) }
+.crt-head button { font: 550 13px Inter, sans-serif; height: 32px; padding: 0 4px; gap: 6px }
+.crt-head .crt-clear { margin-left: auto }
+.crt-head button:hover { color: var(--accent, var(--red)) }
+.crt-glass {
+  position: relative; overflow: hidden; background: #0d211e; cursor: zoom-in; padding: 4% 4.5%;
+  border: 5px solid #222b2a; box-shadow: 0 0 0 1px #151a19, 0 2px 3px #24190424;
+  border-radius: 14px / 10px;
+}
+.crt-glass::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse at 26% -30%, #c6ffed14, transparent 60%),
+    repeating-linear-gradient(transparent 0 2px, #051a1815 2px 3px);
+  box-shadow: inset 0 1px 13px #000d; border-radius: inherit;
+}
+.crt-glass canvas { width: 100%; aspect-ratio: 1.93; display: block }
+.crt-station pre.crt-text {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: pre; margin: 0; padding: 0;
+}
+.crt-input { margin-top: 10px }
+.crt-input input { flex: 1; min-width: 0; font-size: 16px }
+.crt-input button { min-height: 38px }
+dialog.crt-pop { width: min(96vw, 134dvh, 1200px); max-width: none; max-height: 96dvh; padding: 0; margin: auto; border: 0 }
+.crt-pop .crt-station { margin: 0; padding: 12px clamp(10px, 2vw, 25px) 18px; background: #faf8f2 }
+.crt-pop .crt-glass { cursor: auto; padding: 2% 3% }
+.crt-pop::backdrop { background: #101515c7 }
+@media (max-width: 480px) {
+  .crt-pop .crt-glass { overflow-x: auto }
+  .crt-pop canvas { min-width: 635px }
+  .crt-pop .crt-glass::after { display: none }
+  .terminal-select button { font-size: 12px; padding-inline: 2px; gap: 5px }
+}
+@media (max-width: 370px) { .crt-head > span { display: none } }
+.try-printer.using-crt .tty-station, #console:has(.using-crt) :is(#echo-keys, #print-status, #result:has(pre)) {
+  display: none;
+}
+.equipment-detail .terminal-route { width: 100%; margin: 5px 0 12px; min-height: 42px; color: var(--accent, var(--red)) }
+.workbench[data-computer=imsai-8080] {
+  --accent: #175979; --tint: #e1eef2; --signal: #ff423a; --rocker: #db362e;
+}
+[data-computer=imsai-8080] .machine-history .history-name {
+  font-family: Inter, sans-serif; font-weight: 850; letter-spacing: -.035em;
+  padding-inline-start: .4em; border-left: 6px solid #bc3026;
+}
+[data-computer=imsai-8080] .wb-panel {
+  background: linear-gradient(165deg, #303a41, #12191e);
+  box-shadow: inset 0 3px #8da5ae, inset 0 -3px #8497a2;
+  border-radius: 4px;
+}
+[data-computer=imsai-8080] .wb-panel [data-bit] { --paddle: #ce342a }
+[data-computer=imsai-8080] .wb-panel [data-bit]:nth-child(6n+2),
+[data-computer=imsai-8080] .wb-panel [data-bit]:nth-child(6n+3),
+[data-computer=imsai-8080] .wb-panel [data-bit]:nth-child(6n+4) { --paddle: #307bb4 }
+[data-computer=imsai-8080] .wb-panel [data-bit]::after {
+  height: 16px; border-radius: 2px; background: linear-gradient(#15171c 18%, var(--paddle) 25% 75%, #fff4 84%, var(--paddle));
+  box-shadow: inset 0 -2px 1px #0005, 0 2px 2px #050606;
+}
+[data-computer=imsai-8080] .wb-panel [data-bit][aria-pressed=true]::after { transform: scaleY(-1) }
+.wb-po { display: flex; gap: 8px; align-items: center; font: 500 11px var(--mono); color: #e4e9e9; margin-top: 10px }
+.wb-po i { width: 9px; height: 9px; background: #661b19; border-radius: 50%; box-shadow: 0 0 0 1px #0a0d10 }
+.wb-po i.lit { background: #ff6244; box-shadow: 0 0 7px #ff493b }
+.wb-po i:first-child { margin-left: auto }

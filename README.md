@@ -2,9 +2,9 @@
 
 **[Visit the museum](https://andrewkirc.github.io/honeywell-316-simulator/)** · [Operate the Honeywell 316](https://andrewkirc.github.io/honeywell-316-simulator/#h316) · [Browse programs](https://andrewkirc.github.io/honeywell-316-simulator/#library) · [Play a game](https://andrewkirc.github.io/honeywell-316-simulator/#games)
 
-Explore the Honeywell 316, [DEC PDP-8/E](https://andrewkirc.github.io/honeywell-316-simulator/#pdp8e) and [Altair 8800](https://andrewkirc.github.io/honeywell-316-simulator/#altair-8800) in the browser. Operate the switches, follow instructions in memory, play a game on the teletype or punch a program to paper tape.
+Explore the Honeywell 316, [DEC PDP-8/E](https://andrewkirc.github.io/honeywell-316-simulator/#pdp8e), [Altair 8800](https://andrewkirc.github.io/honeywell-316-simulator/#altair-8800) and [IMSAI 8080](https://andrewkirc.github.io/honeywell-316-simulator/#imsai-8080) in the browser. Operate the switches, follow instructions in memory, play a game on the teletype or punch a program to paper tape.
 
-![3D Museum of Computing gallery with the Honeywell 316, DEC PDP-8/E and Altair 8800](docs/gallery.png)
+![3D Museum of Computing gallery with the Honeywell 316, DEC PDP-8/E, Altair 8800 and IMSAI 8080](docs/gallery.png)
 
 **[Download the offline museum](https://github.com/andrewkirc/honeywell-316-simulator/raw/refs/heads/gh-pages/index.html)** and open the saved HTML in a modern browser. The [standalone H316 edition](https://github.com/andrewkirc/honeywell-316-simulator/raw/refs/heads/main/dist/index.html) opens directly at the console. Both include the gallery. No installation, account or server is needed.
 
@@ -23,10 +23,21 @@ The gallery’s **Programs** and **Peripherals** shortcuts open those tools dire
 | [Honeywell 316](#operate-the-honeywell-316) | [Land on the moon](https://andrewkirc.github.io/honeywell-316-simulator/#program=lunar) or try the Kitchen Computer | [16-bit listings](machines/h316/programs) and [H316 reels](machines/h316/tapes) |
 | [DEC PDP-8/E manual](machines/pdp8e/README.md) | [Crack Vault 8](https://andrewkirc.github.io/honeywell-316-simulator/#pdp8e/program=vault) with the octal digits 0–7 | [Eight 12-bit listings](machines/pdp8e/programs) and [RIM and text reels](machines/pdp8e/tapes) |
 | [Altair 8800 manual](machines/altair-8800/README.md) | [Play Dock 9](https://andrewkirc.github.io/honeywell-316-simulator/#altair-8800/program=game) against the 8080 | [Seven 8-bit listings](machines/altair-8800/programs) and [Intel HEX and text reels](machines/altair-8800/tapes) |
+| [IMSAI 8080 manual](machines/imsai-8080/README.md) | [Orbit Saturn](https://andrewkirc.github.io/honeywell-316-simulator/#imsai-8080/program=hello) or solve [Night shift](https://andrewkirc.github.io/honeywell-316-simulator/#imsai-8080/program=game) on the CRT | [Seven 8080 listings](machines/imsai-8080/programs) and [three paper tapes](machines/imsai-8080/tapes) |
 
 To open the gallery by default, run `npm run build:gallery` and open or copy `dist/gallery/index.html`. The normal `npm run build` produces `dist/index.html` with the simulator first. Run that command before the gallery build if you want both files. Each edition works on its own, including from disk. Both honor existing program and library links.
 
 To [contribute a computer](CONTRIBUTING.md), run `npm run new:machine -- my-computer` for a display exhibit. Add `--console` after the ID to start with a working four-bit example and tests. The gallery discovers the folder at build time. Posters, 3D models and illustrated program covers can come later.
+
+## Operate the IMSAI 8080 and ADM-3A
+
+![Orbital station running on the ADM-3A terminal](docs/imsai.png)
+
+Open **IMSAI 8080 → Try it → Run program**. The 8080 sends characters and cursor commands over the SIO 2. Watch the probe move around Saturn. Select **Setup** to see the screen and the programmable LEDs together. Try **Field notes** with **Peripherals → Paper tape → Record device** to write your own observation log. The [operator notes](machines/imsai-8080/README.md) cover panel entry, recording and playback.
+
+All four computers have **ASR-33** and **CRT terminal** choices in **Try it**. The IMSAI starts on the screen. The others start on paper. Switch before running a program to redirect its keyboard and subsequent output. Switching preserves existing paper and screen contents. Choose **Enlarge** for a closer view or **Clear** to erase the display. Drag the enlarged screen sideways on a phone. On the Honeywell, choose **Teletype greeting** or **Teletype echo** for terminal output. A panel-only light pattern will leave the screen blank.
+
+The [terminal notes](docs/ADM3A.md) explain the 80-column display, keyboard and connection choices. The Honeywell uses a reconstructed adapter for a later terminal.
 
 ## Operate the PDP-8/E and Altair 8800
 
@@ -125,7 +136,7 @@ These listings start at 4,800 instructions per second and 8× paper speed. Use t
 - In **Editor**, choose **Save to library** and enter a title, optional author and operating instructions. The **Saved** filter lists this browser’s copies. Reusing a title asks before replacing it. On the Honeywell, **Restore previous draft** recovers the last unsaved edit replaced in the current session. Download an **.asm** copy for long-term storage, particularly if you use private browsing or open the offline file.
 - **Share** in **Try it** links to the loaded program. **Share** in Editor includes the current draft. A built-in link opens the original listing ready to run. Custom links open for review. You can inspect the source, save a local copy or load it. Opening a link never starts the CPU.
 - Links point to the public simulator even when you copy them from the offline version. A custom link carries the source, author and notes in the URL fragment. Anyone with the link can read them. Current register values, memory changes, printer output and game progress stay on your machine. The limit is 24 KiB of UTF-8 JSON before encoding. If a messaging app cuts off a link, share the file instead.
-- **Save .tap** uses the selected computer’s paper tape format. The PDP-8/E assembles a RIM tape and the Altair assembles Intel HEX. The Honeywell exports a marked ASR source tape. To run one, choose **Peripherals → Paper tape → Open**, select the file and choose **Load program**. Press **Finish** to skip the rest of the feed. A source tape contains the listing alone. The simulator recognizes exact copies of the built-ins and restores their controls.
+- **Save .tap** uses the selected computer’s paper tape format. The PDP-8/E assembles a RIM tape. The Altair and IMSAI use Intel HEX. The Honeywell exports a marked ASR source tape. To run one, choose **Peripherals → Paper tape → Open**, select the file and choose **Load program**. Press **Finish** to skip the rest of the feed. A source tape contains the listing alone. The simulator recognizes exact copies of the built-ins and restores their controls.
 
 To contribute a listing on GitHub, include the assembly, your preferred author credit, operating instructions and an example input and expected output in a pull request. Include permission to redistribute the code. You can also share a link directly without submitting anything to the project.
 
@@ -185,6 +196,8 @@ On iPhone, leave the speaker button on, turn up **media volume** and tap **Workb
 
 ## Reuse the model
 
+Download the [IMSAI 8080](models/IMSAI-8080.glb) and [Lear Siegler ADM-3A](models/Lear-Siegler-ADM-3A.glb) at the end of Orbital station. Run `npm run model -- imsai-8080 adm-3a` to regenerate that state.
+
 Download the [Honeywell magnetic tape cabinet](models/Honeywell-7-Track.glb), [TU56H and PC04 rack](models/DEC-TU56H-PC04.glb), [88-DCDD disk drive](models/Altair-88-DCDD.glb) or [Roytron reader and punch](models/Serial-Reader-Punch.glb). These static snapshots include mounted media. Run `npm run model -- reel dectape floppy serial` to generate and validate just the peripheral exports. The interactive simulator builds its geometry locally and needs no GLB downloads.
 
 Download the [DEC PDP-8/E](models/DEC-PDP-8E.glb) or [Altair 8800](models/Altair-8800.glb) at the same physical scale as the ASR-33. Each snapshot shows the lamps after the greeting halts. Run `npm run model -- pdp8e altair-8800` to regenerate those two files and check their widths.
@@ -207,9 +220,10 @@ For a working integration, see [src/scene.ts](src/scene.ts), [src/machine.ts](sr
 | Kitchen | [Cookbook and printed cards](src/cookbook.ts) | Compare the returned word, readout and card |
 | Teletype | [Signal cable](src/connection.ts), [ASR-33](src/teletype.ts) and [paper](src/paper.ts) | Exercise the knob, keys, ready checks, echo, roll, download and print layout |
 | Paper tape | [H316 reels and loaders](machines/h316/tapes), [transport](src/paper-tape.ts), [3D feed](src/tape.ts) and [audio](src/mechanics.ts) | Boot from tape, capture live output, verify frame patterns and test playback and mute |
+| IMSAI and CRT | [SIO 2](machines/imsai-8080/sio.ts), [terminal](src/adm.ts) and [raster](src/phosphor.ts) | Verify the orbit, puzzle, tape loop, terminal selection, keyboard and no-WebGL display |
 | PDP-8/E and Altair | [Machine interface](src/computer.ts), [sessions](src/session.ts) and [3D view](src/workbench-view.ts) | Test CPU instructions, panel entry, assembly, games, transfer interruption, sharing, fallback display and mobile layouts |
 | Removable drives | [Controllers and image format](src/storage.ts), [operator controls](src/drive-ui.ts) | Test CPU reads and writes, protection, damaged images, rewind, seek, offline downloads and remounting |
-| Delivery | Single HTML and fourteen GLBs | Launch from disk without network requests, exercise the UI and validate the models |
+| Delivery | Single HTML and sixteen GLBs | Launch from disk without network requests, exercise the UI and validate the models |
 
 For source development use Node.js 20.14 or newer and npm. Run these commands from the project directory.
 

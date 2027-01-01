@@ -17,6 +17,25 @@
       ]
     },
     {
+      "title": "Lear Siegler ADM-3A",
+      "view": "crt",
+      "text": "Owners could add a screen by plugging a terminal into a serial board. The terminal kept its own display memory, leaving the Altair’s RAM free for programs. The Smithsonian collected an ADM-3A with the later 8800b. Here the terminal shares the original 8800’s console port with the Teletype, one at a time.",
+      "sources": [
+        {
+          "label": "Friedrich-Alexander University Erlangen-Nürnberg · ADM-3A terminal",
+          "url": "https://iser.wisski.data.fau.de/wisski/navigate/3689/view"
+        },
+        {
+          "label": "National Museum of American History · ADM-3A for the Altair 8800b",
+          "url": "https://americanhistory.si.edu/collections/object/nmah_334378"
+        },
+        {
+          "label": "Lear Siegler · ADM-3A Operator’s Manual, specifications and interfaces",
+          "url": "https://deramp.com/downloads/mfe_archive/030-Terminals/LearSiegler/ADM-3A/Lear%20Siegler%20ADM3A%20operators%20manual.pdf#page=13"
+        }
+      ]
+    },
+    {
       "title": "ASR-33 Teletype",
       "view": "printer",
       "text": "The kit came with switches and lights. A keyboard and printer were extras. Connecting a Teletype let an owner type instructions, read replies on paper and save a program by punching it into a strip of tape.",

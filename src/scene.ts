@@ -9,12 +9,13 @@ import type { Menu } from '../machines/h316/programs/lessons'
 import { makeTeletype } from './teletype'
 import type { TapeState } from './tape'
 import type { Paper } from './paper'
-import { honeywellWiring, makeConnection, placeTeletype, placement, cableShadow } from './connection'
+import { installMonitor } from './crt-view'
+import { monitorLead, honeywellWiring, makeConnection, placeTeletype, placement, cableShadow } from './connection'
 import { installDrive, visiblePart } from './drive-model'
 import type { RemovableDrive } from './storage'
 import { makeReel } from '../machines/h316/drive-model'
 
-export type View = 'overview' | 'pedestal' | 'panel' | 'book' | 'printer' | 'cable' | 'tape' | 'transport'
+export type View = 'overview' | 'pedestal' | 'panel' | 'book' | 'printer' | 'cable' | 'tape' | 'transport' | 'crt'
 
 export function createViewer(
   canvas: HTMLCanvasElement,
@@ -22,6 +23,7 @@ export function createViewer(
   hover: (action: string, x: number, y: number) => void,
   changed: (view: View) => void,
   drive: RemovableDrive,
+  screen = document.createElement('canvas'),
 ) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' })
   const camera = new T.PerspectiveCamera(26)
@@ -67,7 +69,10 @@ export function createViewer(
     cable: [[-6.65, 0, .4]],
   }, drive, invalidate, () => { lookAt('transport'); Object.assign(state, goal) }, orbit, zoom, instant)
   let detail = 0
+  const display = installMonitor(scene, screen, { lead: monitorLead }, invalidate, 0)
+  let connected = false
   const presets = {
+    crt: display.focus,
     transport: deck.focus,
     overview: { yaw: -.17, pitch: .245, x: -.35, y: 5.67, z: -.42, height: 16.8, width: 21.15 },
     pedestal: { yaw: -.58, pitch: .34, x: .02, y: 3.12, z: 0, height: 9.88, width: 10.65 },
@@ -117,8 +122,10 @@ export function createViewer(
     const inspecting = view === 'cable'
     sample.visible = inspecting && !!honeywellWiring.views[detail].sample
     const wide = view === 'overview' || (inspecting && !sample.visible)
-    computer.visible = (!terminal && view !== 'transport' && !sample.visible) || between
-    tty.group.visible = wide || terminal || between
+    computer.visible = (view !== 'crt' && !terminal && view !== 'transport' && !sample.visible) || between
+    const monitorOnDesk = connected && view === 'overview'
+    if (display.show(monitorOnDesk, view === 'crt', dt)) moving = true
+    tty.group.visible = (wide && !monitorOnDesk) || terminal || between
     cable.visible = tty.group.visible && computer.visible
     if (deck.update(dt, wide || view === 'transport', wide)) moving = true
     if (dirty || moving) {
@@ -162,7 +169,7 @@ export function createViewer(
   new ResizeObserver(resize).observe(canvas)
   resize()
   function lookAt(name: View, index = 0) {
-    const cut = view === 'cable' || name === 'cable'
+    const cut = view === 'cable' || name === 'cable' || name === 'crt' || view === 'crt'
     view = name
     detail = index
     if (name === 'cable') presets.cable = honeywellWiring.views[index].focus
@@ -209,6 +216,8 @@ export function createViewer(
       targets.push(panel.group, cabinet)
       if (kitchen) targets.push(book.group)
     }
+    if (display.unit.visible) targets.push(display.unit)
+    if (display.cable.visible) targets.push(display.cable)
     if (tty.group.visible) targets.push(tty.group)
     if (cable.visible) targets.push(cable)
     if (deck.group.visible) targets.push(deck.group)
@@ -216,6 +225,7 @@ export function createViewer(
     const object = ray
       .intersectObjects(targets, true)
       .find((v) => visiblePart(v) && v.object !== standShadow)?.object
+    if (object && view !== 'crt' && display.unit.getObjectById(object.id)) return 'crt'
     if (object && view !== 'transport' && deck.group.getObjectById(object.id)) return 'transport'
     if (view !== 'printer' && view !== 'tape' && object && tty.group.getObjectById(object.id))
       return 'printer'
@@ -238,7 +248,8 @@ export function createViewer(
   }
   cameraGestures(canvas, hit, hover, action => action === 'panel' ? lookAt('panel') : click(action), zoom, orbit)
   let previous = ''
-  function update(panelState: PanelState, isKitchen: boolean, menu?: Menu) {
+  function update(panelState: PanelState, isKitchen: boolean, menu?: Menu, crt = false) {
+    if (crt !== connected) { connected = crt; invalidate() }
     deck.sync()
     const key = JSON.stringify(panelState)
     if (previous !== key) {
@@ -273,5 +284,5 @@ export function createViewer(
     tty.selector(mode)
     invalidate()
   }
-  return { lookAt, zoom, update, setCover, paper, tape, press, selector, reset: () => lookAt(view, detail), preview: deck.preview }
+  return { display, lookAt, zoom, update, setCover, paper, tape, press, selector, reset: () => lookAt(view, detail), preview: deck.preview }
 }

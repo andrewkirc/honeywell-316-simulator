@@ -176,6 +176,17 @@ export function illustration(key?: string) {
       return ['#384955', '#f4d399', switches]
     case 'echo':
       return ['#252d37', '#ffe1a3', echo]
+    case 'orbit':
+      return ['#172b43', '#ffcd84', `
+        <path d="M24 28h10m-5-5v10M168 115h12m-6-6v12M121 15h6m-3-3v6M32 132h6m-3-3v6" stroke="#fff3d5" stroke-width="2"/>
+        <g transform="translate(102,79) rotate(-22)">
+          <ellipse rx="98" ry="16" fill="none" stroke="#f09855" stroke-width="5"/>
+          <circle r="52" fill="#ffce82"/>
+          <path d="M-49-17Q0-4 49-17L52-7Q0 7-52-7ZM-44 27Q0 38 44 27Q0 77-44 27" fill="#e37647"/>
+          <path d="M-95 0a95 16 0 0 0 190 0" fill="none" stroke="#172b43" stroke-width="14"/>
+          <path d="M-99 0a99 17 0 0 0 198 0M-83 0a83 11 0 0 0 166 0" fill="none" stroke="#f5d69c" stroke-width="4"/>
+        </g>
+        <circle cx="160" cy="28" r="10" fill="#e37444"/>`]
     case 'stars':
       return ['#293258', '#ef8954', stars]
     case 'interrupt':

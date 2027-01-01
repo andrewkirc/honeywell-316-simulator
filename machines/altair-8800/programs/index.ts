@@ -29,9 +29,9 @@ export const programs: Program[] = [
     id: 'hello',
     medium: 'magazine',
     name: 'First transmission',
-    brief: 'Send a greeting over the serial line. Look for 8080 READY on the paper and a checkerboard of red lamps.',
+    brief: 'Send a greeting over the serial line. Look for 8080 READY and a checkerboard of red lamps.',
     description: 'Send a greeting over the serial board and leave a checkerboard of red lights.',
-    instructions: 'Press Run. Look for ALTAIR 8800 and 8080 READY on the teletype. At halt, data lamps D6, D4, D2 and D0 show 55H.',
+    instructions: 'Press Run. Look for ALTAIR 8800 and 8080 READY on the terminal. At halt, data lamps D6, D4, D2 and D0 show 55H.',
     source: `; The stack grows down from the top of 4 KB.
         LXI SP,1000H
         LXI H,MSG

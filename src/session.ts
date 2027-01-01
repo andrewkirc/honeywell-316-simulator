@@ -1,4 +1,5 @@
 import type { Assembly, Computer, Program } from './computer'
+import { ADM3A } from './adm'
 import { Paper } from './paper'
 
 type Transfer = 'load' | 'print' | 'input' | 'punch'
@@ -8,6 +9,7 @@ const capacity = 128 * 1024
 /** One independent set of physical devices per computer. All clocks advance
  * only while the machine is on screen. A transfer never runs a program. */
 export class Session {
+  readonly crt = new ADM3A()
   readonly paper = new Paper()
   readonly reels: Reel[]
   readonly breakpoints = new Set<number>()
@@ -43,7 +45,8 @@ export class Session {
     this.image = cpu.assemble(this.program.source)
     cpu.load(this.image)
     cpu.output = byte => {
-      if (this.mode === 'line') this.paper.enqueueFrame(byte)
+      if (this.crt.connected) this.crt.write(byte)
+      else if (this.mode === 'line') this.paper.enqueueFrame(byte)
     }
     this.paper.onStrike = byte => {
       this.recordByte(byte, 'asr')
@@ -82,6 +85,7 @@ export class Session {
     this.stopTransfer()
     this.cpu.load(this.image)
     this.paper.clear()
+    this.crt.clear()
     this.executed = 0
     this.trace.length = 0
     this.skipBreak = undefined
@@ -119,6 +123,11 @@ export class Session {
   }
 
   key(byte: number) {
+    if (this.crt.connected) return !this.crt.locked && this.cpu.input(byte)
+    return this.asrKey(byte)
+  }
+
+  private asrKey(byte: number) {
     if (this.mode === 'off') throw Error('Set the teletype to Line or Local.')
     if (this.mode === 'local') this.paper.enqueueFrame(byte)
     else if (!this.cpu.input(byte)) return false
@@ -211,7 +220,7 @@ export class Session {
   private moveTape() {
     if (!this.busy) return
     const byte = this.tape.bytes[this.position]
-    if (this.activity === 'input' && !this.key(byte)) return
+    if (this.activity === 'input' && !this.asrKey(byte)) return
     if (this.activity === 'print') this.paper.enqueueFrame(byte)
     this.onFrame?.(this.punching ? 'punch' : 'read')
     if (++this.position < this.tape.bytes.length) return
@@ -231,7 +240,7 @@ export class Session {
     const budget = Math.floor(this.cpuTime)
     this.cpuTime -= budget
     // Back pressure keeps an infinite print loop responsive without dropping characters.
-    for (let i = 0; i < budget && cpu.running && this.paper.pending < 96; i++) {
+    for (let i = 0; i < budget && cpu.running && (this.crt.connected || this.paper.pending < 96); i++) {
       if (this.breakpoints.has(cpu.pc) && this.skipBreak !== cpu.pc) {
         this.action('stop')
         this.status = 'Breakpoint'

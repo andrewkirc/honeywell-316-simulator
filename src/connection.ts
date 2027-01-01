@@ -23,6 +23,20 @@ export const honeywellWiring: Wiring = {
   ],
 }
 
+// Later serial replacement, reconstructed at the captive ASR lead.
+// The interface conversion is functional, not a claim about a factory kit.
+export function monitorLead(end: number[]) {
+  const g = makeTerminalPlug()
+  const path = new T.CatmullRomCurve3([
+    [1.095, 1.73, -2.36], [1.095, 1.76, -2.68], [1.25, 1.07, -3.26],
+    [1.88, .105, -3.88], [3.35, .051, -4.05], [5.49, .074, -4.19],
+    [6.17, .66, -4.21], [6.38, 3.57, -3.6], [6.43, 5.78, -3.32],
+    [6.43, 6.28, -2.77], end,
+  ].map(p => new T.Vector3(...p)))
+  g.add(new T.Mesh(new T.TubeGeometry(path, 144, .03, 12), new T.MeshStandardMaterial({ color: 0x373430 })))
+  return g
+}
+
 // A short ASR lead couples to the longer twisted pair from the pedestal.
 export function makeConnection() {
   const group = new T.Group()

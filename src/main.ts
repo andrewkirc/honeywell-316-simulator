@@ -9,6 +9,7 @@ import { Mechanics } from './mechanics'
 import { catalog, personal, readLink, type Entry, type LibraryEntry } from './catalog'
 import { sourceFrames } from '../machines/h316/tapes'
 import { setupLibrary, quickPicker, type Library } from './library-ui'
+import { terminalUI, keyLabel } from './crt-ui'
 import { setupTape } from './tape-controls'
 import { setupTranscript } from './printout'
 import kitchenPoster from './kitchen.png'
@@ -34,6 +35,8 @@ import {
   Github,
   HardDrive,
   History,
+  Monitor,
+  Orbit,
   ArrowUpFromLine,
   Vault,
   Timer,
@@ -108,6 +111,8 @@ const icons: Record<string, IconNode> = {
   primes: Sigma,
   github: Github,
   printer: Printer,
+  crt: Monitor,
+  orbit: Orbit,
   cable: Cable,
   paper: ScrollText,
   tape: Film,
@@ -343,7 +348,17 @@ const execution = runTools(document.querySelector('aside')!, icon, button('run')
   m.pause()
   render()
 })
+m.crt.bell = () => void mechanics.play('bell', 'bell', .35)
+const screen = terminalUI(icon, m.crt, $('h-terminal'), typeKey, useTerminal, () => viewer?.display.refresh())
+listen('crt-greeting', () => loadProgram('tty'))
+function useTerminal(crt: boolean) {
+  m.crt.connected = crt
+  if (tab !== 'console') showTab('console')
+  look(crt ? 'crt' : 'printer')
+  render()
+}
 const peripherals = setupPeripherals(icon, {
+  terminal: { get connected() { return m.crt.connected }, use: useTerminal },
   id: 'h316', drive: cpu.drive, cable: honeywellWiring.views.find(v => v.sample)?.label,
   camera: document.querySelector('.camera .switchbar')!, panel: $('peripherals'), tape: $('tape'),
   media: () => button('open-drive').click(),
@@ -382,7 +397,8 @@ function showTab(name: string, device?: HistoryView) {
     threaded = true
     look('tape')
   }
-  if (name === 'console' && ['tape', 'cable', 'transport'].includes(camera)) look('overview')
+  if (name === 'console' && m.crt.connected) look('crt')
+  else if (name === 'console' && ['tape', 'cable', 'transport'].includes(camera)) look('overview')
   if (name === 'editor' && lastSource !== m.source) edit(loadedEntry())
   render()
 }
@@ -430,6 +446,7 @@ const actionNames: Record<string, string> = {
   power: 'Power',
   ...driveLabels,
   printer: 'Inspect ASR-33',
+  crt: 'Inspect ADM-3A',
   cable: 'Inspect rear cable',
   line: 'Line / Off / Local',
   paper: 'Read paper',
@@ -504,7 +521,7 @@ function tip(action: string, x: number, y: number) {
     '\x7f': 'Rub out',
     '\x1b': 'Escape',
   }
-  t.textContent = action.startsWith('ttykey:')
+  t.textContent = action.startsWith('crt-key-') ? keyLabel(action) : action.startsWith('ttykey:')
     ? special[char] || char
     : action === 'mode'
       ? modes[m.mode] + ' · change mode'
@@ -523,6 +540,13 @@ function animatePress(name: string) {
   }, 155)
 }
 function physical(name: string) {
+  if (name === 'crt') return showTab('peripherals', 'crt')
+  if (name.startsWith('crt-key-')) {
+    if (!m.crt.connected) return notify('Choose Use CRT in Try it to connect the keyboard.')
+    const code = viewer?.display.key(name)
+    if (code !== undefined) typeKey(String.fromCharCode(code))
+    return
+  }
   if (name === 'pedestal') return look(name)
   if (name === 'transport') return showTab('peripherals', name)
   if (name.startsWith('drive-')) {
@@ -539,7 +563,10 @@ function physical(name: string) {
   }
   if (name === 'printer' || name === 'cable') return showTab('peripherals', name)
   if (name === 'line') return setMode(m.ttyMode === 'line' ? 'off' : m.ttyMode === 'off' ? 'local' : 'line')
-  if (name.startsWith('ttykey:')) return typeKey(name.slice(7))
+  if (name.startsWith('ttykey:')) {
+    if (m.crt.connected) return notify('Choose ASR-33 in Try it to use its keyboard.')
+    return typeKey(name.slice(7))
+  }
   if (name === 'cover') {
     if (camera === 'book') coverDialog.showModal()
     else look('book')
@@ -678,7 +705,7 @@ function loadProgram(id: Job, custom?: string, boot = false, metadata?: Entry) {
   if (m.paper.pending && m.ttyMode !== 'off') m.paper.advance(m.paper.pending)
   if (!isKitchen()) lastStandard = id
   if (!boot) {
-    if (featured || printerListing || id === 'tty' || id === 'echo') look('printer')
+    if (featured || printerListing || id === 'tty' || id === 'echo') look(m.crt.connected ? 'crt' : 'printer')
     else if (kitchenChange || camera === 'tape') look('overview')
   }
   lastSource = ''
@@ -727,7 +754,7 @@ function recipe() {
   $<HTMLDialogElement>('recipe-dialog').showModal()
 }
 listen('guide', () => $<HTMLDialogElement>('guide-dialog').showModal())
-all('dialog:not(#gallery)').forEach((el) => {
+all('dialog:not(#gallery, .crt-pop)').forEach((el) => {
   const d = el as HTMLDialogElement
   d.querySelector<HTMLButtonElement>('.close')!.onclick = () => d.close()
   d.onclick = (e) => {
@@ -757,15 +784,17 @@ listen('tape-view', () => showTab('tape'))
 listen('tape-speed', () => button('fast').click())
 
 function typeKey(key: string) {
-  if (m.ttyMode === 'off') return notify('Set the teletype to Line or Local')
+  if (m.crt.connected && m.crt.locked) return notify('The program locked the terminal keyboard.')
+  if (!m.crt.connected && m.ttyMode === 'off') return notify('Set the teletype to Line or Local')
   if (
     teletypeProgram(m.program)?.choices.length &&
-    m.ttyMode === 'line' &&
+    (m.crt.connected || m.ttyMode === 'line') &&
     (!m.running || !cpu.receiving || cpu.input)
   )
     return
   if (!(document.activeElement instanceof HTMLInputElement)) $('model').focus({ preventScroll: true })
-  viewer?.press(key)
+  if (m.crt.connected) viewer?.display.press(key.charCodeAt(0))
+  else viewer?.press(key)
   m.ttyKey(key)
   clickSound()
   render()
@@ -892,6 +921,7 @@ function interleaved() {
 function refreshPrinter() {
   if (tab === 'peripherals') {
     peripherals.refresh(m.ttyMode === 'line' ? 'Online' : m.ttyMode, m.tape.reel.name, !!viewer)
+    peripherals.tty.querySelector('form')!.hidden = m.crt.connected
     asrMode.value = m.ttyMode
     setText('asr-speed', fast ? 'Fast' : '10 cps')
     if (paperRevision !== m.paper.revision) {
@@ -996,9 +1026,10 @@ function showResults() {
   } else if (job === 'tty' || job === 'echo' || job === 'custom' || teletypeProgram(job)) {
     const program = teletypeProgram(job)
     if (program) {
-      const ready = m.running && m.ttyMode === 'line' && cpu.receiving && !cpu.input
+      const connected = m.crt.connected || m.ttyMode === 'line'
+      const ready = m.running && connected && cpu.receiving && !cpu.input
       const message =
-        m.ttyMode !== 'line'
+        !connected
           ? 'Set teletype to Line'
           : !m.power
             ? 'Power off'
@@ -1115,7 +1146,9 @@ function play(time: number) {
   if (m.running && !raf) raf = requestAnimationFrame(play)
 }
 function sync3d() {
-  viewer?.update(m.panel, isKitchen(), m.menu)
+  screen.sync()
+  $('crt-suggestion').hidden = !m.crt.connected || m.program !== 'chase'
+  viewer?.update(m.panel, isKitchen(), m.menu, m.crt.connected)
 }
 function render() {
   const status = !m.power ? 'off' : cpu.error ? 'error' : m.running ? 'running' : m.atBreakpoint ? 'breakpoint' : m.phase
@@ -1330,8 +1363,9 @@ document.addEventListener('keydown', (e) => {
   )
     return
   if (e.code === 'Space' && (e.target as Element).closest('button')) return
+  if ((camera === 'crt' && !m.crt.connected) || (camera === 'printer' && m.crt.connected)) return
   if (
-    (camera === 'printer' ||
+    (camera === 'printer' || camera === 'crt' ||
       camera === 'tape' ||
       (tab === 'console' && teletypeProgram(m.program)?.choices.length)) &&
     (e.key.length === 1 || e.key === 'Enter' || e.key === 'Backspace')
@@ -1355,7 +1389,7 @@ loadProgram('chase')
 function ensureViewer() {
   if (viewer || !$('fallback').hidden) return
   try {
-    viewer = createViewer($<HTMLCanvasElement>('model'), physical, tip, changeView, cpu.drive)
+    viewer = createViewer($<HTMLCanvasElement>('model'), physical, tip, changeView, cpu.drive, screen.canvas)
     void chooseCover(coverId, false)
     refreshPrinter()
     sync3d()

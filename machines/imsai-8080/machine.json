@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "name": "IMSAI 8080",
+  "year": 1975,
+  "bits": 8,
+  "memory": "4 KB",
+  "color": "green",
+  "tools": [
+    "programs",
+    "tapes"
+  ],
+  "intro": "The IMSAI used the Altair’s expansion slots, helping the S-100 bus become a standard.",
+  "history": [
+    {
+      "title": "A computer with room to grow",
+      "text": "In 1975, IMS Associates offered a kit with the same Intel 8080 processor and 100-pin expansion slots as the Altair. Builders could choose boards for both machines. Here a memory board and a serial interface turn the panel into a working system with a keyboard and screen.\n\nOne owner named his IMSAI “Nomad.” In 1977 he wrote a BASIC program to manage a hog farm. It followed each piglet from birth until it reached its shipping weight of 120 pounds. His computer is now in the Smithsonian.",
+      "sources": [
+        {
+          "label": "National Museum of American History · IMSAI 8080",
+          "url": "https://www.si.edu/object/imsai-8080-microcomputer%3Anmah_1422364"
+        },
+        {
+          "label": "University of Waterloo Computer Museum · IMSAI 8080",
+          "url": "https://uwaterloo.ca/computer-museum/blog/featured-artifact-imsai-8080"
+        },
+        {
+          "label": "Centre for Computing History · IMSAI 8080 and the S-100 bus",
+          "url": "https://www.computinghistory.org.uk/det/27290/IMSAI-8080/"
+        }
+      ]
+    },
+    {
+      "title": "Lear Siegler ADM-3A",
+      "view": "crt",
+      "text": "Look at the arrows on H, J, K and L. Holding Control turned those letter keys into cursor controls. A program could also move the cursor to a particular spot on the glass. In Orbital station, the 8080 draws Saturn once, then moves a probe by rewriting just a few characters at a time.\n\nThe terminal was a separate purchase. This later setup includes the optional 24-line display and lowercase characters.",
+      "sources": [
+        {
+          "label": "Friedrich-Alexander University Erlangen-Nürnberg · ADM-3A terminal",
+          "url": "https://iser.wisski.data.fau.de/wisski/navigate/3689/view"
+        },
+        {
+          "label": "Lear Siegler · ADM-3A Operator’s Manual, specifications and interfaces",
+          "url": "https://deramp.com/downloads/mfe_archive/030-Terminals/LearSiegler/ADM-3A/Lear%20Siegler%20ADM3A%20operators%20manual.pdf#page=13"
+        },
+        {
+          "label": "Lear Siegler · Cursor positioning and keyboard controls",
+          "url": "https://deramp.com/downloads/mfe_archive/030-Terminals/LearSiegler/ADM-3A/Lear%20Siegler%20ADM3A%20operators%20manual.pdf#page=36"
+        }
+      ]
+    },
+    {
+      "title": "CP-A front panel",
+      "text": "The row of eight lights at the upper left belongs to the programmer. Write a zero bit to port FF in hexadecimal and the matching light comes on. Switchboard uses those lights to show the pattern you set on the left eight paddles.",
+      "sources": [
+        {
+          "label": "IMS Associates · CP-A control panel, chapter 4",
+          "url": "https://retrocmp.de/imsai/2002_imsai-cpa_ocr.pdf#page=3"
+        },
+        {
+          "label": "IMS Associates · Assembly and test instructions, programmed output",
+          "url": "https://www.artisantg.com/info/imsai_8080_manual_202221165355.pdf#page=33"
+        }
+      ]
+    },
+    {
+      "title": "ASR-33 Teletype",
+      "view": "printer",
+      "text": "The Teletype could take the screen’s place as the console. Each reply arrived on a roll of paper. Choose ASR-33 in Try it and run Pascal in lights to see how a triangle of stars looks in print.",
+      "sources": [
+        {
+          "label": "University of Queensland · Teletype ASR-33",
+          "url": "https://physicsmuseum.uq.edu.au/teletype-asr-33-model-3320-6wa"
+        },
+        {
+          "label": "IMSAI · SIO 2 dual serial interface, chapter 9",
+          "url": "https://www.bitsavers.org/pdf/imsai/IMSAI_SIO2-2_B_Manual.pdf#page=26"
+        }
+      ]
+    },
+    {
+      "title": "Paper tape",
+      "view": "tape",
+      "text": "A row of holes on a strip can carry one byte. The ASR-33 has both a reader and a punch. In this setup, a second serial channel lets Field notes copy your keystrokes to tape while you read them on the CRT. Rewind the recording and run Readback to recover your note.",
+      "sources": [
+        {
+          "label": "University of Queensland · Teletype ASR-33",
+          "url": "https://physicsmuseum.uq.edu.au/teletype-asr-33-model-3320-6wa"
+        },
+        {
+          "label": "IMSAI · SIO 2 dual serial interface, chapter 9",
+          "url": "https://www.bitsavers.org/pdf/imsai/IMSAI_SIO2-2_B_Manual.pdf#page=26"
+        }
+      ]
+    },
+    {
+      "title": "SIO 2 serial connections",
+      "view": "cable",
+      "text": "One board could handle two independent streams of characters. The rear panel had room for several connectors, so the wiring depended on the builder. The two 25-pin leads here are a reconstruction of one possible installation.",
+      "sources": [
+        {
+          "label": "IMSAI · SIO 2 dual serial interface, chapter 9",
+          "url": "https://www.bitsavers.org/pdf/imsai/IMSAI_SIO2-2_B_Manual.pdf#page=26"
+        },
+        {
+          "label": "Ross Milbourne · Rear panel of a restored IMSAI",
+          "url": "https://retrocmp.de/imsai/2020-01-19_IMSAI-8080.pdf#page=19"
+        }
+      ]
+    }
+  ],
+  "summary": "Follow a satellite on a Lear Siegler ADM-3A, build a program with the red and blue paddles, or record your own observations on the ASR-33.",
+  "author": "3D Museum of Computing project",
+  "license": "MIT",
+  "source": "https://uwaterloo.ca/computer-museum/blog/featured-artifact-imsai-8080"
+}

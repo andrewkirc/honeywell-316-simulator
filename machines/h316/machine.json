@@ -18,6 +18,21 @@
       ]
     },
     {
+      "title": "Lear Siegler ADM-3A",
+      "view": "crt",
+      "text": "Honeywell described using CRT displays to watch data from a hybrid computer. That installation used specialist equipment. Here you can try a later terminal on the 316’s console line instead. The museum simulates an adapter on device 04. This particular ADM-3A pairing is a reconstruction.",
+      "sources": [
+        {
+          "label": "Honeywell · H316 General Purpose Digital Computer, hybrid applications",
+          "url": "https://s3data.computerhistory.org/brochures/honeywell.h316.1965.102646157.pdf#page=7"
+        },
+        {
+          "label": "Lear Siegler · ADM-3A Operator’s Manual, specifications and interfaces",
+          "url": "https://deramp.com/downloads/mfe_archive/030-Terminals/LearSiegler/ADM-3A/Lear%20Siegler%20ADM3A%20operators%20manual.pdf#page=13"
+        }
+      ]
+    },
+    {
       "title": "ASR-33 Teletype",
       "view": "printer",
       "text": "The ASR-33 combined a keyboard with a printer that typed the 316’s replies onto a roll of paper. At ten characters a second, a 60-character reply took six seconds to appear.",

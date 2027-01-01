@@ -34,6 +34,8 @@ Tiles repeat at physical scale. The browser generates 512-pixel tiles on larger 
 
 ## Checks and limits
 
-Run `npm run posters` to refresh all three portraits and the Honeywell fallback images. Run `npm run model` to export fourteen static models, including three standalone connector samples. The exporter checks cabinet dimensions, lamp counts, one-inch paper strips, panel texture alignment, cookbook binding and finite geometry. It also runs the Khronos glTF validator. Run both builds and `npm run smoke` to test the controls and layouts.
+The [IMSAI 8080](../machines/imsai-8080/MODEL.md) has a 444 × 180 × 498 mm case, 22 paddles and 44 indicators. The [ADM-3A](ADM3A.md) uses the original operator manual dimensions. Download the [IMSAI cabinet](../models/IMSAI-8080.glb) or the [terminal](../models/Lear-Siegler-ADM-3A.glb) to inspect them independently. The GLBs show the final state of Orbital station.
+
+Run `npm run posters` to refresh all four portraits and the Honeywell fallback images. Run `npm run model` to export sixteen static models, including three standalone connector samples. The exporter checks cabinet dimensions, lamp counts, one-inch paper strips, panel texture alignment, cookbook binding and finite geometry. It also runs the Khronos glTF validator. Run both builds and `npm run smoke` to test the controls and layouts.
 
 These checks catch scale and rendering regressions. They cannot establish the exact paint color, measure hidden parts or authenticate a unique installation. Control labels that stand in for museum commands, furniture, wiring, motion speeds and simplified internals should be treated as reconstructions. No reference photographs or scanned manuals are embedded in the models.

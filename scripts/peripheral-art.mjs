@@ -17,6 +17,7 @@ try {
   const folder = 'src/peripheral-art'
   await mkdir(folder, { recursive: true })
   for (const key of await page.evaluate(() => Object.keys(Portraits.devices))) {
+    if (process.argv.length > 2 && !process.argv.slice(2).includes(key)) continue
     const url = await page.evaluate(name => Portraits.render(name), key)
     if (!url.startsWith('data:image/webp;base64,')) throw Error('Unable to render ' + key)
     await writeFile(folder + '/' + key + '.webp', Buffer.from(url.split(',')[1], 'base64'))

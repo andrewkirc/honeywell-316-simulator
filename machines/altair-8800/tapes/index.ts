@@ -2,15 +2,16 @@ import type { Assembly, Computer } from '../../../src/computer'
 import { assemble, ramSize } from '../assembler'
 import { programs } from '../programs'
 
+// Both 4 KB Intel 8080 installations use this checked HEX interchange format.
 export function validate(image: Assembly) {
   function address(n: number) {
-    if (!Number.isInteger(n) || n < 0 || n >= ramSize) throw Error('Address outside Altair RAM (0000H–0FFFH)')
+    if (!Number.isInteger(n) || n < 0 || n >= ramSize) throw Error('Address outside 4 KB RAM (0000H–0FFFH)')
   }
   address(image.start)
   if (!image.words.size) throw Error('No data bytes in the image')
   for (const [at, value] of image.words) {
     address(at)
-    if (!Number.isInteger(value) || value < 0 || value > 255) throw Error('The Altair stores 8-bit bytes')
+    if (!Number.isInteger(value) || value < 0 || value > 255) throw Error('The 8080 stores 8-bit bytes')
   }
 }
 

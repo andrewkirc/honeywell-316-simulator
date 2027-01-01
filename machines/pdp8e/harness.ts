@@ -201,6 +201,14 @@ function coverLoop(x: number) {
   ]
 }
 
+export function monitorLead(end: number[]) {
+  const g = new T.Group()
+  wire(g, jacket, .03, [...coverLoop(-.082), [.041, 1.056, -5.263], [.31, .67, -5.679],
+    [.56, -.3, -5.9], [1.62, -2.2, -5.97], [3.33, -3.04, -5.81],
+    [5.02, -2.36, -5.4], [5.72, -.47, -5.19], [end[0], end[1], end[2] - .46], end])
+  return g
+}
+
 function teletype(group: T.Group) {
   // The DEC lead exits at the foot of the stand. Allow the jacket to lie
   // on the floor past the table leg, with a slack loop behind the stand.

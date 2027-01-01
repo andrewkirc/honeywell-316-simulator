@@ -9,6 +9,7 @@ type Icon = (name: string) => SVGElement
 type Peripheral = { view: HistoryView; title: string; caption: string; symbol: string }
 type Configuration = {
   id: string
+  terminal?: { connected: boolean; use(crt: boolean): void }
   reader?: string
   drive?: RemovableDrive
   driveModel?: string
@@ -24,11 +25,14 @@ type Configuration = {
 
 // The same reviewed hardware description supplies both the camera and the sidebar.
 // A new installation can omit the dedicated reader, cables, or removable drive.
-function equipment({ reader, drive, driveModel, cable }: Configuration) {
+function equipment({ terminal, reader, drive, driveModel, cable }: Configuration) {
   const items: Peripheral[] = [
     { view: 'printer', title: 'ASR-33 Teletype', caption: 'Keyboard and printer', symbol: 'printer' },
     { view: 'tape', title: 'Paper tape', caption: (reader || 'ASR-33') + ' reader and punch', symbol: 'tape' },
   ]
+  if (terminal) items.splice(1, 0, {
+    view: 'crt', title: 'ADM-3A CRT terminal', caption: 'Lear Siegler · 80 columns × 24 lines', symbol: 'crt',
+  })
   if (drive) {
     const title = { reel: 'Magnetic tape drive', dectape: 'DECtape drive', floppy: 'Floppy disk drive' }[drive.kind]
     const format = { reel: 'Reel-to-reel', dectape: 'Block-addressed tape', floppy: '8-inch disks' }[drive.kind]
@@ -79,6 +83,7 @@ export function setupPeripherals(icon: Icon, config: Configuration) {
   const title = node('h3', '')
   const description = node('p', 'support')
   const action = node('button', 'primary')
+  const route = node('button', 'outline terminal-route')
   const status = node('div', 'equipment-state')
   const back = () => {
     const button = node('button', 'equipment-back')
@@ -88,7 +93,7 @@ export function setupPeripherals(icon: Icon, config: Configuration) {
   }
   const art = new Image()
   art.alt = ''
-  detail.append(back(), art, title, description, status, action, tty)
+  detail.append(back(), art, title, description, status, action, route, tty)
   panel.append(list, detail)
   tape.prepend(back())
   const rows = items.map(item => {
@@ -111,6 +116,7 @@ export function setupPeripherals(icon: Icon, config: Configuration) {
       expand(false)
       select(view)
     }
+    if (view === 'crt') button.dataset.cmd = view
     menu.append(button)
     return { item, state, button, image }
   })
@@ -129,6 +135,16 @@ export function setupPeripherals(icon: Icon, config: Configuration) {
     art.src = row.image.src
     description.textContent = row.item.caption
     tty.hidden = view !== 'printer'
+    route.hidden = !config.terminal || (view !== 'crt' && view !== 'printer')
+    if (!route.hidden && config.terminal) {
+      const crt = view === 'crt'
+      const active = config.terminal.connected === crt
+      route.replaceChildren(icon(active ? 'play' : row.item.symbol),
+        active ? 'Open in Try it' : crt ? 'Use CRT in Try it' : 'Use ASR-33 in Try it')
+      route.onclick = () => config.terminal!.use(crt)
+      if (crt) description.textContent += '. Programs can place text anywhere on the screen. Choose Enlarge in Try it to read the display.'
+      else if (!active) description.textContent += '. The CRT has the console line. Switch back to print program output.'
+    }
     status.hidden = view !== 'transport'
     action.hidden = view !== 'transport' && view !== 'cable'
     if (view === 'transport') {
@@ -142,7 +158,9 @@ export function setupPeripherals(icon: Icon, config: Configuration) {
   }
   function refresh(mode: string, paper: string, viewer: boolean) {
     for (const { state, item } of rows) {
-      const value = item.view === 'transport' && drive ? drivePosition(drive) :
+      const value = item.view === 'crt' ? (config.terminal?.connected ? 'Console connected' : 'Available') :
+        item.view === 'printer' && config.terminal?.connected && mode === 'Online' ? 'Standby' :
+        item.view === 'transport' && drive ? drivePosition(drive) :
         item.view === 'tape' ? paper : item.view === 'printer' ? mode : viewer ? 'Inspect in 3D' : '3D unavailable'
       if (state.textContent !== value) state.textContent = value
       if (item.view === 'transport' && status.textContent !== value) status.textContent = value

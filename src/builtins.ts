@@ -1,3 +1,6 @@
+import { createMachine as imsai } from '../machines/imsai-8080'
+import { makeModel as imsaiPanel } from '../machines/imsai-8080/model'
+import * as ims from '../machines/imsai-8080/harness'
 import { createMachine as pdp8 } from '../machines/pdp8e'
 import { createMachine as altair } from '../machines/altair-8800'
 import { makeModel as pdpPanel } from '../machines/pdp8e/model'
@@ -13,7 +16,27 @@ import type { builtIns } from './exhibits-registry'
 
 // Registration is explicit. No code supplied through a manifest runs in the host.
 const definitions: Record<Exclude<typeof builtIns[number], 'h316'>, Definition> = {
+  'imsai-8080': {
+    monitor: { primary: true, lead: ims.monitorLead }, tapeChannel: true,
+    terminalOutlet: ims.terminalOutlet,
+    wiring: {
+      guide: 'The two DB-25 plugs lead to the ADM-3A and the ASR-33. The cable layout is a reconstruction.',
+      makeHarness: ims.makeHarness, makeSample: ims.makeSample, skirt: true,
+      views: [
+        { label: 'IMSAI · rear', focus: { x: -.72, y: .88, z: -3.92, yaw: 3.65, pitch: .31, width: 2.48, height: 1.74 } },
+        { label: 'DB-25 plug', sample: 'Serial plug · 25 contacts', focus: { x: 0, y: 0, z: -.12, yaw: -.46, pitch: .18, width: .72, height: .55 } },
+        { label: 'ADM-3A', focus: { x: -3.72, y: .68, z: -3.79, yaw: 3.67, pitch: .23, width: 1.7, height: 1.23 } },
+        { label: 'ASR-33 clamp', focus: { x: 6.997, y: -.32, z: -3.35, yaw: 2.52, pitch: .24, width: 1.18, height: .86 } },
+        { label: 'Complete setup', focus: { x: 1, y: -1.72, z: -2.68, yaw: 3.36, pitch: .34, width: 16.25, height: 11.2 } },
+      ],
+    },
+    createMachine: imsai, makeModel: imsaiPanel, panelY: 1.28, widthInches: 444 / 25.4, depthInches: 498 / 25.4,
+    dialect: 'Intel 8080 · Hex', switchName: bit => 'A' + bit, reset: 'Reset',
+    syntax: 'RAM runs from 0000H to 0FFFH. Add H for hexadecimal, or enter decimal numbers. Try MVI A,41H then OUT 02H and HLT on separate lines. IN 0FFH reads the left eight paddles. OUT 0FFH lights a programmed output lamp for each zero bit.',
+    devices: 'The SIO 2 console uses 02H for data and 03H for status and control. Bit 0 means output ready, bit 1 means input ready. The second channel at 04H and 05H handles ASR-33 tape. Choose Paper tape to load Intel HEX or record device bytes. On the ADM-3A, send 26 to clear the screen or ESC, =, row + 32, column + 32 to move the cursor. Count from zero.',
+  },
   pdp8e: {
+    monitor: { lead: dec.monitorLead },
     wiring: {
       guide: 'The eight-position Mate-N-Lok connection sits inside the super cover. The cable leaves through a clamp.',
       makeHarness: dec.makeHarness, makeSample: dec.makeSample,
@@ -40,6 +63,7 @@ const definitions: Record<Exclude<typeof builtIns[number], 'h316'>, Definition> 
     devices: 'The keyboard uses device 03 and the printer uses 04. The PC8-E connects the PC04 reader and punch at 01 and 02. The upper switches record device output and punch blank leader. The lower switches enable CPU reads and feed one row by hand. Load RIM or checksummed field-zero BIN tapes. Punch editor creates RIM.',
   },
   'altair-8800': {
+    monitor: { lead: mits.monitorLead },
     terminalOutlet: [-1.338, 1.918, -3.557],
     wiring: {
       guide: 'The ASR-33 uses a DB-25 plug with pin 1 clipped for keying. The 88-DCDD uses a separate 37-position cable.',

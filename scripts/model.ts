@@ -10,6 +10,9 @@ import { makeCookbook, type CoverId } from '../src/cookbook'
 import { makeTeletype } from '../src/teletype'
 import { honeywellWiring, makeConnection, placeTeletype } from '../src/connection'
 import { definition } from '../src/builtins'
+import { makeADM } from '../src/adm-model'
+import { ADM3A } from '../src/adm'
+import { raster } from '../src/phosphor'
 import { makeDECtape } from '../machines/pdp8e/drive-model'
 import { makeReader } from '../machines/pdp8e/reader-model'
 import { makeFloppy } from '../machines/altair-8800/drive-model'
@@ -69,7 +72,7 @@ function checkSpine(group: THREE.Group) {
   }
 }
 
-type Tabletop = 'pdp8e' | 'altair-8800'
+type Tabletop = 'pdp8e' | 'altair-8800' | 'imsai-8080'
 
 const devices = {
   dectape: { make: makeDECtape, widthInches: 21.5 },
@@ -113,7 +116,7 @@ function tabletop(id: Tabletop) {
   const hello = cpu.programs.find(program => program.id === 'hello')!
   cpu.load(cpu.assemble(hello.source))
   cpu.action('run')
-  for (let i = 0; i < 100000 && cpu.running; i++) cpu.step()
+  for (let i = 0; i < 600000 && cpu.running; i++) cpu.step()
   if (cpu.running) throw Error(id + ': greeting did not reach its final lamp pattern')
   if (!def.makeModel) throw Error(id + ': add a 3D model before exporting a cabinet')
   const model = def.makeModel()
@@ -155,7 +158,7 @@ function tabletop(id: Tabletop) {
       parent.add(lamp)
     }
   }
-  if (number !== (id === 'pdp8e' ? 28 : 36)) throw Error(id + ': missing front panel lamps')
+  if (number !== ({ pdp8e: 28, 'altair-8800': 36, 'imsai-8080': 44 })[id]) throw Error(id + ': missing front panel lamps')
   return model.group
 }
 
@@ -165,7 +168,7 @@ const plugs = {
   db25: definition('altair-8800')!.wiring!.makeSample,
 }
 
-export async function generate(model: keyof typeof plugs | CoverId | null | 'tty' | 'system' | 'serial' | Tabletop | keyof typeof devices) {
+export async function generate(model: keyof typeof plugs | CoverId | null | 'tty' | 'system' | 'serial' | 'adm-3a' | Tabletop | keyof typeof devices) {
   compactFinishes()
   const root = new THREE.Group()
   root.scale.setScalar(0.127)
@@ -173,6 +176,20 @@ export async function generate(model: keyof typeof plugs | CoverId | null | 'tty
     const sample = plugs[model]()
     root.name = sample.name
     root.add(sample)
+  } else if (model === 'adm-3a') {
+    const display = new ADM3A()
+    const cpu = definition('imsai-8080')!.createMachine()
+    cpu.output = byte => display.write(byte)
+    cpu.action('run')
+    for (let i = 0; i < 600000 && cpu.running; i++) cpu.step()
+    if (!display.text.includes('ORBIT COMPLETE')) throw Error('Missing CRT demonstration')
+    const monitor = makeADM(raster(display).canvas)
+    root.name = monitor.group.name
+    root.add(monitor.group)
+    checkEnvelope(root, model, [15.6, 13.5, null])
+    root.traverse(node => {
+      if (node instanceof THREE.Mesh) prepareSurface(node)
+    })
   } else if (model === 'serial') {
     const reader = serialReader()
     root.name = reader.group.name
@@ -200,12 +217,14 @@ export async function generate(model: keyof typeof plugs | CoverId | null | 'tty
     root.traverse(node => {
       if (node instanceof THREE.Mesh) prepareSurface(node)
     })
-  } else if (model === 'pdp8e' || model === 'altair-8800') {
+  } else if (model === 'pdp8e' || model === 'altair-8800' || model === 'imsai-8080') {
     const machine = tabletop(model)
     root.name = machine.name
     root.add(machine)
-    checkWidth(root, model, definition(model)!.widthInches)
-    checkEnvelope(root, model, model === 'pdp8e' ? [19, 10.5, null] : [17, 7, null])
+    // The IMSAI's two side screw heads project 1.7 mm each past its 444 mm cover.
+    checkWidth(root, model, model === 'imsai-8080' ? 447.4 / 25.4 : definition(model)!.widthInches)
+    checkEnvelope(root, model, model === 'pdp8e' ? [19, 10.5, null] :
+      model === 'imsai-8080' ? [447.4 / 25.4, 180 / 25.4, null] : [17, 7, null])
   } else if (model !== 'tty') {
     const cover = model === 'system' ? null : model
     root.name = cover ? 'Kitchen Computer' : 'Honeywell 316'

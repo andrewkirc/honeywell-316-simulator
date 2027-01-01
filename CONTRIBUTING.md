@@ -48,13 +48,13 @@ Use the terms that actually cover your contribution. Supply attribution and any 
 | `source` | HTTPS reference for an exhibit. Include primary documentation in your submission when available. |
 | `tools` | Optional shortcuts on a working machine. Use `["programs"]`, `["tapes"]` or both. Omit this for a display exhibit. |
 
-The folder ID, poster and runnable page come from the filesystem. The built-in IDs `h316`, `pdp8e` and `altair-8800` belong to reviewed modules. Do not put a guest `index.html` under those IDs.
+The folder ID, poster and runnable page come from the filesystem. The built-in IDs `h316`, `pdp8e`, `altair-8800` and `imsai-8080` belong to reviewed modules. Do not put a guest `index.html` under those IDs.
 
 ## Write a History tab
 
 See [the PDP-8/E manifest](machines/pdp8e/machine.json) for a complete example. Put the computer’s story first in `history`. Each following section describes one accessory. Give each section a `title`, plain `text` (separate paragraphs with `\n\n`) and a nonempty `sources` array. Each citation needs a descriptive `label` and an HTTPS `url`. Name the publisher and the document and link to the relevant page when possible. Cite the gallery claim in the first section. Distinguish original equipment from later additions and museum reconstructions.
 
-Display exhibits show this text in **View exhibit**. Guest consoles get a **History** button outside the sandboxed frame. Native consoles show a **History** tab. The optional `view` field links a native accessory to its 3D camera. Use `printer` for the Teletype, `tape` for paper tape, `transport` for storage or `cable` for the connector. Omit it when the camera is unavailable. The text and citations work offline. Opening the linked documents requires a connection.
+Display exhibits show this text in **View exhibit**. Guest consoles get a **History** button outside the sandboxed frame. Native consoles show a **History** tab. The optional `view` field links a native accessory to its 3D camera. Use `printer` for the Teletype, `crt` for the ADM-3A, `tape` for paper tape, `transport` for storage or `cable` for the connector. Omit it when the camera is unavailable. The text and citations work offline. Opening the linked documents requires a connection.
 
 ## Share the 3D workbench
 
@@ -65,9 +65,13 @@ Use a program’s optional `brief` for a first-visit introduction and `keys` for
 For a computer with a front panel and serial devices, see [the Altair](machines/altair-8800) and [the PDP-8/E](machines/pdp8e). The shared workbench supplies camera controls, the ASR-33, audio, paper, program library, editor, memory view, breakpoints, trace, paper-tape transport and machine-specific saves and links. A guest page remains an option for other architectures.
 
 1. Implement [Computer](src/computer.ts) in your machine folder. Use the processor's own addressing units. Provide a working first program, at least one reel, a validating assembler and tape decoder, plus tests for panel entry, I/O and invalid input. Keep listings and encodings in that folder. Register the tests in [package.json](package.json).
-2. You can omit `makeModel` while the art is in progress. The workbench displays a poster or the stock card and keeps the console controls active. When ready, export a Three.js model with a group and an update function. Put the front at Z = 0 facing +Z and the base at Y = 0. Both current models use [a 1,260-point drawing grid](src/model-parts.ts) scaled to 6.3 units across. Give each interactive mesh a matching `userData.action`. The shared viewer fits the physical width to the existing 22-inch teletype and zooms separately for controls.
+2. You can omit `makeModel` while the art is in progress. The workbench displays a poster or the stock card and keeps the console controls active. When ready, export a Three.js model with a group and an update function. Put the front at Z = 0 facing +Z and the base at Y = 0. The tabletop models use [a 1,260-point drawing grid](src/model-parts.ts) scaled to 6.3 units across. Give each interactive mesh a matching `userData.action`. The shared viewer fits the physical width to the existing 22-inch teletype and zooms separately for controls.
 3. Reserve the ID in [exhibits-registry.ts](src/exhibits-registry.ts) and register the factories, real width and depth in inches, panel center in drawing-scale units, dialect and device notes in [builtins.ts](src/builtins.ts). This code runs in the host document and requires source review. Manifests alone cannot register executable host code.
 4. Try `#your-id`, `#your-id/program=hello` with a real program ID and a custom shared source. Check that leaving the console pauses execution and preserves unfinished work. Verify the geometry alongside the teletype, especially if the original drawing was normalized for a standalone view.
+
+### Serial terminals
+
+[The IMSAI](machines/imsai-8080) demonstrates a screen-first installation. Its 8080 shares instruction decoding with the Altair, while the machine owns its serial ports and panel. Pass raw bytes to `output` and receive keystrokes via `input`. The [session](src/session.ts) routes output to the selected peripheral. Keep control codes and row and column bytes intact. In [builtins.ts](src/builtins.ts), supply the monitor cable path and set `primary` for the two-device desk with CRT initially selected. Test the screen with and without WebGL using [the CRT suite](tests/crt-smoke.mjs).
 
 ## Programs and paper tape
 
@@ -110,7 +114,7 @@ A standalone console owns its instruction set, timing, devices and display. Any 
 
 Record the specific version, the units and a reference for each important dimension or distinguishing feature in the exhibit's README. Identify later peripherals, optional equipment, estimates and museum controls. The [model guide](docs/MODELS.md) gives examples. A photograph of a different cabinet revision can be misleading even when the model number matches.
 
-For built-in models, [the portrait renderer](scripts/portrait.ts) frames the CPU alone. Run `npm run posters` after geometry changes. It writes only the three built-in portraits and the Honeywell fallback images. Contributors can still supply a poster in any supported format, or leave it blank. The workbench also accepts an optional `terminalOutlet` coordinate in scene units for the rear cable. Use the assembled cabinet height if it sits on a disk drive.
+For built-in models, [the portrait renderer](scripts/portrait.ts) frames the CPU alone. Run `npm run posters` after geometry changes. It writes only the four built-in portraits and the Honeywell fallback images. Contributors can still supply a poster in any supported format, or leave it blank. The workbench also accepts an optional `terminalOutlet` coordinate in scene units for the rear cable. Use the assembled cabinet height if it sits on a disk drive.
 
 For a detailed installation, add an optional [wiring definition](src/wiring.ts) next to the cabinet in [builtins.ts](src/builtins.ts). Supply a harness factory, loose sample and named camera views. Set the sample caption on its view. Keep the cable connected in the running exhibit. A contributor who only has endpoint coordinates can keep the default cord. Cite a manual or photo and label estimated hardware in the machine notes.
 

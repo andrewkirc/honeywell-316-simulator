@@ -25,7 +25,7 @@ export function portrait(id: string) {
     const model = def.makeModel!()
     cpu.load(cpu.assemble(cpu.programs.find(p => p.id === 'hello')!.source))
     cpu.action('run')
-    for (let i = 0; i < 100000 && cpu.running; i++) cpu.step()
+    for (let i = 0; i < 600000 && cpu.running; i++) cpu.step()
     model.update(cpu.panel())
     machine.add(model.group)
     machine.scale.setScalar(cabinetScale(def.widthInches))

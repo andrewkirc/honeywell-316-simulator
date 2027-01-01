@@ -17,6 +17,25 @@
       ]
     },
     {
+      "title": "Lear Siegler ADM-3A",
+      "view": "crt",
+      "text": "The KL8-E board could talk to a paper printer or a video terminal. Its jumpers and cabling set the electrical interface and speed. The same program still read device 03 and wrote device 04. Try the greeting on both terminals. The ADM-3A here represents a later serial upgrade.",
+      "sources": [
+        {
+          "label": "DEC · PDP-8/E engineering drawings, KL8-E terminal connections",
+          "url": "https://bitsavers.org/pdf/dec/pdp8/pdp8e/PDP-8E_Engineering_Drawings_RevAD_Dec72.pdf#page=58"
+        },
+        {
+          "label": "University of Iowa · Douglas Jones on the KL8-E serial interface",
+          "url": "https://homepage.cs.uiowa.edu/~jones/pdp8/hard8e/kl8e.html"
+        },
+        {
+          "label": "Lear Siegler · ADM-3A Operator’s Manual, specifications and interfaces",
+          "url": "https://deramp.com/downloads/mfe_archive/030-Terminals/LearSiegler/ADM-3A/Lear%20Siegler%20ADM3A%20operators%20manual.pdf#page=13"
+        }
+      ]
+    },
+    {
       "title": "ASR-33 Teletype",
       "view": "printer",
       "text": "To a programmer, the Teletype was two devices sharing one case. The PDP-8/E used device 03 to read a keystroke and 04 to print it. That simple exchange could leave a permanent record of a conversation with the computer.",

@@ -1,4 +1,6 @@
 import './workbench.css'
+import { terminalUI, keyLabel } from './crt-ui'
+import type { MonitorPosition } from './crt-view'
 import { setupWorkTools } from './work-tools'
 import { setupPeripherals, runTools, programArt } from './exhibit-ui'
 import { cablePicker, type Wiring } from './wiring'
@@ -41,6 +43,8 @@ export interface Definition {
   createMachine(): Computer
   makeModel?(): Cabinet
   wiring?: Wiring
+  monitor?: MonitorPosition
+  tapeChannel?: boolean
   terminalOutlet?: [number, number, number]
   driveInstallation?: DriveInstallation
   reader?: {
@@ -111,10 +115,29 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
   const tape = tapeDeck(ui, s, entry.name, library.draft)
   const workTools = setupWorkTools(root, tab => showPage(tab === 'memory' ? 'debug' : tab))
   const execution = runTools(root, icon, cmd('go'), () => physical('stop'))
+  s.crt.connected = !!def.monitor?.primary
+  s.crt.bell = () => void mechanics.play('bell', 'bell', .35)
+  const screen = def.monitor && terminalUI(icon, s.crt, get('.try-printer'), key => attempt(() => type(key)),
+    useTerminal, () => viewer?.display?.refresh())
+  function useTerminal(crt: boolean) {
+    s.crt.connected = crt
+    if (page !== 'console') showPage('console')
+    look(crt ? 'crt' : 'printer')
+    sync()
+  }
   const station = get('.tty-station')
+  get('.try-printer').append(station)
+  cmd('transport').hidden = !cpu.drive
+  const po = document.createElement('div')
+  if ('PO' in cpu.panel().lights) {
+    po.className = 'wb-po'
+    po.append('Programmed output', ...Array.from({ length: 8 }, () => document.createElement('i')))
+    get('.wb-panel').append(po)
+  }
   const pad = el('choices')
   document.getElementById('drive-dialog')!.addEventListener('close', () => { if (page === 'peripherals') sync() })
   const peripherals = setupPeripherals(icon, {
+    terminal: def.monitor && { get connected() { return s.crt.connected }, use: useTerminal },
     id: entry.id, reader: def.reader?.name, drive: cpu.drive, driveModel: def.driveInstallation?.name,
     cable: def.wiring?.views.find(v => v.sample)?.label,
     camera: get('.wb-views'), panel: get('[data-page=peripherals]'), tape: get('[data-page=tapes]'),
@@ -133,8 +156,9 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
     i => viewer?.look('cable', i))
   if (def.wiring) el('cableGuide').textContent = 'Choose Cables and use the arrows to inspect each connection. Drag to rotate the loose plug. ' + def.wiring.guide
   const cameras: Camera[] = ['cable', 'cabinet', 'panel', 'desk', 'printer', 'tape', 'transport', 'asrTape']
+  if (def.monitor) cameras.push('crt')
   cmd('asrTape').hidden = !def.reader
-  el('readerTools').hidden = !def.reader
+  el('readerTools').hidden = !def.reader && !def.tapeChannel
   if (def.reader) cmd('tape').title = def.reader.name + ' · Paper tape reader and punch'
   el('driveName').textContent = def.driveInstallation?.name ?? ''
   on('media', () => cmd('drive').click())
@@ -153,9 +177,12 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
     el('hint').hidden = view === 'transport' || view === 'cable'
     el('tip').hidden = true
     if (viewer) el('hint').textContent = view === 'desk' ?
-      entry.name + ' ' + def.widthInches + '″ wide · ASR-33 22″ wide' :
+      entry.name + ' ' + Number(def.widthInches.toFixed(1)) + '″ wide · ' +
+        (s.crt.connected ? 'ADM-3A 15.6″ wide' : 'ASR-33 22″ wide') :
       view === 'panel' ? 'Select a switch to operate it' :
-      view === 'printer' ? 'Tap a key or type on your keyboard' :
+      view === 'crt' && !s.crt.connected ? 'Connect the CRT in Try it' :
+      view === 'printer' && s.crt.connected ? 'Select ASR-33 in Try it to type' :
+      view === 'printer' || view === 'crt' ? 'Tap a key or type on your keyboard' :
       view === 'tape' && def.reader ? def.reader.name + ' · Select a switch to operate it' : 'Drag to rotate · Scroll or pinch to zoom'
   }
   function showPage(next: Page, device?: HistoryView) {
@@ -182,7 +209,8 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
     else if (next === 'peripherals') {
       peripherals.show(device)
       look(device ?? 'desk')
-    } else if (['tape', 'asrTape', 'cable', 'transport'].includes(view)) look('cabinet')
+    } else if (next === 'console' && s.crt.connected) look('crt')
+    else if (['tape', 'asrTape', 'cable', 'transport'].includes(view)) look('cabinet')
     get('.wb-controls').scrollTop = 0
     if (primary !== 'workbench' && matchMedia('(max-width: 800px)').matches) root.scrollTop = 0
     sync()
@@ -268,16 +296,18 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
     const tip = el('tip')
     tip.hidden = !name
     if (!name) return
-    tip.textContent = name.startsWith('ttykey:') ? ({ '\r': 'Return', '\n': 'Line feed', ' ': 'Space',
+    tip.textContent = name.startsWith('crt-key-') ? keyLabel(name) : name.startsWith('ttykey:') ? ({ '\r': 'Return', '\n': 'Line feed', ' ': 'Space',
       '\x7f': 'Rub out', '\x1b': 'Escape' } as Record<string,string>)[name[7]] || name[7] : labels[name] || name
     tip.style.left = Math.min(x + 12, innerWidth - tip.offsetWidth - 12) + 'px'
     tip.style.top = Math.max(8, y - 40) + 'px'
   }
   function type(str: string) {
+    if (s.crt.connected && s.crt.locked) throw Error('The program locked the terminal keyboard.')
     for (const key of str.toUpperCase()) {
       if (key.charCodeAt(0) > 127) continue
       if (!s.key(key.charCodeAt(0))) throw Error('The keyboard buffer is full or the computer is off.')
-      viewer?.press(key)
+      if (s.crt.connected) viewer?.display?.press(key.charCodeAt(0))
+      else viewer?.press(key)
     }
     mechanics.click()
   }
@@ -311,6 +341,13 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
 
   function physical(name: string) {
     attempt(() => {
+      if (name === 'crt') return cmd('crt').click()
+      if (name.startsWith('crt-key-')) {
+        if (!s.crt.connected) return notice('Choose Use CRT in Try it to connect the keyboard.')
+        const code = viewer?.display?.key(name)
+        if (code !== undefined) type(String.fromCharCode(code))
+        return
+      }
       if (name === 'debug') return showPage('debug')
       if (name === 'tapes') return showPage('tapes')
       if (name === 'transport' || name === 'asrTape' || name === 'cable') return cmd(name).click()
@@ -318,7 +355,10 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
         if (driveControl(cpu.drive, name, () => s.pause())) return mechanics.click()
         return cmd('drive').click()
       }
-      if (name.startsWith('ttykey:')) return type(name.slice(7))
+      if (name.startsWith('ttykey:')) {
+        if (s.crt.connected) return notice('Choose ASR-33 in Try it to use its keyboard.')
+        return type(name.slice(7))
+      }
       if (['panel', 'printer', 'tape', 'paper', 'programs', 'guide'].includes(name))
         return cmd(name).click()
       if (name === 'line') {
@@ -360,7 +400,8 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
     if (event.code === 'Space' && target.closest('button')) return
     if (event.key === 'Escape') return
     if (event.key === 'Enter' && target.closest('button') && !(target === cmd('go') && cpu.running)) return
-    if ((view === 'printer' || cpu.running || (page === 'console' && s.mode === 'local')) &&
+    if ((view === 'printer' && s.crt.connected) || (view === 'crt' && !s.crt.connected)) return
+    if ((view === 'printer' || view === 'crt' || cpu.running || (page === 'console' && s.mode === 'local')) &&
         (event.key.length === 1 || event.key === 'Enter' || event.key === 'Backspace')) {
       event.preventDefault()
       if (target.closest('button')) (canvas.hidden ? roll : canvas).focus({ preventScroll: true })
@@ -391,6 +432,8 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
   let shownProgram: typeof s.program | undefined
   function sync() {
     if (!root.open) return
+    screen?.sync()
+    el('keys').hidden = s.crt.connected
     const noRun = !cpu.power || s.activity === 'load'
     cmd('go').disabled = !!noRun
     cmd('step').disabled = !!noRun || cpu.running
@@ -410,6 +453,8 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
     if (page === 'console') {
       pad.hidden = !cpu.running || !s.program.keys
       const panel = cpu.panel()
+      for (let i = 0; i < po.children.length; i++)
+        po.children[i].classList.toggle('lit', panel.power && !!(panel.lights.PO & (128 >> i)))
       if (shownProgram !== s.program) {
         shownProgram = s.program
         programArt(el('glyph'), entry.name.split(' ').at(-1)!, s.program)
@@ -457,7 +502,7 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
     audio()
     if (!viewer && !canvas.hidden) {
       try {
-        if (def.makeModel) viewer = workbenchView(canvas, def.makeModel(), def, physical, hover, cpu.drive, look)
+        if (def.makeModel) viewer = workbenchView(canvas, def.makeModel(), def, physical, hover, cpu.drive, look, screen?.canvas)
       } catch (error) {
         console.warn('3D viewer unavailable', error)
       }
@@ -471,7 +516,7 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
         el('hint').textContent = def.makeModel ? 'WebGL unavailable · Use the Try it controls' : 'Use the Try it controls'
       }
     }
-    if (!cmd('cabinet').hasAttribute('aria-pressed')) look('cabinet')
+    if (!cmd('cabinet').hasAttribute('aria-pressed') || link === 'history') look('cabinet')
     showPage(link === 'history' && entry.history ? 'history' : tool === 'tapes' ? 'peripherals' : 'console')
     if (tool === 'programs') library.open()
     if (link && link !== 'history') attempt(() => library.visit(link))

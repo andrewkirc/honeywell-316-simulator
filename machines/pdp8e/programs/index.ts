@@ -27,7 +27,7 @@ export const programs: Program[] = [
   {
     id: 'hello',
     name: 'Hello from the 8/E',
-    brief: 'Print a greeting on the Teletype. Watch the front panel light up in an alternating pattern.',
+    brief: 'Send a greeting to the terminal. Watch the front panel light up in an alternating pattern.',
     description: 'Print a greeting on the teletype and leave a pattern on the console.',
     instructions: 'Press Run. The printer says HELLO FROM THE PDP-8/E! and the AC lamps settle on 5252. Edit the message between the quotes to print your own.',
     source: `*0200
@@ -72,7 +72,7 @@ $`,
     medium: 'dectape',
     name: 'Vault 8',
     keys: '01234567',
-    brief: 'Guess the secret digit from 0 to 7. The Teletype will tell you whether to go higher or lower.',
+    brief: 'Guess the secret digit from 0 to 7. The computer will tell you whether to go higher or lower.',
     description: 'Crack an octal combination with hints from the PDP-8/E.',
     instructions: 'Press Run, then tap any digit from 0 through 7 on the teletype. Use HIGHER and LOWER to find the hidden digit. Your first keystroke freezes a counter that sets the combination.',
     source: `*0200

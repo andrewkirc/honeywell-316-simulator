@@ -14,7 +14,7 @@
       <button data-cmd="desk"><i data-icon="cable"></i>Setup</button>
       <button data-cmd="printer"><i data-icon="printer"></i>ASR-33</button>
       <button data-cmd="tape"><i data-icon="tape"></i>Tape</button>
-      <button data-cmd="transport"><i data-icon="drive"></i>Drive</button>
+      <button data-cmd="transport" hidden><i data-icon="drive"></i>Drive</button>
     </div>
     <canvas data-el="canvas" tabindex="0" aria-label="Interactive 3D computer"></canvas>
     <img data-el="poster" alt="" hidden>
@@ -56,7 +56,7 @@
       <div class="wb-row try-controls">
         <button class="primary" data-cmd="go"></button>
         <button class="outline" data-cmd="step"><i data-icon="step"></i>Step</button>
-        <button class="outline" data-cmd="restart" title="Restore the loaded program and clear the paper"><i data-icon="reset"></i>Restart</button>
+        <button class="outline" data-cmd="restart" title="Restore the loaded program and clear both terminals"><i data-icon="reset"></i>Restart</button>
       </div>
       </div>
       <div class="row try-meta">
@@ -64,6 +64,7 @@
         <button class="plain drive-button" data-cmd="drive" aria-haspopup="dialog"><i data-icon="drive"></i>Drive</button>
         <button class="plain program-share" data-cmd="shareLoaded" aria-haspopup="dialog"><i data-icon="share"></i>Share</button>
       </div>
+      <div class="play-keys" data-el="choices" hidden></div>
       <div class="try-printer">
       <div class="tty-station">
       <div class="wb-row wb-device">
@@ -72,7 +73,6 @@
         <button data-cmd="speed" title="Toggle fast or 10 characters per second"></button>
       </div>
       <pre data-el="roll" tabindex="0" aria-label="ASR-33 output"></pre>
-      <div class="play-keys" data-el="choices" hidden></div>
       <form class="wb-row" data-el="keys">
         <input data-el="key" placeholder="Type to the ASR-33" aria-label="ASR-33 keyboard" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false">
         <button class="outline" title="Send carriage return">Return</button>
@@ -184,7 +184,7 @@
   <div class="body">
     <p data-el="intro"></p>
     <h4>Start here</h4>
-    <p>Choose Try it and run the greeting, then choose Read paper. Select Browse programs to search games, demonstrations and saved listings. Select the program name to switch quickly. Type directly on your keyboard, tap a model key or use the ASR-33 field. Set Local to type on the paper without the CPU.</p>
+    <p>Choose Try it and run the first program. Switch between CRT terminal and ASR-33 to direct new output to the screen or paper. Restart to see a program from the beginning. Select Enlarge for a bigger display. Select Browse programs to search games, demonstrations and saved listings. Select the program name to switch quickly. Type directly on your keyboard, tap a model key or use the ASR-33 field. Set Local to type on the paper without the CPU.</p>
     <p>Drag to orbit and pinch or scroll to zoom. Setup shows the equipment at the same scale. Select a device to inspect it or choose Panel to work the switches. <span data-el="cableGuide"></span></p>
     <h4>Front panel</h4><div data-el="legend"></div>
     <h4>Assembly and memory</h4>

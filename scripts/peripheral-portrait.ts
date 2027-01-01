@@ -7,6 +7,10 @@ import { makeReel } from '../machines/h316/drive-model'
 import { makeSample as mate } from '../machines/pdp8e/harness'
 import { makeSample as db25 } from '../machines/altair-8800/harness'
 import { makeSample as coupling } from '../machines/h316/harness'
+import { makeSample as serial } from '../machines/imsai-8080/harness'
+import { makeADM } from '../src/adm-model'
+import { ADM3A } from '../src/adm'
+import { raster } from '../src/phosphor'
 import { makeTeletype } from '../src/teletype'
 import { makeTape } from '../src/tape'
 import { shadeHardware, studio } from '../src/studio'
@@ -34,6 +38,8 @@ function asrReader() {
 }
 
 export const devices = {
+  'adm-3a': [() => makeADM(raster(new ADM3A()).canvas).group, -.42, .26],
+  'imsai-8080-cable': [serial, -.71, .46],
   'asr-33': [() => makeTeletype().group, -.53, .54],
   'h316-tape': [asrReader, -1.45, 1.17],
   'pdp8e-tape': [() => pc04().group, -.49, .25],

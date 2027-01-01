@@ -12,6 +12,8 @@ const models = [
   ['supper', 'models/Kitchen-Computer.glb'],
   ['harvest', 'models/Kitchen-Computer-Harvest.glb'],
   ['pdp8e', 'models/DEC-PDP-8E.glb'],
+  ['imsai-8080', 'models/IMSAI-8080.glb'],
+  ['adm-3a', 'models/Lear-Siegler-ADM-3A.glb'],
   ['altair-8800', 'models/Altair-8800.glb'],
   ['dectape', 'models/DEC-TU56H-PC04.glb'],
   ['floppy', 'models/Altair-88-DCDD.glb'],
