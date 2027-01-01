@@ -27,6 +27,19 @@
   text-wrap: balance;
   margin-bottom: 14px;
 }
+.machine-history .history-name {
+  color: var(--history-accent);
+  font-size: clamp(27px, 4vw, 30px);
+  letter-spacing: -.045em;
+}
+#history .history-name { color: #c92b1b; font-size: clamp(27px, 4vw, 31px); letter-spacing: -.063em }
+#history .history-name b {
+  color: var(--ink);
+  font-family: Inter, Arial, sans-serif;
+  font-weight: 740;
+  letter-spacing: -.045em;
+  margin-left: .1em;
+}
 .machine-history section { padding-bottom: 12px }
 .machine-history section + section { border-top: 1px solid var(--rule); padding-top: 16px }
 .machine-history h3 {

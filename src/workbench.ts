@@ -59,7 +59,7 @@ export interface Definition {
   devices: string
 }
 
-export function workbench(app: Museum, entry: Exhibit, def: Definition, back: () => void) {
+export function workbench(app: Museum, entry: Exhibit, def: Definition, back: () => void, home: HTMLAnchorElement) {
   const { icon, transcript, mechanics } = app
   const cpu = def.createMachine()
   const s = new Session(cpu)
@@ -70,6 +70,8 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
   root.innerHTML = template
   document.body.append(root)
   const get = <T extends HTMLElement = HTMLElement>(q: string) => root.querySelector<T>(q)!
+  home.dataset.cmd = 'gallery'
+  get('.wb-top h1').append(home)
   const el = <T extends HTMLElement = HTMLElement>(key: string) => get<T>('[data-el="' + key + '"]')
   const cmd = (key: string) => get<HTMLButtonElement>('[data-cmd="' + key + '"]')
   const canvas = el<HTMLCanvasElement>('canvas')
@@ -171,7 +173,6 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
     const request = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()
     request.catch(() => notice('Full screen is unavailable.'))
   })
-  on('gallery', back)
   on('guide', () => guide.showModal())
   on('closeGuide', () => guide.close())
   on('audio', () => { app.toggleSound(); audio() })
@@ -186,8 +187,6 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
     modal.onclick = event => { if (event.target === modal) modal.close() }
   }
 
-  el('name').textContent = entry.name
-  el('spec').textContent = [entry.year, entry.bits + '-bit', entry.memory].join('  /  ')
   el('intro').textContent = entry.summary
   el('syntax').textContent = def.syntax
   el('devices').textContent = def.devices

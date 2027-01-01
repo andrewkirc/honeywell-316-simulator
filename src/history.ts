@@ -1,4 +1,4 @@
-import type { Exhibit, HistoryView } from './exhibits-registry'
+import { builtIns, type Exhibit, type HistoryView } from './exhibits-registry'
 import './history.css'
 
 const symbols = { printer: 'printer', tape: 'tape', transport: 'drive', cable: 'cable' }
@@ -23,13 +23,23 @@ export function renderHistory(
     line.textContent = title
     host.append(line)
   }
-  label([entry.year, entry.name].filter(Boolean).join('  /  '))
-  entry.history.forEach(({ title, text, sources, view }, index) => {
+  // A contributed exhibit already has its name above the picture in the dialog.
+  const native = builtIns.some(id => id === entry.id)
+  const specs = [entry.year, entry.bits && entry.bits + '-bit', entry.memory].filter(Boolean)
+  if (specs.length) label(specs.join('  /  '))
+  entry.history.forEach(({ title: story, text, sources, view }, index) => {
     if (index === 1) label('Accessories')
     const section = document.createElement('section')
     const heading = document.createElement(index ? 'h3' : 'h2')
     if (view) heading.append(icon(symbols[view]))
-    heading.append(title)
+    const title = !index && native ? entry.name : story
+    if (!index && native) heading.className = 'history-name'
+    if (!index && entry.id === 'h316' && title.includes(' ')) {
+      const split = title.lastIndexOf(' ')
+      const model = document.createElement('b')
+      model.textContent = title.slice(split + 1)
+      heading.append(title.slice(0, split + 1), model)
+    } else heading.append(title)
     section.append(heading)
     for (const paragraph of text.split(/\n\s*\n/)) {
       const p = document.createElement('p')

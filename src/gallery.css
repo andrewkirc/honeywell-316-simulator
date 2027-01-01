@@ -14,23 +14,9 @@
 .museum-update a { display: inline-flex; align-items: center; gap: 3px; color: #932e18 }
 .museum-update svg { width: 15px; height: 15px }
 .museum-update button { width: 32px; height: 32px; flex: none }
-#gallery-open { margin-right: 6px }
-@media (max-width: 915px) {
-  #gallery-open { width: 35px; margin: 0 }
-  #gallery-open span { display: none }
-}
-@media (max-width: 645px) {
-  .title-tail { display: none }
-}
-@media (max-width: 390px) {
+@media (max-width: 490px) {
   body > header { padding-inline: 10px; gap: 5px }
-  body > header h1 { gap: 5px }
-  body > header .logo, body > header h1 b { font-size: 22px }
-  #gallery-open, #guide, .tools button, .tools a { width: 31px }
-}
-@media (max-width: 340px) {
-  body > header .logo, body > header h1 b { font-size: 19px }
-  #gallery-open, #guide, .tools button, .tools a { width: 28px }
+  #guide, .tools button, .tools a { width: clamp(30px, 8vw, 35px) }
 }
 body:has(#gallery[open]) { overflow: hidden }
 #gallery, #guest-console {
@@ -48,24 +34,41 @@ body:has(#gallery[open]) { overflow: hidden }
 }
 #gallery::backdrop, #guest-console::backdrop { background: #f8f5ed; backdrop-filter: none }
 #guest-console[open] { display: flex; flex-direction: column }
+#guest-console .modal-title { padding: 6px clamp(12px, 2.5vw, 32px) }
+#guest-console h1 { margin-right: auto }
+#guest-name { padding: 6px 12px; text-align: center; font-size: 16px }
 #guest-console iframe { width: 100%; border: 0; flex: 1; min-height: 0; background: white }
 #guest-name, #exhibit-name { overflow-wrap: anywhere; min-width: 0 }
 #guest-console .close, #exhibit-dialog .close { flex: none }
 .gallery-wrap { width: min(91.8%, 1160px); margin: auto }
-.gallery-top { border-bottom: 1px solid #d5d0c4 }
+.gallery-top { border-bottom: 1px solid #d5d0c4; background: inherit }
 .gallery-top .gallery-wrap, .museum-name, .gallery-heading, .gallery-views,
 .gallery-action { display: flex; align-items: center }
 .gallery-top .gallery-wrap { min-height: clamp(68px, 7vw, 90px); justify-content: space-between }
 .museum-name {
-  font: 900 clamp(22px, 2.25vw, 30px)/1 'Roboto Slab', Georgia, serif;
+  font: 900 clamp(22px, 2.25vw, 30px)/1.08 'Roboto Slab', Georgia, serif;
+  color: #252521;
+  text-decoration: none;
+  text-wrap: balance;
+  min-height: 44px;
+  border-radius: 4px;
   letter-spacing: -.055em;
   gap: .42em;
 }
+.museum-name:hover { color: #b43921 }
 .museum-name svg { width: 1.34em; height: 1.07em; color: #b43921 }
 @media (max-width: 490px) {
   .museum-name { font-size: clamp(16px, 5vw, 22px) }
+  header .museum-name, .wb-top .museum-name { font-size: clamp(16px, 5vw - 2px, 22px) }
   .gallery-top .gallery-wrap { gap: 8px }
 }
+@media (max-width: 355px) {
+  header .museum-name, .wb-top .museum-name { font-size: 18px }
+}
+.gallery-top, body > header, .wb-top { position: sticky; top: 0; z-index: 3 }
+.wb-top { background: var(--paper) }
+#gallery { scroll-padding-top: clamp(68px, 7vw, 90px) }
+html, .workbench { scroll-padding-top: 62px }
 #gallery-guide { font-size: clamp(14px, 1.42vw, 17px); min-height: 42px }
 #gallery-guide svg { width: 1.3em; height: 1.3em }
 .gallery-content { padding-block: clamp(32px, 3.9vw, 52px) 56px }

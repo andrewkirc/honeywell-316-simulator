@@ -16,12 +16,9 @@
   </head>
   <body>
     <header>
-      <h1><span class="logo">Honeywell</span> <b>316</b><span class="title-tail">Simulator</span></h1>
+      <h1></h1>
       <div class="tools">
-        <button id="gallery-open" aria-label="Computer gallery" aria-haspopup="dialog" title="Computer gallery">
-          <i data-i="gallery"></i><span>Gallery</span>
-        </button>
-        <button id="guide"><i data-i="book"></i><span>Operator guide</span></button>
+        <button id="guide" aria-label="Operator guide" title="Operator guide"><i data-i="book"></i><span>Operator guide</span></button>
         <a
           href="https://github.com/andrewkirc/honeywell-316-simulator"
           target="_blank"
@@ -778,14 +775,14 @@
     <dialog id="gallery" aria-labelledby="gallery-heading">
       <div class="gallery-top">
         <div class="gallery-wrap">
-          <div class="museum-name">
+          <h1><a class="museum-name" href="#gallery/list" title="Choose a computer in list view">
             <svg viewBox="0 0 38 28" aria-hidden="true">
               <rect fill="currentColor" width="38" height="28" rx="1"/>
               <path stroke="#f8f5ed" stroke-linecap="round" style="stroke-width:3.4"
                 d="M5 6h.01m14 0h.01m7 0h.01M5 12h.01m7 0h.01m14 0h.01m7 0h.01M12 22h.01m7 0h.01m14 0h.01"/>
               <path stroke="#f8f5ed" stroke-linecap="round" d="M5 17h.01m7 0h.01m7 0h.01m7 0h.01m7 0h.01"/>
-            </svg>3D Museum of Computing
-          </div>
+            </svg><span>3D Museum of Computing</span>
+          </a></h1>
           <button id="gallery-guide" aria-haspopup="dialog"><i data-i="help"></i>Guide</button>
         </div>
       </div>
@@ -809,7 +806,7 @@
         <p>Choose a computer to start with its <strong>History</strong>. Select <strong>View in 3D</strong> to inspect an accessory, or expand <strong>Sources</strong> to find the original documents. Links open online in a new tab.</p>
         <p>Switch to <strong>Console</strong> and press <strong>Run</strong> to start the loaded program. Select a front panel to operate its switches, or use the equivalent controls beside the model.</p>
         <p>Each computer lists its own <strong>Programs</strong> and <strong>Tapes</strong> when available. Use the controls on its card to go straight there. The same tape reader can serve different computers, but the recorded instructions and boot formats can differ.</p>
-          <p>Select Gallery to return. The three built-in computers pause and keep their memory, paper, tape and editor drafts while you visit another. Save your source before closing the page.</p>
+        <p>Select <strong>3D Museum of Computing</strong> in the top bar to return to the computer list. The three built-in computers pause and keep their memory, paper, tape and editor drafts while you visit another. Save your source before closing the page.</p>
         <p>Want to add a computer? A description and credit are enough for a first exhibit. Add a picture or a standalone simulator when it’s ready.</p>
         <a href="https://github.com/andrewkirc/honeywell-316-simulator" target="_blank" rel="noopener noreferrer">Project on GitHub</a>
       </div>
@@ -829,10 +826,11 @@
       </div>
     </dialog>
     <dialog id="guest-console" aria-labelledby="guest-name">
-      <div class="row modal-title"><h3 id="guest-name"></h3>
+      <div class="row modal-title"><h1></h1>
         <button id="guest-history" aria-haspopup="dialog" hidden>History</button>
-        <button class="close outline"><i data-i="left"></i>Gallery</button>
+        <button class="square close" aria-label="Close exhibit"><i data-i="x"></i></button>
       </div>
+      <h3 id="guest-name"></h3>
     </dialog>
     <div id="toast" hidden role="status"></div>
     <script type="module" src="/src/main.ts"></script>

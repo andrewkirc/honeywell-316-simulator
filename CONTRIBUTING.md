@@ -91,7 +91,7 @@ The host passes only the requested view. Embed the guest's own programs and tape
 
 ## Standalone consoles
 
-The gallery loads the contributed HTML only after a visitor selects it, inside an iframe with `sandbox="allow-scripts"`. Embed your code, styles, fonts, assets and notices. Avoid runtime imports, external fetches, remote scripts, storage assumptions, navigation of the parent and requests for credentials. Code runs in its own document with no same-origin access. Returning to the gallery removes that document and ends the session. Keep keyboard handlers inside the frame. The host provides a Gallery button.
+The gallery loads the contributed HTML only after a visitor selects it, inside an iframe with `sandbox="allow-scripts"`. Embed your code, styles, fonts, assets and notices. Avoid runtime imports, external fetches, remote scripts, storage assumptions, navigation of the parent and requests for credentials. Code runs in its own document with no same-origin access. Returning to the gallery removes that document and ends the session. Keep keyboard handlers inside the frame. The host provides the museum title link back to the computer list and a close button.
 
 A standalone console owns its instruction set, timing, devices and display. Any language or toolchain that produces this single HTML file can work. Include editable source, repeatable build instructions and tests. This first integration does not expose the H316 device objects to guests. Extra simulator bytes add to the offline download, so check the size before submitting.
 

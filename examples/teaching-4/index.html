@@ -176,6 +176,11 @@ function step(cpu, program) {
 }
 </script>
 <script>
+// In the museum, the surrounding navigation already names the museum and computer.
+if (window.name.startsWith('core-memory:')) {
+  document.querySelector('header span').textContent = 'Four-bit console'
+  document.querySelector('h1').hidden = true
+}
 const byId = id => document.getElementById(id)
 const switches = [...document.querySelectorAll('.bits button')]
 const source = byId('source')

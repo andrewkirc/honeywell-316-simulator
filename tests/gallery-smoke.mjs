@@ -39,10 +39,32 @@ try {
     for (const intro of await page.locator('.gallery-intro').all()) assert.ok(await intro.isVisible())
   }
 
+  async function homeLink(header) {
+    const link = page.locator(header).getByRole('link', { name: '3D Museum of Computing', exact: true })
+    await link.waitFor()
+    assert.equal(await link.getAttribute('href'), '#gallery/list')
+    assert.ok(await link.evaluate(el => {
+      const box = el.getBoundingClientRect()
+      const controls = el.closest('h1').nextElementSibling.getBoundingClientRect()
+      return box.left >= 0 && box.right < controls.left && controls.right <= innerWidth + 1
+    }), 'Museum name and controls must fit in ' + header)
+    return link
+  }
+
+  async function checkList() {
+    await visible('#gallery[open] #computers.as-list')
+    assert.equal(new URL(page.url()).hash, '#gallery/list')
+    assert.equal(await page.getAttribute('#gallery-list', 'aria-pressed'), 'true')
+    assert.equal(await page.getAttribute('#gallery-grid', 'aria-pressed'), 'false')
+    assert.equal(await page.title(), '3D Museum of Computing')
+    await visible('#gallery-heading:focus')
+  }
+
   async function details(id, name) {
     await machine(id)
     await checkWidth('.workbench[open]')
-    assert.match(await page.locator('.workbench[open] [data-el=name]').innerText(), name)
+    await homeLink('.workbench[open] .wb-top')
+    assert.match(await page.locator('.workbench[open] .history-name').innerText(), name)
     assert.equal(new URL(page.url()).hash, '#' + id + '/history')
     assert.equal(await page.getAttribute('.workbench[open] [data-cmd=history]', 'aria-pressed'), 'true')
     await visible('.workbench[open] .machine-history h2')
@@ -65,8 +87,8 @@ try {
   await click('[data-tab="editor"]')
   const draft = 'ORG 100\nHLT\n; Unsaved gallery test'
   await page.fill('#source', draft)
-  await click('#gallery-open')
-  await visible('#gallery[open]')
+  await (await homeLink('body > header')).press('Enter')
+  await checkList()
   assert.equal(await page.locator('.gallery-top [data-tool]').count(), 0)
   assert.equal(await page.locator('[data-machine=h316] [data-tool]').count(), 2)
   assert.equal(await page.locator('[data-machine=pdp8e] [data-tool], [data-machine=altair-8800] [data-tool]').count(), 4)
@@ -83,6 +105,8 @@ try {
   assert.equal(await page.getAttribute('[data-tab=history]', 'aria-pressed'), 'true')
   await hidden('#console')
   await visible('#history h2')
+  assert.equal(await page.textContent('#history .history-name'), 'Honeywell 316')
+  assert.equal(await page.textContent('#history .history-name b'), '316')
   await click('#history [data-inspect=printer]')
   await visible('#history [data-inspect=tape]')
   assert.equal(await page.textContent('#r0'), edited)
@@ -111,12 +135,15 @@ try {
   await page.goto(base + '#gallery')
   await visible('#gallery[open]')
   assert.equal(await page.title(), '3D Museum of Computing')
-  assert.equal((await page.textContent('.museum-name')).trim(), '3D Museum of Computing')
   assert.equal(await page.getAttribute('#museum-guide a', 'href'), 'https://github.com/andrewkirc/honeywell-316-simulator')
-  assert.ok(await page.locator('.museum-name').evaluate((el) =>
-    el.getBoundingClientRect().right < document.querySelector('#gallery-guide').getBoundingClientRect().left))
+  await layout('grid')
+  await (await homeLink('.gallery-top')).click()
+  await checkList()
+  await page.reload()
+  await checkList()
   await layout('list')
   await layout('grid')
+  assert.equal(new URL(page.url()).hash, '#gallery')
   await details('pdp8e', /PDP.8\/?E/i)
   await click('#gallery-guide')
   await checkWidth('#museum-guide')
@@ -146,10 +173,10 @@ try {
 
   await page.goto('about:blank')
   await page.setViewportSize({ width: 320, height: 720 })
-  for (const [id, title, reader, drive] of [
-    ['h316', 'ARPANET', 'Paper tape', 'Magnetic tape'],
-    ['pdp8e', 'lab', 'PC04', 'TU56H'],
-    ['altair-8800', 'magazine', 'Roytron', '88-DCDD'],
+  for (const [id, title, specs, reader, drive] of [
+    ['h316', 'Honeywell 316', '1969  /  16-bit  /  4K words', 'Paper tape', 'Magnetic tape'],
+    ['pdp8e', 'DEC PDP-8/E', '1970  /  12-bit  /  4K words', 'PC04', 'TU56H'],
+    ['altair-8800', 'Altair 8800', '1975  /  8-bit  /  4 KB', 'Roytron', '88-DCDD'],
   ]) {
     await page.goto(base + '#' + id + '/history')
     const h = id === 'h316'
@@ -159,7 +186,8 @@ try {
     await checkWidth(bar)
     assert.equal(await page.locator(bar + ' button').first().innerText(), 'History')
     await checkWidth(root + ' .machine-history')
-    assert.ok((await article.locator('h2').innerText()).includes(title))
+    assert.equal(await article.locator('h2').innerText(), title)
+    assert.equal(await article.locator('.history-label').first().textContent(), specs)
     for (const part of ['ASR-33', reader, drive, 'connection'])
       assert.ok((await article.innerText()).includes(part), part)
     for (const section of await article.locator('section').all()) {
@@ -184,6 +212,10 @@ try {
       await article.locator('.history-resume').click()
       assert.ok(await article.locator('h3:focus').isVisible())
     }
+    await (await homeLink(h ? 'body > header' : root + ' .wb-top')).click()
+    await checkList()
+    await hidden('.workbench[open]')
+    await layout('grid')
     await page.goto('about:blank')
   }
   await page.goto(base + '#program=lunar')

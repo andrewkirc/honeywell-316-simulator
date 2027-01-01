@@ -10,7 +10,7 @@ Explore the Honeywell 316, [DEC PDP-8/E](https://andrewkirc.github.io/honeywell-
 
 ## Explore the collection
 
-Choose **Gallery** in the simulator header or add `#gallery` to the simulator URL. Switch between model portraits and a compact list. The selected layout persists when browser storage is available.
+Select **3D Museum of Computing** in the top bar to return to the [computer list](https://andrewkirc.github.io/honeywell-316-simulator/#gallery/list). Use the layout buttons to switch between model portraits and a compact list. The gallery remembers your choice when browser storage is available. The title link opens the list without changing that preference.
 
 Choose a computer in either gallery layout to open its **History** tab. Each story covers the computer and its accessories. Choose **View in 3D** to inspect one without loading a program. Expand **Sources** beneath a passage to see its references. The stories and citations are available offline. The linked documents open online in a new tab.
 

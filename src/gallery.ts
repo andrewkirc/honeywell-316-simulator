@@ -8,8 +8,10 @@ import type { Exhibit, MachineTool } from './exhibits-registry'
 const el = (id: string) => document.getElementById(id)!
 const dialog = (id: string) => el(id) as HTMLDialogElement
 const route = () => location.hash.slice(1).split('/')
+const listHash = '#gallery/list'
+const inGallery = () => location.hash === '#gallery' || location.hash === listHash
 export const startsInGallery = !!definition(route()[0]) ||
-  location.hash === '#gallery' || (import.meta.env.MODE === 'gallery' && !location.hash)
+  inGallery() || (import.meta.env.MODE === 'gallery' && !location.hash)
 
 function span(className: string, text = '') {
   const item = document.createElement('span')
@@ -48,24 +50,49 @@ export function setupGallery(app: Museum & {
   const machines: Exhibit[] = JSON.parse(el('machines').textContent!)
   const storageKey = 'core-memory.gallery.layout'
   let built = false
-  let fromLink = false
   const sessions = new Map<string, ReturnType<typeof workbench>>()
   let active: ReturnType<typeof workbench> | undefined
   function replace(hash: string) {
     try { history.replaceState(null, '', hash) }
     catch { location.hash = hash }
   }
-  function returnToGallery() {
+  function returnToGallery(list = false) {
     active?.close()
     active = undefined
+    if (guest.open) guest.close()
+    enter()
     document.title = museumTitle
-    fromLink = true
-    replace('#gallery')
+    const hash = list ? listHash : '#gallery'
+    if (location.hash !== hash) replace(hash)
+    if (list) {
+      // A trip home should not overwrite the visitor's saved layout preference.
+      layout(true)
+      gallery.scrollTop = 0
+      el('gallery-heading').focus({ preventScroll: true })
+    }
   }
+
+  // Reuse the gallery's title and artwork in every full-screen exhibit.
+  const home = gallery.querySelector<HTMLAnchorElement>('.museum-name')!
+  home.onclick = event => {
+    if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    returnToGallery(true)
+  }
+  function museumLink() {
+    const link = home.cloneNode(true) as HTMLAnchorElement
+    link.onclick = home.onclick
+    return link
+  }
+  const hostLink = museumLink()
+  hostLink.id = 'gallery-open'
+  document.querySelector('body > header h1')!.append(hostLink)
+  guest.querySelector('h1')!.append(museumLink())
+
   function openMachine(entry: Exhibit, tool?: MachineTool, link?: string) {
     const def = definition(entry.id)!
     active?.close()
-    active = sessions.get(entry.id) ?? workbench(app, entry, def, returnToGallery)
+    active = sessions.get(entry.id) ?? workbench(app, entry, def, returnToGallery, museumLink())
     sessions.set(entry.id, active)
     document.title = entry.name + ' · ' + museumTitle
     if (!link && location.hash !== '#' + entry.id) replace('#' + entry.id)
@@ -81,6 +108,7 @@ export function setupGallery(app: Museum & {
   for (const mode of ['grid', 'list']) {
     el('gallery-' + mode).onclick = () => {
       layout(mode === 'list')
+      if (mode === 'grid' && location.hash === listHash) replace('#gallery')
       try {
         localStorage.setItem(storageKey, mode)
       } catch {
@@ -183,7 +211,6 @@ export function setupGallery(app: Museum & {
       }
       built = true
     }
-    fromLink = location.hash === '#gallery'
     document.title = museumTitle
     gallery.showModal()
     app.pause()
@@ -194,18 +221,11 @@ export function setupGallery(app: Museum & {
     active = undefined
     for (const d of [guide, details, guest, gallery]) if (d.open) d.close()
     document.title = consoleTitle
-    if (fromLink && location.hash === '#gallery') {
-      try {
-        history.replaceState(null, '', '#h316')
-      } catch {
-        location.hash = 'h316'
-      }
-    }
+    if (inGallery()) replace('#h316')
     app.returnToHost()
     next?.()
   }
 
-  el('gallery-open').onclick = enter
   el('gallery-guide').onclick = () => guide.showModal()
   gallery.oncancel = (event) => {
     event.preventDefault()
@@ -217,10 +237,8 @@ export function setupGallery(app: Museum & {
     if (entry) {
       enter()
       openMachine(entry, undefined, link)
-    } else if (location.hash === '#gallery') {
-      if (active) returnToGallery()
-      enter()
-    } else if (gallery.open) leave()
+    } else if (inGallery()) returnToGallery(location.hash === listHash)
+    else if (gallery.open) leave()
   }
   window.addEventListener('hashchange', visit)
   if (startsInGallery) {
