@@ -1,7 +1,8 @@
 import { cameraGestures } from './camera-gestures'
+import { contactShading } from './contact'
 import * as T from 'three'
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
-import { makeCabinet, panelCenter, panelTilt, counterHeight, shadowPlane } from './cabinet'
+import { shadeHardware, studio } from './studio'
+import { makeCabinet, panelCenter, panelScale, panelTilt, counterHeight, shadowPlane } from './cabinet'
 import { makePanel, type PanelState } from './panel'
 import { makeCookbook, type CoverId } from './cookbook'
 import type { Menu } from '../machines/h316/programs/lessons'
@@ -13,7 +14,7 @@ import { installDrive, visiblePart } from './drive-model'
 import type { RemovableDrive } from './storage'
 import { makeReel } from '../machines/h316/drive-model'
 
-export type View = 'overview' | 'panel' | 'book' | 'printer' | 'cable' | 'tape' | 'transport'
+export type View = 'overview' | 'pedestal' | 'panel' | 'book' | 'printer' | 'cable' | 'tape' | 'transport'
 
 export function createViewer(
   canvas: HTMLCanvasElement,
@@ -32,12 +33,15 @@ export function createViewer(
   const cabinet = makeCabinet(),
     panel = makePanel(),
     book = makeCookbook()
+  panel.group.scale.setScalar(panelScale)
   panel.group.rotation.x = panelTilt
   panel.group.position.copy(panelCenter)
   book.group.position.set(0, counterHeight + 0.001, 2.93)
   book.group.visible = false
   const computer = new T.Group()
-  computer.add(cabinet, panel.group, book.group, shadowPlane())
+  const pedestalShadow = shadowPlane()
+  pedestalShadow.scale.set(.95, .926, 1)
+  computer.add(cabinet, panel.group, book.group, pedestalShadow)
   const tty = makeTeletype()
   const standShadow = shadowPlane()
   standShadow.scale.set(0.63, 0.48, 1)
@@ -49,46 +53,9 @@ export function createViewer(
   cable.add(cableShadow(cable))
   scene.add(computer, tty.group, cable)
 
-  const pmrem = new T.PMREMGenerator(renderer)
-  const room = new RoomEnvironment()
-  const reflections = pmrem.fromScene(room, 0.04)
-  scene.environment = reflections.texture
-  scene.environmentIntensity = 0.24
-  room.dispose()
-  pmrem.dispose()
-  const light = (x: number, y: number, z: number, c: number, power: number) => {
-    const l = new T.DirectionalLight(c, power)
-    l.position.set(x, y, z)
-    scene.add(l)
-    return l
-  }
-  scene.add(new T.HemisphereLight(0xfff9ed, 0xf0e3d9, 0.49))
-  const key = light(-5, 8, 4, 0xfffbf6, 1.28)
-  // Keep the small cast shadows on the keyboard and hand-built mechanisms.
-  key.target.position.set(tx, 5.8, tz)
-  scene.add(key.target)
-  key.position.add(key.target.position)
-  renderer.shadowMap.enabled = true
-  renderer.shadowMap.type = T.PCFSoftShadowMap
-  key.castShadow = true
-  Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -6, near: 1, far: 22 })
-  key.shadow.mapSize.set(1024, 1024)
-  key.shadow.normalBias = 0.008
-  key.shadow.bias = -0.00035
-  key.shadow.intensity = 0.66
-  tty.group.traverse((obj) => {
-    if (obj instanceof T.Mesh && obj.material.visible && !obj.material.transparent) {
-      obj.castShadow = obj.receiveShadow = true
-    }
-  })
-  light(4, 5, -5, 0xf1f5ff, 0.59)
-  light(1, 1, 6, 0xfff8ee, 0.18)
-  const bounce = new T.PointLight(0xfff7e6, 6, 11)
-  bounce.position.set(-5.5, 1.15, 5.9)
-  scene.add(bounce)
-  const highlight = new T.PointLight(0xf1f4ff, 15, 10)
-  highlight.position.set(4.2, 9.4, -4)
-  scene.add(highlight)
+  const lighting = studio(renderer, scene, 0)
+  const render = contactShading(renderer, scene, camera)
+  for (const root of [computer, tty.group, cable]) shadeHardware(root)
 
   let dirty = true, pending = 0
   const instant = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -101,7 +68,8 @@ export function createViewer(
   const presets = {
     transport: deck.focus,
     overview: { yaw: -.17, pitch: .245, x: -.35, y: 5.67, z: -.42, height: 16.8, width: 21.15 },
-    panel: { x: 0, yaw: 0, pitch: 0.883, y: panelCenter.y, z: panelCenter.z, height: 2.7, width: 4.7 },
+    pedestal: { yaw: -.58, pitch: .34, x: .02, y: 3.12, z: 0, height: 9.88, width: 10.65 },
+    panel: { x: 0, yaw: 0, pitch: 0.883, y: panelCenter.y, z: panelCenter.z, height: 2.7 * panelScale, width: 4.7 * panelScale },
     cable: { x: 4.14, yaw: Math.PI - 0.115, pitch: 0.31, y: 2.71, z: -2.82, height: 9.25, width: 11.3 },
     tape: {
       x: tx - 1.82 * Math.cos(angle) + 0.85 * Math.sin(angle),
@@ -121,7 +89,7 @@ export function createViewer(
       height: 4.75,
       width: 5.35,
     },
-    book: { x: 0, yaw: 0, pitch: 1.37, y: 6.2, z: 2.83, height: 3.85, width: 5.45 },
+    book: { x: 0, yaw: 0, pitch: 1.37, y: counterHeight + .15, z: 2.83, height: 3.85, width: 5.45 },
   }
   let view: View = 'overview'
   let state = { ...presets.overview },
@@ -159,7 +127,9 @@ export function createViewer(
       const xz = Math.cos(pitch) * radius
       camera.position.set(x + Math.sin(yaw) * xz, y + Math.sin(pitch) * radius, z + Math.cos(yaw) * xz)
       camera.lookAt(x, y, z)
-      renderer.render(scene, camera)
+      const solo = view === 'pedestal'
+      lighting(view, presets[view], wide ? 15 : solo ? 7 : view === 'transport' ? 5 : terminal ? 4.3 : 3.2, wide || solo)
+      render()
       deck.copyFrame(camera)
       dirty = false
     }
@@ -203,8 +173,10 @@ export function createViewer(
     if (view === 'overview') {
       const closeness = T.MathUtils.clamp((1 - scale) * 2.16, 0, 1)
       goal.x = presets.overview.x * (1 - closeness)
-      goal.y = presets.overview.y + .76 * closeness
+      goal.y = presets.overview.y + .22 * closeness
       goal.z = presets.overview.z + 0.45 * closeness
+    } else if (view === 'pedestal') {
+      goal.y = presets.pedestal.y + 2.51 * T.MathUtils.smoothstep(1 - scale, 0, .46)
     } else if (view === 'printer') {
       const closeness = T.MathUtils.clamp((1 - scale) * 2.2, 0, 1)
       goal.y = presets.printer.y + 0.6 * closeness
@@ -245,13 +217,14 @@ export function createViewer(
         return view !== 'tape' && action.startsWith('tape-') ? 'tape' : action
       }
       if (obj === panel.group && view !== 'panel') return 'panel'
+      if (obj === cabinet && view === 'overview') return 'pedestal'
       obj = obj.parent
     }
     return ''
   }
   function orbit(dx: number, dy: number) {
     goal.yaw -= dx * 0.008
-    goal.pitch = T.MathUtils.clamp(goal.pitch + dy * 0.006, 0.025, 1.53)
+    goal.pitch = T.MathUtils.clamp(goal.pitch + dy * 0.006, view === 'pedestal' ? -.57 : .025, 1.53)
     invalidate()
   }
   cameraGestures(canvas, hit, hover, action => action === 'panel' ? lookAt('panel') : click(action), zoom, orbit)

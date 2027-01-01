@@ -1,3 +1,4 @@
+import { shadeHardware } from './studio'
 import * as T from 'three'
 import { shadowPlane } from './cabinet'
 import type { RemovableDrive } from './storage'
@@ -118,10 +119,7 @@ export function installDrive(scene: T.Scene, canvas: HTMLCanvasElement, spec: Dr
   const model = spec.make()
   const group = model.group
   group.position.set(spec.x, spec.y, spec.z)
-  group.traverse(o => {
-    if (o instanceof T.Mesh && o.material.visible && !o.material.transparent)
-      o.castShadow = o.receiveShadow = true
-  })
+  shadeHardware(group)
   const shadow = shadowPlane()
   shadow.position.set(spec.x, spec.y + .004, spec.z - spec.depth / 2)
   shadow.scale.set(spec.width / 5.1, spec.depth / 7, 1)

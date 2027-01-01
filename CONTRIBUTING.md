@@ -94,3 +94,9 @@ A standalone console owns its instruction set, timing, devices and display. Any 
 - Record what works, what is approximate, a short example a reviewer can run, and the expected result. Add at least one instruction or I/O test for a simulator.
 - Check keyboard and touch controls, readable labels and returning to the gallery. Verify that H316 links, saved programs and offline startup are intact.
 - Submit a pull request with the source and results. Maintainers should review HTML and scripts before running contributions. The sandbox is only one precaution. Build the tracked offline HTML after review to avoid conflicts between contributions.
+
+## Documenting a physical model
+
+Record the specific version, the units and a reference for each important dimension or distinguishing feature in the exhibit's README. Identify later peripherals, optional equipment, estimates and museum controls. The [model guide](docs/MODELS.md) gives examples. A photograph of a different cabinet revision can be misleading even when the model number matches.
+
+For built-in models, [the portrait renderer](scripts/portrait.ts) frames the CPU alone. Run `npm run posters` after geometry changes. It writes only the three built-in portraits and the Honeywell fallback images. Contributors can still supply a poster in any supported format, or leave it blank. The workbench also accepts an optional `terminalOutlet` coordinate in scene units for the rear cable. Use the assembled cabinet height if it sits on a disk drive.

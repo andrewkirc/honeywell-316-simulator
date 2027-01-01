@@ -1,11 +1,17 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 
-// One model unit is roughly five inches. The top and skirt are lofted
-// surfaces so the red lip, writing surface and recessed controls meet.
-export const panelCenter = new T.Vector3(0, 6.47, 0.63)
-export const panelTilt = -0.98
-export const counterHeight = 6.028
+import { batch, disc, place } from './model-parts'
+
+// CHM X579.85: 33 high x 25 wide x 43 deep. Retain the undistorted
+// control drawing and fit the flanks and writing ledge around it.
+export const panelScale = 5 / 5.54
+const lift = 6.6 - 7.11 * panelScale
+const drawingCenter = new T.Vector3(0, 6.47, .63)
+export const panelCenter = drawingCenter.clone().multiplyScalar(panelScale)
+panelCenter.y += lift
+export const panelTilt = -.98
+export const counterHeight = lift + 6.028 * panelScale
 const pi = Math.PI
 
 function surface(rows: number[][][], mat: T.Material, reverse = false) {
@@ -41,7 +47,11 @@ function paint(w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => vo
 function grain() {
   const n = 256
   const data = new Uint8Array(n * n)
-  for (let i = 0; i < data.length; i++) data[i] = 255 * Math.random()
+  let seed = 316
+  for (let i = 0; i < data.length; i++) {
+    seed = Math.imul(seed, 1664525) + 1013904223 | 0
+    data[i] = seed >>> 24
+  }
   const tex = new T.DataTexture(data, n, n, T.RedFormat)
   tex.wrapS = tex.wrapT = T.RepeatWrapping
   tex.minFilter = T.LinearMipmapLinearFilter
@@ -59,98 +69,44 @@ function block(mat: T.Material, x: number, y: number, z: number, w: number, h: n
   return box
 }
 
-function plaque(text: string, sub = '') {
-  const texture = paint(1024, 216, (c) => {
-    const bg = c.createLinearGradient(0, 0, 0, 216)
-    bg.addColorStop(0, '#fffaec')
-    bg.addColorStop(0.52, '#d2cec1')
-    bg.addColorStop(1, '#fff8e8')
-    c.fillStyle = bg
-    c.fillRect(0, 0, 1024, 216)
-    c.fillStyle = '#191915'
-    c.fillRect(10, 10, 1004, 196)
-    c.fillStyle = bg
-    c.font = 'bold 125px Arial'
-    c.textAlign = 'center'
-    c.fillText(text, 512, sub ? 127 : 152, 945)
-    if (sub) {
-      c.font = 'bold 44px monospace'
-      c.fillText(sub, 512, 188)
-    }
-  })
-  return new T.MeshStandardMaterial({ map: texture, roughness: 0.38, metalness: 0.34 })
-}
-
-function grilleTexture() {
-  return paint(1024, 1024, (c) => {
-    // Shadowed louvres cut into the access panels.
-    for (let i = 0; i < 18; i++)
-      for (let j = 0; j < 3; j++) {
-        const x = 341 * j + 6,
-          y = 56 * i
-        const slot = c.createLinearGradient(0, y, 0, y + 51)
-        slot.addColorStop(0, '#1f1d1d')
-        slot.addColorStop(0.17, '#050506')
-        slot.addColorStop(0.58, '#0d0d0e')
-        slot.addColorStop(0.6, '#666464')
-        slot.addColorStop(0.99, 'rgba(105,101,93,0)')
-        c.beginPath()
-        c.roundRect(x, y, 326, 51, 16)
-        c.fillStyle = slot
-        c.fill()
-      }
-  })
-}
-
+// The plinth is a thin floor plate and a continuous flared column, visible
+// in Honeywell's three-configuration photo. No external side-vent doors.
 function base() {
   const part = new T.Group()
-  const m = paintMetal(0x28292a, 0.395, 0.19)
-  const noise = grain()
-  m.bumpMap = noise
-  m.bumpScale = 0.014
-  const trim = paintMetal(0x101011, 0.4, 0.32),
-    sole = paintMetal(0x181818, 0.74)
-  const dark = paintMetal(0x0e0e0e, 0.8),
-    steel = paintMetal(0xc7bcaa, 0.28, 0.78)
-  const door = paintMetal(0x303133, 0.41, 0.26)
-  const grille = new T.MeshStandardMaterial({ map: grilleTexture(), transparent: true, depthWrite: false })
-  const fastener = (p: T.Object3D, x: number, y: number, z: number, sz: number) => {
-    const face = new T.Mesh(new T.CylinderGeometry(sz, sz, 0.024, 24), steel)
-    face.rotation.x = pi / 2
-    face.position.set(x, y, z)
-    const cut = block(dark, x, y, z + 0.0125, sz * 1.55, sz * 0.22, 0.001)
-    cut.rotation.z = Math.sin(x * 23 + y) * 2
-    p.add(face, cut)
-  }
+  const satin = paintMetal(0x232428, .43, .14)
+  satin.bumpMap = grain()
+  satin.bumpScale = .0035
+  const rubber = paintMetal(0x111115, .78)
+  const metal = paintMetal(0x848685, .33, .65)
+  const deck = lift + 5.753 * panelScale
   part.add(
-    block(sole, 0, 0.087, 0, 4.94, 0.17, 6.99, 0.065),
-    block(trim, 0, 0.19, 0, 5.22, 0.135, 7.25, 0.058),
-    block(m, 0, 0.282, 0, 5.22, 0.105, 7.25, 0.048),
+    block(rubber, 0, .029, 0, 4.62, .058, 6.28, .025),
+    block(satin, 0, .084, 0, 4.8, .081, 6.46, .04),
   )
-  // Radiused corners of each horizontal cross-section. Varying the
-  // fore/aft flare independently gives the characteristic pedestal waist.
+  // Sections follow the tangent at the foot and open gradually towards
+  // the overhang. Use local vertex shading in the underside of the bell.
   const sections = [
-    [0.323, 2.57, 3.58, 0.13],
-    [0.34, 2.56, 3.54, 0.13],
-    [0.362, 2.43, 3.2, 0.13],
-    [0.39, 2.33, 2.91, 0.14],
-    [0.438, 2.23, 2.66, 0.16],
-    [0.52, 2.15, 2.47, 0.17],
-    [0.64, 2.09, 2.34, 0.18],
-    [0.81, 2.054, 2.27, 0.18],
-    [1, 2.04, 2.25, 0.18],
-    [1.32, 2.04, 2.25, 0.18],
-    [2.75, 2.04, 2.25, 0.18],
-    [3.64, 2.04, 2.25, 0.18],
-    [4.5, 2.04, 2.25, 0.18],
-    [4.75, 2.042, 2.255, 0.18],
-    [4.98, 2.06, 2.28, 0.18],
-    [5.14, 2.092, 2.335, 0.18],
-    [5.28, 2.15, 2.422, 0.19],
-    [5.41, 2.245, 2.56, 0.19],
-    [5.54, 2.366, 2.775, 0.2],
-    [5.69, 2.55, 3.1, 0.2],
-    [5.76, 2.62, 3.28, 0.2],
+    [.117, 2.386, 3.21, .092],
+    [.135, 2.369, 3.19, .093],
+    [.149, 2.32, 3.04, .093],
+    [.165, 2.16, 2.75, .095],
+    [.187, 1.951, 2.47, .10],
+    [.228, 1.83, 2.294, .106],
+    [.286, 1.75, 2.17, .11],
+    [.36, 1.704, 2.087, .115],
+    [.47, 1.675, 2.027, .116],
+    [.61, 1.666, 1.998, .116],
+    [.83, 1.67, 1.993, .116],
+    [1.25, 1.693, 2.014, .12],
+    [1.82, 1.737, 2.06, .126],
+    [2.6, 1.813, 2.163, .131],
+    [3.35, 1.909, 2.297, .139],
+    [4.1, 2.03, 2.463, .143],
+    [4.62, 2.124, 2.616, .151],
+    [4.89, 2.184, 2.733, .16],
+    [5.06, 2.231, 2.852, .166],
+    [5.195, 2.28, 3.005, .17],
+    [deck, 2.382, 3.245, .18],
   ]
   const loft = surface(
     sections.map(([y, w, d, r]) => {
@@ -167,73 +123,66 @@ function base() {
       row.push(row[0])
       return row
     }),
-    m,
+    satin,
     true,
   )
   // Baked contact shading beneath the overhanging deck
   const colors: number[] = []
   sections.forEach(([y]) => {
-    const ao = 1 - 0.87 * Math.exp(-(5.76 - y) * 0.755) - 0.29 * Math.exp(-((y - 0.61) ** 2) / 0.05)
+    const ao = 1 - .78 * Math.exp((y - deck) * 1.22) - .22 * Math.exp(-((y - .48) ** 2) / .15)
     for (let i = 0; i < 69; i++) colors.push(ao, ao, ao)
   })
   loft.geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
-  loft.material = m.clone()
+  loft.material = satin.clone()
   ;(loft.material as T.MeshStandardMaterial).vertexColors = true
   part.add(loft)
-  const label = block(plaque('H O N E Y W E L L   3 1 6'), -1.0, 4.08, 2.264, 1.52, 0.307, 0.03, 0.008)
-  part.add(label)
+  // Expanded metal under the lip, as seen from below the CHM pedestal.
+  // Form each diagonal as a solid strip. The dark perforations reveal the
+  // backing at oblique angles. Keep the stationary metalwork in two draws.
+  const vents = new T.Group()
+  part.add(vents)
   for (const side of [-1, 1]) {
-    const p = new T.Group()
-    part.add(p)
-    p.rotation.y = (side * pi) / 2
-    p.position.set(2.039 * side, 2.91, 0)
-    p.add(block(dark, 0, 0, 0, 3.82, 3.64, 0.021, 0.009), block(door, 0, 0, 0.015, 3.78, 3.6, 0.044, 0.019))
-    for (const x of [-1.76, 1.76]) for (const y of [-1.66, 1.66]) fastener(p, x, y, 0.04, 0.034)
-    for (const y of [-0.97, 0.97]) {
-      const vents = new T.Mesh(new T.PlaneGeometry(3.18, 1.12), grille)
-      vents.position.set(0, y, 0.041)
-      p.add(vents)
+    const frame = place(vents, new T.Group(), 0, deck - .061, side * 3.65)
+    frame.rotation.x = Math.PI / 2
+    frame.add(block(rubber, 0, 0, 0, 3.43, .668, .04, .018))
+    for (const y of [-.326, .326]) frame.add(block(satin, 0, y, .027, 3.46, .043, .035))
+    for (const x of [-1.707, 1.707]) frame.add(block(satin, x, 0, .027, .044, .662, .035))
+    for (const slope of [-.48, .48]) {
+      for (let i = -27; i <= 27; i++) {
+        const intercept = i * .0405
+        const a = Math.max(-1.69, (-.31 - intercept) / .48)
+        const b = Math.min(1.69, (.31 - intercept) / .48)
+        if (b <= a) continue
+        const x = (a + b) / 2 * Math.sign(slope)
+        const strip = block(metal, x, intercept + x * slope, .026, (b - a) * 1.109, .008, .011)
+        strip.rotation.z = Math.atan(slope)
+        frame.add(strip)
+      }
     }
-    fastener(p, 1.68, 0, 0.04, 0.11)
-    p.add(
-      block(
-        plaque('SERIES   16', 'HONEYWELL INC.     •     MODEL 316'),
-        -1.13,
-        -0.005,
-        0.046,
-        1.01,
-        0.214,
-        0.016,
-      ),
-    )
   }
-  const back = new T.Group()
-  back.position.set(0, 2.9, -2.25)
-  back.rotation.y = pi
-  part.add(back)
-  back.add(block(dark, 0, 0, 0, 3.52, 3.62, 0.025), block(door, 0, 0, 0.012, 3.48, 3.59, 0.047, 0.021))
-  const exhaust = new T.Mesh(new T.PlaneGeometry(3, 2.13), grille)
-  exhaust.position.set(0, 0.43, 0.043)
-  back.add(exhaust)
-  for (let i = 0; i < 4; i++) {
-    const x = (i - 1.5) * 0.73
-    back.add(
-      block(steel, x, -1.2, 0.04, 0.59, 0.29, 0.066, 0.03),
-      block(dark, x, -1.2, 0.066, 0.5, 0.21, 0.07, 0.03),
-    )
-    for (let k = 0; k < 6; k++) fastener(back, x + 0.071 * (k - 2.5), -1.2, 0.103, 0.014)
+  // Captive cable collars on the rear of the skirt. The exact entries
+  // aren't visible in the reference photos. Leave the casting unlabelled.
+  for (const [x, y, depth] of [[1.095, 1.7, 2.055], [-.9, 1.37, 2.032]]) {
+    const socket = place(vents, new T.Group(), x, y, -depth)
+    socket.rotation.y = Math.PI
+    socket.rotation.x = .081
+    disc(socket, rubber, 0, 0, .025, .18, .072)
+    disc(socket, metal, 0, 0, .073, .145, .031, 6)
+    for (let i = 0; i < 5; i++) disc(socket, rubber, 0, 0, .102 + i * .03, .106 - i * .009, .034)
   }
-  for (const x of [-1.58, 1.58]) for (const y of [-1.65, 1.65]) fastener(back, x, y, 0.043, 0.04)
+  batch(vents)
   return part
 }
 
 function shell() {
   const g = new T.Group()
-  const red = paintMetal(0xc12309, 0.266, 0.07)
-  const porcelain = paintMetal(0xe7e0ce, 0.27, 0.04)
+  g.scale.setScalar(panelScale)
+  g.position.y = lift
+  const red = paintMetal(0xd12d12, .245, .025)
+  const porcelain = paintMetal(0xf7f3e6, .206, .015)
   const gasket = paintMetal(0x181718, 0.48)
   red.side = porcelain.side = T.DoubleSide
-  g.add(block(gasket, 0, 5.754, 0, 5.5, 0.135, 8.12, 0.06))
+  g.add(block(gasket, 0, 5.766, 0, 5.5, .086, 9.447, .041))
   // z, top, bottom half width, top half width, edge radius
   const stations = [
     [4.11, 5.837, 2.68, 2.66, 0.015],
@@ -265,6 +214,13 @@ function shell() {
     [-4.09, 5.875, 2.72, 2.68, 0.028],
     [-4.11, 5.83, 2.68, 2.65, 0.015],
   ]
+  // Extend the flat sections of the work surface and bonnet. Stretching
+  // the entire deck would tilt the keys and misalign the control recess.
+  const extension = 4.3 / panelScale - 4.11
+  for (const station of stations) {
+    if (station[0] > 3) station[0] += extension
+    if (station[0] < -2) station[0] -= extension
+  }
   const rails = stations.map(([z, y, w, t, r]) => {
     const right = [
       [w - 0.065, 5.793, z],
@@ -284,27 +240,28 @@ function shell() {
   for (let i = 0; i < rails.length; i++) {
     const [z, y] = stations[i]
     const h = Math.min(y, 6.47 - (z - 0.63) * 0.67 - 0.12)
-    const dip = i >= 9 && i <= 16 ? (i === 9 ? 6.04 : h) : y
+    const dip = i >= 9 && i <= 17 ? (i === 9 ? 6.04 : h - .049) : y
     const w = rails[i][9][0]
     rails[i].splice(
       9,
       0,
       [-w + 0.03, y, z],
-      [-2.3, y, z],
-      [-2.25, dip, z],
-      [2.25, dip, z],
-      [2.3, y, z],
+      [-2.435, y, z],
+      [-2.407, dip, z],
+      [2.407, dip, z],
+      [2.435, y, z],
       [w - 0.03, y, z],
     )
   }
   g.add(surface(rails, red))
   for (const end of [0, rails.length - 1]) {
     const ring = rails[end]
-    g.add(surface([ring, ring.map(([x, , z]) => [x, 5.793, z])], red))
+    const outline = new T.Shape(ring.map(([x, y]) => new T.Vector2(x, y)))
+    g.add(new T.Mesh(new T.ShapeGeometry(outline).translate(0, 0, ring[0][2]), red))
   }
   // Cream writing surface and curved cheeks around the metal panel.
-  const tops = stations.slice(3, 15).map(([z, y, , t], i) => {
-    const w = t - 0.042 - (i === 0 ? 0.076 : 0)
+  const tops = stations.slice(3, 14).map(([z, y, , t], i) => {
+    const w = t - .042 - (i === 0 ? .076 : 0) - (i < 6 ? 0 : .21 * ((i - 6) / 4) ** 2)
     const row = [
       [-w - 0.016, y - 0.003, z],
       [-w, y + 0.005, z],
@@ -332,21 +289,36 @@ function shell() {
         .map(([x, yy, zz]) => [-x, yy, zz]),
     ]
   })
-  g.add(surface(tops, porcelain))
+  // The red shell directly underneath already casts the ledge shadow.
+  const counter = surface(tops, porcelain)
+  counter.userData.castShadow = false
+  g.add(counter)
   const panelSocket = new T.Group()
-  panelSocket.position.copy(panelCenter)
+  panelSocket.position.copy(drawingCenter)
   panelSocket.rotation.x = panelTilt
   g.add(panelSocket)
   panelSocket.add(
     block(gasket, 0, 0.08, -0.081, 4.48, 1.375, 0.111, 0.03),
     block(porcelain, 0, -0.63, -0.035, 4.39, 0.137, 0.093, 0.041),
-    block(gasket, 0, 0.64, -0.046, 4.97, 0.53, 0.067, 0.03),
+    block(gasket, 0, .653, -.046, 4.886, .682, .072, .029),
   )
-  const dark = paintMetal(0x1e1c1a, 0.22, 0.24)
-  panelSocket.add(block(dark, 0, 0.732, 0.026, 5.0, 0.226, 0.091, 0.044))
-  panelSocket.add(block(plaque('H O N E Y W E L L   3 1 6'), 1.67, 0.721, 0.074, 1.049, 0.167, 0.015, 0.003))
-  const chrome = paintMetal(0xb5aca1, 0.24, 0.75)
-  panelSocket.add(block(chrome, 0, 0.838, 0.067, 4.89, 0.018, 0.012, 0.005))
+  // The smoked shield spans the full bonnet. Lamps sit behind it in their
+  // own carriers. No rack-mount nameplate across the pedestal window.
+  const visor = paintMetal(0x302929, .158, .12)
+  visor.transparent = true
+  visor.opacity = .24
+  visor.depthWrite = false
+  const glass = block(visor, 0, .616, .085, 4.833, .609, .029, .014)
+  glass.name = 'Smoked acrylic lamp shield'
+  glass.raycast = () => {}
+  panelSocket.add(glass)
+  const hood = block(red, 0, .947, .023, 4.929, .121, .161, .058)
+  hood.name = 'Rolled front edge'
+  panelSocket.add(hood)
+  for (const side of [-1, 1]) {
+    panelSocket.add(block(red, 2.416 * side, .637, .012, .092, .648, .15, .042))
+    panelSocket.add(block(porcelain, 2.109 * side, -.116, -.012, .213, .872, .093, .04))
+  }
   return g
 }
 
@@ -356,8 +328,9 @@ export function makeCabinet() {
   return group
 }
 
+let contactMap: T.CanvasTexture | undefined
 export function shadowPlane() {
-  const tex = paint(1024, 1024, (c) => {
+  contactMap ??= paint(1024, 1024, (c) => {
     function shade(x: number, y: number, w: number, h: number, blur: number, opacity: number) {
       c.filter = 'blur(' + blur + 'px)'
       c.fillStyle = 'rgba(34,23,10,' + opacity + ')'
@@ -372,7 +345,7 @@ export function shadowPlane() {
   })
   const shadow = new T.Mesh(
     new T.PlaneGeometry(17.4, 17.4),
-    new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }),
+    new T.MeshBasicMaterial({ map: contactMap, transparent: true, depthWrite: false }),
   )
   shadow.rotation.x = -pi / 2
   return shadow

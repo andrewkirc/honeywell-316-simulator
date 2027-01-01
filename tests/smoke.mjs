@@ -36,6 +36,8 @@ try {
   await click('#step')
   assert.equal(await read('#r2'), '000101')
   await click('#reset')
+  await click('#pedestal')
+  assert.equal(await page.getAttribute('#pedestal', 'aria-pressed'), 'true')
   await click('#panel')
   await page.waitForTimeout(300)
   // Projected coordinates of physical bit 1 in the panel preset.
@@ -191,10 +193,13 @@ try {
   const repo = page.getByRole('link', { name: /GitHub repository/ })
   assert.equal(await repo.getAttribute('href'), 'https://github.com/andrewkirc/honeywell-316-simulator')
   assert.equal(await repo.getAttribute('target'), '_blank')
-  for (const width of [320, 390, 800, 820, 1280, 1920]) {
+  for (const width of [320, 390, 715, 716, 800, 820, 1181, 1280, 1920]) {
     await page.setViewportSize({ width, height: 850 })
     assert.ok(await repo.isVisible())
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
+    const bar = await page.locator('.camera').boundingBox()
+    const stage = await page.locator('#model').boundingBox()
+    assert.ok(bar.x >= stage.x && bar.x + bar.width <= stage.x + stage.width, 'camera bar at ' + width)
   }
   await click('#kitchen')
   await click('#covers')

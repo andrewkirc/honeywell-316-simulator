@@ -1,6 +1,7 @@
 import * as T from 'three'
 import type { PanelState } from '../../src/computer'
 import { artwork, batch, bezel, block, cabinet, disc, finish, lamps, place, plate, target } from '../../src/model-parts'
+import { dSub, enamelGrain, fuse, optima, perforatedPanel, screw, serialPlate, toggleMount } from './hardware'
 
 // Original 8800, before the 8800b revision. The dashed guides, spacing
 // between octal groups and the split sense/data bus share the same grid
@@ -20,8 +21,8 @@ const controls = [
   { x: 556, top: 'DEPOSIT', bottom: 'DEPOSIT NEXT', up: 'deposit', down: 'depositNext' },
   { x: 646, top: 'RESET', bottom: 'CLR', up: 'reset', down: 'clear' },
   { x: 736, top: 'PROTECT', bottom: 'UNPROTECT', up: 'protect', down: 'unprotect' },
-  { x: 826, top: 'AUX 1', bottom: '', up: 'programs', down: 'tapes' },
-  { x: 916, top: 'AUX 2', bottom: '', up: 'debug', down: 'guide' },
+  { x: 826, top: 'AUX', bottom: '', up: 'programs', down: 'tapes' },
+  { x: 916, top: 'AUX', bottom: '', up: 'debug', down: 'guide' },
 ]
 
 // Hand-letter the angular type on the brushed aluminium strip. Strokes
@@ -59,21 +60,32 @@ function badge(c: CanvasRenderingContext2D) {
     c.translate(30, 0)
   }
   c.restore()
-  c.fillStyle = '#4b8cb7'
-  c.fill(new Path2D('M72 417L137 413L94 454L100 437L101 446L126 418Z'))
+  c.fillStyle = '#2277aa'
+  c.fill(new Path2D('M67 418L135 410L88 456L99 428L98 440L119 417Z'))
   c.fillStyle = '#1b232e'
-  c.font = '900 17px Arial, sans-serif'
-  c.fillText('MITS', 92, 427, 37)
+  c.save()
+  c.translate(73, 422)
+  c.scale(.51, .45)
+  c.strokeStyle = '#172331'
+  c.lineWidth = 4.8
+  c.lineJoin = 'round'
+  c.stroke(new Path2D('M0 25V0H8L10 11L12 0H20V25M29 0V25M36 0H54M45 0V25M78 0H61V12H78V25H61'))
+  c.restore()
 }
 
 function face() {
   return artwork(width, height, 3, (c) => {
     const grey = c.createLinearGradient(0, 0, 80, 410)
-    grey.addColorStop(0, '#282931')
-    grey.addColorStop(0.45, '#34363b')
+    grey.addColorStop(0, '#35383b')
+    grey.addColorStop(0.45, '#38393c')
     grey.addColorStop(1, '#414347')
     c.fillStyle = grey
     c.fillRect(0, 0, width, height)
+    const edge = c.createLinearGradient(0, 0, 0, 26)
+    edge.addColorStop(0, '#121416ba')
+    edge.addColorStop(1, '#12141600')
+    c.fillStyle = edge
+    c.fillRect(0, 0, width, 26)
     const metal = c.createLinearGradient(0, 0, width, 90)
     metal.addColorStop(0, '#acb1b9')
     metal.addColorStop(0.21, '#eae9e6')
@@ -87,9 +99,13 @@ function face() {
       c.fillRect((i * 221) % 1450 - 250, 404 + i / 3, 533, 0.34)
     }
     badge(c)
+    c.fillStyle = '#191a1f88'
+    c.fillRect(0, 402.5, width, 1.5)
+    c.fillStyle = '#ffffffe0'
+    c.fillRect(0, 404, width, .8)
     const ink = '#fffdef'
     c.strokeStyle = ink
-    c.lineWidth = 1.35
+    c.lineWidth = 1.73
     function line(x: number, y: number, endX: number, endY: number) {
       c.beginPath()
       c.moveTo(x, y)
@@ -103,31 +119,34 @@ function face() {
     }
     status.forEach((s, i) => text(s, statusX(i), 58))
     line(225, 91, 571, 91)
-    text('S T A T U S', 398, 102, 11, 65)
+    text('STATUS', 398, 102, 12, 65)
     text('WAIT', statusX(0), 147)
     text('HLDA', statusX(1), 147)
     for (const { x, bit } of bits) {
       if (bit < 8) text('D' + bit, x, 58)
       text('A' + bit, x, 147)
       text(String(bit), x, 232, 13)
-      c.setLineDash([7, 7])
+      c.setLineDash([7, 6])
       if (bit < 8) line(x, 101, x, 137)
       line(x, 185, x, 220)
       c.setLineDash([])
-      // Fine ruled lines follow the data, address and sense groups.
-      const from = x - 22, to = x + 22
-      if (bit > 7) line(from, 276, to, 276)
-      else line(from, 276, bit === 0 ? 1106 : to, 276)
-      if (bit === 15 || bit % 3 === 2) line(from, 282, bit === 15 ? to : x + 112, 282)
+      // The lower line groups octal digits. The upper line splits the
+      // high byte (sense) and low byte (data) at the A8/A7 boundary.
+      if (bit === 15 || bit % 3 === 2) line(x - 17, 282, bit === 15 ? x + 17 : x + 107, 282)
+      if (bit === 7 || bit === 5 || bit === 2) line(x - 14, 276, bit === 7 ? x + 60 : x + 107, 276)
     }
-    text('SENSE  SW.', 194, 233, 11, 74)
-    line(231, 233, 244, 233)
-    line(244, 233, 264, 276)
-    line(1074, 282, 1108, 282)
-    line(1106, 276, 1113, 270)
-    line(1108, 282, 1115, 287)
-    text('Data', 1132, 269, 11)
-    text('Address', 1141, 288, 11, 48)
+    text('SENSE   SW.', 194, 234, 11, 70)
+    line(231, 234, 244, 234)
+    line(244, 234, 269, 276)
+    line(269, 276, 691, 276)
+    for (const x of [376, 533.5, 691]) line(x, 259, x, 276)
+    for (const y of [276, 282]) {
+      line(1076, y, 1088, y)
+      line(1088, y, 1095, y - 5)
+      line(1095, y - 5, 1143, y - 5)
+    }
+    text('Data', 1119, 264, 11)
+    text('Address', 1119, 286, 11, 47)
     for (const { x, top, bottom } of controls) {
       const head = top === 'SINGLE STEP' ? ['SINGLE', 'STEP'] : [top]
       head.forEach((line, i) => text(line, x, 319 + (i - head.length + 1) * 13, 12, 76))
@@ -144,83 +163,88 @@ function face() {
 }
 
 function chassis(frame: T.Group) {
-  const blue = finish(0x2472bb, 0.42, 0.14), enamel = finish(0xe6e3d9), graphite = finish(0x46484a)
-  const dark = finish(0x161a20), silver = finish(0xdddddc, 0.32, 0.55)
-  const trim = finish(0xaaa79d), brass = finish(0xe0b76b, 0.3, 0.45)
-  bezel(frame, blue, mid, 1260, 516, 31, 84, 3, 16)
-  block(frame, graphite, 0, mid, -40, 1248, 506, 77, 7)
-  block(frame, blue, 0, 95, -698, 1250, 177, 1270, 3)
-  block(frame, graphite, 0, 341, -685, 1226, 338, 1245, 4)
-  block(frame, enamel, 0, 510, -701, 1248, 8, 1266, 3)
+  // 17 × 7 × 18 inch original Optima case. The blue pan rises behind the
+  // bezel and wraps over the lower edge of the removable pale grey lid.
+  const blue = finish(0x367fbd, .41, .11), enamel = finish(0xd3d4cc, .55, .04)
+  const granite = finish(0x515153, .57, .22), dark = finish(0x191a1d)
+  const unit = 1260 / 17
+  bezel(frame, blue, mid, 1260, 516, 24, 84, 3, 16)
+  block(frame, granite, 0, mid, -42, 1248, 506, 79, 6)
+  block(frame, dark, 0, mid, -1.4, 1227, 483, 1.4, .6)
+  block(frame, blue, 0, 95, -691, 1250, 177, 1253, 3)
+  optima(frame, enamel, unit, 1260, 518, -68, -1317, 183.5, 16, 24, 2)
   for (const side of [-1, 1]) {
-    const wall = place(frame, new T.Group(), 624 * side, 0, -701)
-    wall.rotation.y = side * Math.PI / 2
-    block(wall, enamel, 0, 347, -4, 1266, 329, 8, 2)
-    block(wall, trim, 0, 180, 1, 1264, 6, 3)
-    for (let i = -23; i <= 23; i++) {
-      const x = i * 25
-      block(wall, trim, x, 403, 0, 9, 114, 1)
-      block(wall, dark, x, 404, 0.7, 6.5, 111, 1)
-    }
-    for (const x of [-343, 343]) {
-      disc(wall, graphite, x, 123, 2, 10, 3)
-      disc(wall, silver, x, 123, 5, 8, 4)
-      for (const a of [0.4, 0.4 + Math.PI / 2]) {
-        block(wall, graphite, x, 123, 7, 11, 2, 1).rotation.z = a
+    for (const z of [-183, -1225])
+      disc(frame, dark, side * 546, 5, z, 33, 10).rotation.x = -Math.PI / 2
+  }
+
+  // The two banks of four I/O punches and split bank of thirteen slots
+  // are visible from inside the open case in the DVQ archive photo.
+  const rear = place(frame, new T.Group(), 0, 265, -1318)
+  rear.rotation.y = Math.PI
+  perforatedPanel(rear, granite, 1235, 488, 54, 53, 13, 2, 22, 111, 3.9, 9.4, 26)
+  block(rear, dark, 54, 53, -18, 293, 260, 4)
+  for (const x of [-591, -362, -159, 240, 589]) for (const y of [-224, 224]) screw(rear, x, y, .12, 6.8)
+  for (const x of [332, 496]) for (const y of [-120, -41, 38, 117]) {
+    if (x === 496 && (y === -41 || y === 38)) {
+      dSub(rear, x, y, .13, 8, 25, enamel)
+    } else if (x === 332 && y === -120) {
+      dSub(rear, x, y, .13, 8, 37, blue)
+    } else {
+      // Spare apertures, recessed with a contrasting inner rolled edge.
+      block(rear, dark, x, y, .32, 122, 31, .56)
+      for (const d of [-1, 1]) {
+        block(rear, granite, x + d * 60, y - 1, .8, 5.7, 35, .5).rotation.z = -.146 * d
+        disc(rear, dark, x + d * 68, y, .79, 2.8, .65, 10)
       }
     }
-    for (const z of [-183, -1225]) {
-      disc(frame, dark, side * 546, 5, z, 33, 10).rotation.x = -Math.PI / 2
-    }
   }
-  // Steel rear bulkhead, punched grille, DB-25 sockets and terminal block.
-  const rear = place(frame, new T.Group(), 0, 0, -1310)
-  rear.rotation.y = Math.PI
-  block(rear, graphite, 0, 271, 1, 1239, 472, 4)
-  block(rear, blue, 0, 90, 4, 1239, 164, 5)
-  block(rear, graphite, 0, 155, 7, 1236, 280, 3)
-  block(rear, enamel, 0, 489, 5, 1215, 34, 5)
-  for (let i = 0; i < 14; i++) for (const y of [246, 398]) {
-    block(rear, dark, -95 + 22 * i, y, 10, 8, 125, 3)
-  }
-  for (const x of [-599, -338, -133, 227, 594]) for (const y of [50, 480]) {
-    disc(rear, silver, x, y, 11, 7, 5)
-    block(rear, graphite, x, y, 14, 9, 2, 1).rotation.z = x
-  }
-  for (const y of [164, 251, 338, 425]) {
-    block(rear, brass, 491, y, 13, 138, 41, 13, 5)
-    block(rear, enamel, 491, y, 20, 126, 33, 9, 4)
-    for (let i = 0; i < 25; i++) {
-      disc(rear, graphite, 439 + (i % 13) * 8.6 + (i >= 13 ? 4.3 : 0), y + (i >= 13 ? 5 : -5), 25, 1.8, 2, 6)
-    }
-    for (const x of [408, 574]) disc(rear, silver, x, y, 16, 9, 15, 6)
-  }
-  block(rear, dark, 307, 278, 13, 134, 69, 12, 3)
-  for (let i = 0; i < 4; i++) {
-    block(rear, brass, 260 + i * 31, 278, 18, 20, 61, 7)
-    for (const y of [260, 296]) disc(rear, silver, 260 + i * 31, y, 23, 7, 8, 10)
-  }
-  disc(rear, dark, -370, 175, 11, 23, 15)
-  disc(rear, graphite, -370, 175, 19, 15, 8)
+  // Separate mains inlet, slotted fuse cap and an unnumbered period
+  // identification tag. No serial number from a surviving kit is copied.
+  serialPlate(rear, -350, -162, .58, 190)
+  fuse(rear, -329, 147, 0, 19)
+  disc(rear, dark, -478, 156, 5, 21, 11)
+  disc(rear, granite, -478, 156, 14, 12.5, 13)
+  for (const y of [97, 199]) screw(rear, -210, y, .15, 8.7)
+  for (const x of [-532, -421]) for (const y of [-3, 64]) screw(rear, x, y, .15, 7.5)
+  return { blue, enamel, granite }
 }
 
 function switchHandle() {
-  const radii = [[0, 0], [4, 0], [3, 6], [3.6, 25], [4.4, 31], [4.4, 33], [3, 35], [0, 35.5]]
+  const radii = [[0, 0], [4.35, 0], [3.65, 4], [2.36, 7], [3.11, 20], [4.1, 31], [4.08, 33], [3.69, 34], [2.92, 34.8], [1.39, 35.4], [0, 35.5]]
   return new T.LatheGeometry(radii.map(([r, z]) => new T.Vector2(r, z)), 18).rotateX(Math.PI / 2)
 }
 
 export function makeModel() {
   const { group, body } = cabinet('MITS Altair 8800')
   const fixed = place(body, new T.Group(), 0, 0, 0)
-  chassis(fixed)
-  plate(body, width, height, face(), mid)
+  const paint = chassis(fixed)
+  const front = plate(body, width + 10, height + 10, face(), mid)
+  // Keep legends on the switch grid even under the front extrusion.
+  const frontUV = front.geometry.getAttribute('uv')
+  for (let i = 0; i < frontUV.count; i++) frontUV.setXY(i,
+    frontUV.getX(i) * (width + 10) / width - 5 / width, frontUV.getY(i) * (height + 10) / height - 5 / height)
+  front.name = 'Rev. 1 switch and indicator legends'
+  front.material.metalness = .12
+  front.material.roughness = .39
+  front.material.emissiveIntensity = .215
+  // The nameplate has its own edge bevel and brushed aluminium response.
+  block(fixed, finish(0xafb3b5, .33, .48), 0, 55, .51, 1209, 61, 1.8, .76)
+  const strip = plate(body, width + 9, 60, front.material.map!, 55)
+  strip.position.z = 1.59
+  strip.material.metalness = .53
+  strip.material.roughness = .36
+  strip.material.emissiveIntensity = .12
+  const uv = strip.geometry.getAttribute('uv')
+  for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * 60 / height - 5 / height)
+  strip.name = 'MITS brushed aluminium badge'
   const hardware = place(fixed, new T.Group(), -width / 2, mid + height / 2, 0)
   const live = place(body, new T.Group(), -width / 2, mid + height / 2, 0)
   const bulbs = lamps(live, 7.7, 'red')
-  const black = finish(0x100f12), rim = finish(0x57575d, 0.3, 0.3)
+  const black = finish(0x250d10), rim = finish(0x5e1424, .24, .11)
   function light(x: number, y: number, lit: (s: PanelState) => boolean) {
-    disc(hardware, rim, x, -y, 0.4, 9.4, 1)
-    disc(hardware, black, x, -y, 1.3, 8.9, 1.5)
+    disc(hardware, black, x, -y, .43, 8.58, 1)
+    disc(hardware, rim, x, -y, 1.4, 7.81, 1.7)
     bulbs.add(x, y, lit)
   }
   status.forEach((label, i) => light(statusX(i), 77, (s) => !!s.lights[label]))
@@ -233,10 +257,8 @@ export function makeModel() {
   const illuminate = bulbs.build()
   const alloy = finish(0xf4f3e9, 0.21, 0.68), shaft = switchHandle()
   function lever(x: number, y: number) {
-    disc(hardware, black, x, -y, 1, 10.7, 2)
-    disc(hardware, rim, x, -y, 3, 9.5, 4, 6)
-    disc(hardware, black, x, -y, 5.5, 6.2, 3)
-    return place(live, new T.Mesh(shaft, alloy), x, -y, 6)
+    toggleMount(hardware, x, -y, 0)
+    return place(live, new T.Mesh(shaft, alloy), x, -y, 6.03)
   }
   const data = bits.map(({ x, bit }) => {
     const toggle = lever(x, 254)
@@ -246,6 +268,7 @@ export function makeModel() {
   })
   const functions = controls.map(({ x, up, down }) => {
     const toggle = lever(x, 345)
+    toggle.name = up + (up !== down ? ' / ' + down : '')
     const latching = up === 'power' || up === 'stop' || up === 'protect'
     const d = latching ? 10 : 44
     target(live, up, x, -322, d / 2, 86, 46, d)
@@ -253,6 +276,7 @@ export function makeModel() {
     return { toggle, up, down, latching }
   })
   batch(fixed)
+  enamelGrain(fixed, 1260 / 17, paint.blue, paint.enamel, paint.granite)
   function update(state: PanelState) {
     illuminate(state)
     for (const { bit, toggle } of data) toggle.rotation.x = state.switches & (1 << bit) ? -0.48 : 0.48

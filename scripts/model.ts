@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { cabinetScale } from '../src/model-parts'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
-import { makeCabinet, panelCenter, panelTilt, counterHeight } from '../src/cabinet'
+import { makeCabinet, panelCenter, panelScale, panelTilt, counterHeight } from '../src/cabinet'
 import { makePanel } from '../src/panel'
 import { makeCookbook, type CoverId } from '../src/cookbook'
 
@@ -67,6 +67,18 @@ function checkWidth(root: THREE.Group, id: string, inches: number) {
   // The nominal cabinet width excludes the Altair's side screw heads.
   if (Math.abs(width - inches * .0254) > .002)
     throw Error(id + ': cabinet width is out of scale (' + width + ' m)')
+}
+
+// Check the assembled envelope in metres. Use actual vertices so a rotated
+// part's local bounding box cannot artificially enlarge the measurements.
+function checkEnvelope(object: THREE.Group, label: string, expected: (number | null)[]) {
+  object.updateWorldMatrix(true, true)
+  const size = new THREE.Box3().setFromObject(object, true).getSize(new THREE.Vector3()).divideScalar(.0254)
+  const sides = size.toArray()
+  expected.forEach((value, i) => {
+    if (value !== null && !(Math.abs(sides[i] - value) < .08))
+      throw Error(label + ' envelope (width, height, depth in inches): ' + sides.map(n => n.toFixed(3)).join(' × '))
+  })
 }
 
 function tabletop(id: Tabletop) {
@@ -141,6 +153,8 @@ export async function generate(model: CoverId | null | 'tty' | 'system' | 'seria
     root.name = drive.group.name
     root.add(drive.group)
     checkWidth(root, model, spec.widthInches)
+    if (model === 'reel') checkEnvelope(root, 'Honeywell transport', [27, 60, null])
+    if (model === 'floppy') checkEnvelope(root, '88-DCDD', [17, 5.5, null])
     if (model === 'dectape') {
       root.name = 'DEC TU56H and PC04'
       // The reader has its own inch conversion and rack-relative origin.
@@ -154,6 +168,7 @@ export async function generate(model: CoverId | null | 'tty' | 'system' | 'seria
     root.name = machine.name
     root.add(machine)
     checkWidth(root, model, definition(model)!.widthInches)
+    checkEnvelope(root, model, model === 'pdp8e' ? [19, 10.5, null] : [17, 7, null])
   } else if (model !== 'tty') {
     const cover = model === 'system' ? null : model
     root.name = cover ? 'Kitchen Computer' : 'Honeywell 316'
@@ -164,6 +179,7 @@ export async function generate(model: CoverId | null | 'tty' | 'system' | 'seria
     const panel = makePanel()
     checkPanel(panel.group)
     panel.group.name = 'Control panel'
+    panel.group.scale.setScalar(panelScale)
     panel.group.rotation.x = panelTilt
     panel.group.position.copy(panelCenter)
     panel.update({
@@ -176,10 +192,17 @@ export async function generate(model: CoverId | null | 'tty' | 'system' | 'seria
       pressed: '',
     })
     root.add(cabinet, panel.group)
+    checkEnvelope(root, 'H316 pedestal', [25, 33, 43])
     if (cover) {
       const book = makeCookbook()
       await book.setCover(cover)
       checkSpine(book.group)
+      // The opaque, full-colour jacket is the one photographic texture.
+      // Keep its native resolution in the GLB while leaving panel legends,
+      // the printed spine and all alpha masks in lossless PNG.
+      const jacket = book.group.getObjectByName('Printed front cover')
+      if (!(jacket instanceof THREE.Mesh) || !jacket.material.map) throw Error('Missing front cover')
+      jacket.material.map.userData.mimeType = 'image/jpeg'
       book.group.userData.cover = cover
       book.group.position.set(0, counterHeight + 0.001, 2.93)
       root.add(book.group)
@@ -194,12 +217,27 @@ export async function generate(model: CoverId | null | 'tty' | 'system' | 'seria
       root.add(makeConnection())
     }
     root.add(group)
+    if (model === 'tty') checkEnvelope(root, 'Model 33', [22, null, null])
   }
   // Exclude the invisible pick targets and additive screen glows. The keys
   // and individual lamps remain separate nodes for animation in an engine.
   const counts = new Map<string, number>()
+  root.updateMatrixWorld(true)
   root.traverse((node) => {
     if (!(node instanceof THREE.Mesh)) return
+    delete node.userData.castShadow
+    if (node.name === 'Eight-track paper tape') {
+      const points = node.geometry.getAttribute('position')
+      const a = new THREE.Vector3(), b = new THREE.Vector3()
+      for (let i = 0; i < points.count; i += 2) {
+        a.fromBufferAttribute(points, i).applyMatrix4(node.matrixWorld)
+        b.fromBufferAttribute(points, i + 1).applyMatrix4(node.matrixWorld)
+        if (!(Math.abs(a.distanceTo(b) - .0254) < .00001)) throw Error(root.name + ': paper tape must be one inch wide')
+      }
+    }
+    if (!node.geometry.boundingSphere) node.geometry.computeBoundingSphere()
+    if (!Number.isFinite(node.geometry.boundingSphere.radius))
+      throw Error('Invalid geometry in ' + root.name + ' / ' + node.name)
     if (!node.material.visible || node.material.blending === THREE.AdditiveBlending || node.name.startsWith('Glow '))
       node.visible = false
     if (
@@ -225,6 +263,5 @@ export async function generate(model: CoverId | null | 'tty' | 'system' | 'seria
       })
     }
   })
-  root.updateMatrixWorld(true)
   return new GLTFExporter().parseAsync(root, { binary: true, onlyVisible: true })
 }

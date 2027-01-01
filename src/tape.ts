@@ -85,7 +85,7 @@ function punchedPaper() {
 
 // The PC04 routes its tape across the front of the rack. Both devices use
 // the same eight-channel perforations and physical pitch.
-export function paperStrip(path: T.CatmullRomCurve3, readOffset = 17, horizontal = false) {
+export function paperStrip(path: T.CatmullRomCurve3, readOffset = 17, horizontal = false, twistScale = 1) {
   // One model unit is five inches. Sample an edge every 0.1" of arc
   // length so the ten rows per inch keep their pitch around the lip.
   path.arcLengthDivisions = 1000
@@ -99,7 +99,7 @@ export function paperStrip(path: T.CatmullRomCurve3, readOffset = 17, horizontal
       axis = path.getTangentAt(u)
     const twist = T.MathUtils.smoothstep(u, 0.18, 0.45) * Math.sin(7 * u) * 0.62
     const across = (horizontal ? new T.Vector3(0, 0, 1) : new T.Vector3(1, 0, 0))
-      .projectOnPlane(axis).normalize().applyAxisAngle(axis, horizontal ? .12 * Math.sin(4 * Math.PI * u) : twist)
+      .projectOnPlane(axis).normalize().applyAxisAngle(axis, twistScale * (horizontal ? .12 * Math.sin(4 * Math.PI * u) : twist))
     const normal = axis.cross(across).toArray()
     const left = center.clone().addScaledVector(across, -0.1)
     const right = center.clone().addScaledVector(across, 0.1)
@@ -250,6 +250,23 @@ export function makeTape() {
   const roll = new T.Shape()
   roll.absarc(0.986, 5.703, 0.714, 0, Math.PI, false)
   casting(paper, roll, -0.074, 0.2, 0.002)
+  // Cut edges of the compressed layers, visible down the sides of the well.
+  const edge = printed(512, 512, c => {
+    c.fillStyle = '#e9dcb7'
+    c.fillRect(0, 0, 512, 512)
+    for (let r = 32; r < 256; r += 2) {
+      c.beginPath()
+      c.arc(256, 256, r, 0, 2 * Math.PI)
+      c.strokeStyle = r % 14 ? '#cbb78d80' : '#a995755c'
+      c.stroke()
+    }
+  })
+  edge.side = T.DoubleSide
+  for (const side of [-1, 1]) {
+    const layers = new T.CircleGeometry(.711, 60, 0, Math.PI)
+    add(edge, layers.rotateY(Math.PI / 2).translate(-.074 + side * .102, 5.703, -.986))
+    pin(steel, -.074 + side * .119, 5.706, -.986, .099, .026, Math.PI / 2)
+  }
   pin(steel, -0.074, 5.701, -0.986, 0.061, 0.342, Math.PI / 2)
   pin(brown, -0.346, 5.701, -0.986, 0.065, 0.004, Math.PI / 2)
   pin(nickel, -0.348, 5.701, -0.986, 0.036, 0.002, Math.PI / 2)
@@ -267,9 +284,12 @@ export function makeTape() {
   box(brown, 0, 6.114, 0.123, 0.619, 0.021, 0.645, 0.01, slope)
   box(khaki, 0, 6.124, 0.126, 0.605, 0.017, 0.635, 0.008, slope)
   const controls = printed(512, 512, (c) => {
-    c.fillStyle = '#cdb995'
+    c.fillStyle = '#b69e7d'
     c.fillRect(0, 0, 512, 512)
-    c.fillStyle = '#4e4031'
+    c.fillStyle = '#fff5dc'
+    c.shadowColor = '#654a32'
+    c.shadowBlur = 3
+    c.shadowOffsetY = 3
     c.font = 'bold 31px Arial'
     c.textAlign = 'center'
     for (const [i, label] of ['REL', 'OFF', 'B.SP', 'ON'].entries()) {
@@ -290,21 +310,23 @@ export function makeTape() {
       pin(dark, x, y, z, 0.055, 0.028)
       pin(nickel, x, y + 0.016, z, 0.046, 0.012)
       const key = x < 0 ? undefined : z > 0 ? on : off
-      pin(steel, x, y + 0.043, z, 0.03, 0.045, 0, key)
-      pin(nickel, x, y + 0.071, z, 0.034, 0.015, 0, key)
+      pin(steel, x, y + .048, z, .019, .057, 0, key)
+      pin(nickel, x, y + .077, z, .034, .023, 0, key)
+      pin(khaki, x, y + .092, z, .032, .011, 0, key)
       if (key) hit(key.userData.action, x, y + 0.004, z + 0.027, 0.29, 0.305, slope)
     }
   }
   box(dark, 0.04, 5.785, 0.789, 0.291, 0.062, 0.013)
   box(nickel, 0.04, 5.815, 0.797, 0.315, 0.018, 0.04, 0.005)
   box(brown, -0.031, 5.922, 0.693, 0.343, 0.037, 0.25, 0.018, slope)
-  add(
-    khaki,
-    new RoundedBoxGeometry(0.244, 0.024, 0.21, 1, 0.01)
-      .rotateY(-0.51)
-      .rotateX(slope)
-      .translate(-0.023, 5.954, 0.709),
-  )
+  // Diagonal tear-off knife under the short cast cover.
+  box(tan, -.051, 5.957, .687, .426, .069, .231, .018, slope)
+  add(nickel, new RoundedBoxGeometry(.244, .028, .17, 1, .007)
+    .rotateY(-.53).rotateX(slope).translate(-.018, 5.875, .807))
+  for (let i = 0; i < 13; i++) {
+    const u = (i - 6) / 12
+    box(steel, -.057 + .205 * u, 5.853 - .033 * u, .878 + .12 * u, .012, .024, .024)
+  }
 
   const tray = new T.Shape()
   tray.moveTo(-0.787, 5.472)
@@ -325,8 +347,14 @@ export function makeTape() {
     pin(nickel, x, 5.744, 1.096, 0.03, 0.022)
     box(dark, x, 5.755, 1.096, 0.044, 0.002, 0.008)
   }
-  pin(steel, 0.04, 5.724, 1.105, 0.033, 0.362, Math.PI / 2)
-  box(nickel, 0.04, 5.731, 1.052, 0.334, 0.02, 0.107, 0.009, tilt)
+  pin(steel, .04, 5.72, 1.098, .022, .386, Math.PI / 2)
+  for (const x of [-.1, -.044, .123, .178])
+    pin(nickel, x, 5.72, 1.098, .032, .043, Math.PI / 2)
+  for (let i = 0; i < 9; i++) {
+    const x = .04 + (i - 4) * .02
+    box(steel, x, 5.7, 1.157, .008, .009, .081, 0, tilt)
+    pin(nickel, x, 5.693, 1.193, .004, .014)
+  }
   const gate = finish(0xe8e3cb, 0.19, 0.17)
   gate.transparent = true
   gate.depthWrite = false
@@ -335,9 +363,9 @@ export function makeTape() {
   box(steel, 0.229, 5.713, 1.232, 0.071, 0.025, 0.185, 0.01, tilt)
   box(khaki, 0.229, 5.717, 1.292, 0.087, 0.041, 0.072, 0.014, tilt)
   const labels = printed(144, 320, (c) => {
-    c.fillStyle = '#b69e7d'
+    c.fillStyle = '#676a65'
     c.fillRect(0, 0, 144, 320)
-    c.fillStyle = '#493c2e'
+    c.fillStyle = '#f7f4e7'
     c.font = 'bold 33px Arial'
     c.textAlign = 'center'
     for (const [i, word] of ['START', 'STOP', 'FREE'].entries()) c.fillText(word, 72, 62 + i * 108)

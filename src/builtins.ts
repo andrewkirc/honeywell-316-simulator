@@ -28,22 +28,23 @@ const definitions: Record<Exclude<typeof builtIns[number], 'h316'>, Definition> 
     devices: 'The keyboard uses device 03 and the printer uses 04. The PC8-E connects the PC04 reader and punch at 01 and 02. The upper switches record device output and punch blank leader. The lower switches enable CPU reads and feed one row by hand. Load RIM or checksummed field-zero BIN tapes. Punch editor creates RIM.',
   },
   'altair-8800': {
+    terminalOutlet: [-1.338, 1.918, -3.595],
     reader: {
-      make: makeSerialReader, name: 'Serial reader', x: -3.84, y: 0, z: -.08, extension: 3.05,
+      make: makeSerialReader, name: 'Roytron 1560-AS', x: -3.84, y: 0, z: -.08, extension: 3.05,
       focus: { x: 0, y: 1.02, z: -.48, yaw: -.18, pitch: .36, width: 4.15, height: 3.38 },
-      cable: [[-2.99, .55, -2.48], [-2.99, .42, -2.97], [-3.29, .07, -3.7],
-        [-2.7, .07, -4.66], [-1.94, .47, -4.77], [-1.23, 1.7, -4.18], [-1.2, 1.78, -3.56]],
+      cable: [[-2.99, .55, -2.54], [-2.99, .42, -2.97], [-3.29, .07, -3.7],
+        [-2.7, .07, -4.66], [-1.94, .47, -4.77], [-1.338, 1.704, -4.08], [-1.338, 1.704, -3.595]],
     },
     driveInstallation: {
       name: '88-DCDD', make: makeFloppy, x: 0, y: 0, z: 0, width: 3.4, depth: 3.5, stack: 1.1,
       focus: { x: .06, y: .48, z: -.6, yaw: -.18, pitch: .26, width: 4.9, height: 3.1 },
-      cable: [[-1, .75, -3.5], [-1, .75, -4.12], [-.65, .38, -4.42],
-        [.21, .45, -4.6], [.43, 1.48, -4.19], [.43, 1.59, -3.51]],
+      cable: [[-1.35, .56, -3.51], [-1.35, .56, -4.12], [-.65, .38, -4.42],
+        [-.29, .55, -4.6], [-.89, 1.49, -4.19], [-.89, 1.49, -3.58]],
     },
     createMachine: altair, makeModel: altairPanel, panelY: 1.30, widthInches: 17, depthInches: 18,
     dialect: 'Intel 8080 · Hex', switchName: bit => 'A' + bit, reset: 'Reset',
     syntax: 'The panel uses hexadecimal. RAM spans 0000 to 0FFF. In source use H for hexadecimal, for example MVI A,41H then OUT 11H and HLT on separate lines. Plain numbers are decimal. Start comments with a semicolon. The AUX switches open museum tools.',
-    devices: 'Terminal status and data use ports 10H and 11H. The separate serial paper tape reader and punch use 12H and 13H. Select Tape to feed rows, enable CPU reads or record device output. Programs can read the upper switches at FFH. The museum loader and punch use Intel HEX object tapes.',
+    devices: 'Terminal status and data use ports 10H and 11H. The Roytron 1560-AS reader and punch use 12H and 13H in this later expansion. Select Tape to feed rows, enable CPU reads or record device output. Programs can read the upper switches at FFH. The museum loader and punch use Intel HEX object tapes.',
   },
 }
 

@@ -27,7 +27,7 @@ const clearX = 382
 const modeX = 326
 const startX = 361
 const powerX = 40
-const lampY = 17.5
+const lampY = 20.4
 
 function texture(w: number, h: number, paint: (ctx: CanvasRenderingContext2D) => void) {
   const canvas = document.createElement('canvas')
@@ -56,8 +56,8 @@ function faceTexture() {
     function text(s: string, x: number, y: number, size = 4, color = ink) {
       ctx.save()
       ctx.translate(x, y)
-      ctx.scale(0.088, 0.1)
-      ctx.font = '600 ' + size * 10 + 'px Arial, sans-serif'
+      ctx.scale(.097, .1)
+      ctx.font = '500 ' + size * 10 + 'px Arial, sans-serif'
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
       ctx.fillStyle = color
@@ -79,9 +79,9 @@ function faceTexture() {
     }
     const enamel = ctx.createLinearGradient(0, 30, 0, height)
     enamel.addColorStop(0, '#b5ac9b')
-    enamel.addColorStop(0.025, '#e7e2d5')
-    enamel.addColorStop(0.16, '#f0ede3')
-    enamel.addColorStop(0.95, '#efecdf')
+    enamel.addColorStop(0.025, '#ebebeb')
+    enamel.addColorStop(0.16, '#fafaf8')
+    enamel.addColorStop(0.95, '#f1f1ee')
     enamel.addColorStop(1, '#dfd9ca')
     ctx.fillStyle = enamel
     ctx.fillRect(0, 0, width, height)
@@ -94,16 +94,8 @@ function faceTexture() {
     ctx.fillRect(0, 0, width, 30)
     rect(200, 30.25, width, 0.45, 0, '#fffcee')
     rect(200, 29.9, width, 0.4, 0, '#0c0a09')
-    rect(184, lampY + 1, 348, 21, 1.2, '#55504c')
-    rect(184, lampY + 0.7, 348, 21, 1.2, '#151311')
-    const status = ['T1', 'T2', 'T3', 'T4', 'F', 'I', 'A', 'C', 'PI', '', '', '', 'DP', '', '', 'P']
-    for (const [i, x] of bits.entries()) {
-      text(status[i], x, 4.1, 3.6, '#e9e1cb')
-      rect(x, lampY + 0.25, 12.8, 20.2, 0.8, '#49423c')
-      rect(x, lampY, 12.4, 20, 0.8, '#080707')
-      rect(x, lampY - 0.2, 10.1, 17.6, 0.5, '#473624')
-    }
-
+    rect(184, lampY, 348, 18.9, 1.2, '#0d0c0c')
+    for (const x of bits) rect(x, lampY, 11.4, 18, .65, '#050504')
     rect(200, 38.6, 377, 0.55, 0, ink)
     const dividers = [32, 54.5, 137.5, 163, 365.5]
     for (const x of dividers) rect(x, 34.5, 0.55, 8.4, 0, ink)
@@ -140,9 +132,6 @@ function faceTexture() {
     for (const x of [powerX - 8, powerX + 8]) slot(x, controlY, 7.3, 24.5, 0.4)
     text('OFF', powerX - 21, 91)
     text('ON', powerX - 21, 107)
-    for (const x of [5, width - 5]) {
-      for (const y of [14, 114]) rect(x, y, 6, 6, 3, '#5f584c')
-    }
     // Very fine flecking of the painted metal. Use a fixed seed so the finish
     // stays the same across resets and configuration changes.
     const pixels = ctx.getImageData(0, 0, width * scale, height * scale)
@@ -212,10 +201,10 @@ export function makePanel() {
 
   const plastic = (color: number, roughness = 0.42, metalness = 0) =>
     new THREE.MeshStandardMaterial({ color, roughness, metalness })
-  const ivory = plastic(0xe6dfce)
-  const cream = plastic(0xd7caad)
-  const black = plastic(0x19181a, 0.35)
-  const metal = plastic(0xb2aba1, 0.33, 0.72)
+  const ivory = plastic(0xe4e3da, .325)
+  const opal = plastic(0xf3efe0, .26)
+  const cream = plastic(0xe1d8ba)
+  const black = plastic(0x171619, .213)
   const darkMetal = plastic(0x393530, 0.43, 0.56)
   const rounded = (w: number, h: number, d: number, r: number) => new RoundedBoxGeometry(w, h, d, 2, r)
   function part(
@@ -253,18 +242,15 @@ export function makePanel() {
   }
   const enamel = new THREE.MeshStandardMaterial({ map: faceTexture(), roughness: 0.59, metalness: 0.06 })
   part(plate, enamel, width / 2, height / 2, -thickness / 2).name = 'Printed operator plate'
-  const screw = new THREE.CylinderGeometry(2.25, 2.7, 0.75, 24).rotateX(Math.PI / 2)
-  const slot = new THREE.BoxGeometry(3.75, 0.58, 0.12)
-  for (const x of [5, width - 5]) {
-    for (const y of [14, 114]) {
-      part(screw, metal, x, y, 0.38)
-      part(slot, darkMetal, x, y, 0.8).rotation.z = x * 0.36 + y * 2.22
-    }
-  }
-
+  // The pedestal has a smoked acrylic shield over projecting rectangular
+  // amber indicators. Each sits in a recess on a light molded carrier.
+  const carrier = rounded(9.45, 16.9, 5, .39)
+  const holder = plastic(0x766952, .49)
+  const glassEdge = plastic(0x161318, .33)
+  part(rounded(347, 18, 2.8, .6), glassEdge, 184, lampY, 1.4)
   const { lens, halo } = lightMaps()
   const lit = new THREE.MeshBasicMaterial({ map: lens, toneMapped: false })
-  const dark = plastic(0xa14a0a, 0.29)
+  const dark = plastic(0x9a4614, .245)
   const glow = new THREE.MeshBasicMaterial({
     map: halo,
     toneMapped: false,
@@ -273,13 +259,15 @@ export function makePanel() {
     blending: THREE.AdditiveBlending,
     opacity: 0.74,
   })
-  const bulb = rounded(9.1, 16.5, 5, 0.8)
+  const bulb = rounded(8.23, 15.8, 1.45, .45)
   const bloom = new THREE.PlaneGeometry(34, 44)
   const lamps = bits.map((x, i) => {
-    const glass = part(bulb, dark, x, lampY, 2.6)
+    part(carrier, holder, x, lampY, 4.05)
+    const glass = part(bulb, dark, x, lampY, 6.26)
     glass.name = 'Lamp ' + (i + 1)
-    const aura = part(bloom, glow, x, lampY, 5.2)
+    const aura = part(bloom, glow, x, lampY, 7.15)
     aura.name = 'Glow ' + (i + 1)
+    aura.renderOrder = 2
     aura.visible = false
     aura.raycast = () => {}
     return { glass, aura }
@@ -288,19 +276,24 @@ export function makePanel() {
   const key = rocker(
     12.5,
     [
-      [-6.5, -8.7],
-      [-9.6, -0.5],
-      [-9.5, 0],
-      [9.5, 0],
-      [9.6, -0.5],
-      [6.5, -8.7],
+      [-6.3, -11.2],
+      [-9.72, -2.45],
+      [-9.68, -.84],
+      [-9.12, .05],
+      [-7.81, .38],
+      [0, .08],
+      [8.37, .35],
+      [9.31, .12],
+      [9.72, -.65],
+      [9.65, -2.8],
+      [6.3, -11.2],
     ],
-    0.52,
+    .295,
   )
   const data = [...bits, clearX].map((x, i) => {
     const action = i === bits.length ? 'clear' : 'bit' + i
     hit(x, dataY, 16, 29, 5, action)
-    return part(key, i === 0 ? black : ivory, x, dataY, 5.2, action)
+    return part(key, i === 0 ? black : ivory, x, dataY, 5.84, action)
   })
   const lever = rocker(
     7.25,
@@ -331,8 +324,8 @@ export function makePanel() {
     return part(lever, cream, x, controlY, 3, action)
   })
 
-  const bezel = rounded(15.7, 19.5, 7.7, 0.9)
-  const cap = rounded(12.8, 16.3, 1.6, 0.75)
+  const bezel = rounded(15.7, 19.5, 10.4, .72)
+  const cap = rounded(12.88, 16.67, 1.26, .54)
   const selected = plastic(0xffe8a9, 0.28)
   selected.emissive.setHex(0xffac34)
   selected.emissiveIntensity = 0.44
@@ -341,13 +334,16 @@ export function makePanel() {
     hit(x, controlY, 15.9, 28, 3, action)
     return {
       frame: part(bezel, black, x, controlY, 3.7, action),
-      inset: part(cap, ivory, x, controlY, 7.48, action),
+      inset: part(cap, opal, x, controlY, 7.48, action),
     }
   })
 
   const arm = rounded(5.9, 8, 6.5, 0.95)
   const poles = [powerX - 8, powerX + 8].map((x) => part(arm, black, x, controlY, 3, 'power'))
-  const handle = part(rounded(22.8, 6.9, 5.8, 1.6), ivory, powerX, controlY, 8.2, 'power')
+  const handle = part(rounded(22.8, 7.6, 6.3, .72), cream, powerX, controlY, 8.2, 'power')
+  // Visible ends of the pin linking the two poles of the breaker.
+  const spindle = new THREE.CylinderGeometry(1.2, 1.2, 23.7, 16).rotateZ(Math.PI / 2)
+  handle.add(new THREE.Mesh(spindle, darkMetal))
   hit(powerX, controlY, 29, 29, 5, 'power')
   const selector = part(
     rocker(
@@ -374,8 +370,9 @@ export function makePanel() {
   )
   const tab = part(rounded(6.3, 3.5, 10.6, 0.44), ivory, modeX, controlY, 6.6, 'mode')
   hit(modeX, controlY, 18, 35, 5, 'mode')
-  const startGlass = rounded(19.9, 11.95, 4.3, 0.65)
-  const stopped = plastic(0xada599, 0.3)
+  part(rounded(20.92, 25.6, 1.8, .72), ivory, startX, controlY, .2, 'start')
+  const startGlass = rounded(19.9, 11.95, 2.39, .58)
+  const stopped = plastic(0x898a86, .33)
   const ready = plastic(0xf0d39a, 0.28)
   ready.emissive.setHex(0xffad40)
   ready.emissiveIntensity = 0.66
@@ -399,9 +396,9 @@ export function makePanel() {
     for (const [i, lever] of switches.entries()) lever.rotation.x = senses & (1 << i) ? 0.31 : -0.31
     for (const [i, key] of registerKeys.entries()) {
       const down = register === i
-      key.frame.position.z = down ? 0.75 : 3.7
-      key.inset.position.z = key.frame.position.z + 3.8
-      key.inset.material = down && power ? selected : ivory
+      key.frame.position.z = down ? -.47 : 4.55
+      key.inset.position.z = key.frame.position.z + 5.09
+      key.inset.material = down && power ? selected : opal
     }
     auxiliary[0].rotation.x = pressed === 'master' ? 0.31 : -0.24
     auxiliary[1].rotation.x = state.store ? 0.31 : -0.31
@@ -413,7 +410,7 @@ export function makePanel() {
     tab.rotation.x = (1 - mode) * 0.18
     startUpper.material = power ? ready : stopped
     startLower.material = power && running ? run : stopped
-    startUpper.position.z = startLower.position.z = pressed === 'start' ? -0.25 : 2
+    startUpper.position.z = startLower.position.z = pressed === 'start' ? .14 : 1.28
   }
   update({ word: 0, senses: 0, register: 0, power: false, running: false, mode: 0, pressed: '' })
   return { group, update }

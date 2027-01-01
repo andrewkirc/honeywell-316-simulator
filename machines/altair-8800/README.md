@@ -36,9 +36,19 @@ Press **Reset** and **Run**. The printer types one A. To repeat, press **Reset**
 
 The [MITS operator's manual, pp. 29–32](https://vtda.org/docs/computing/MITS/MITS_Altari8800OperatorsManual_1975.pdf#page=31) describes the switches and indicators. The [88-4MCS manual](https://deramp.com/downloads/altair/hardware/MITS%2088-4MCS%204K%20Static%20RAM.pdf#page=30) describes board-wide memory protection. See the [Intel 8080/8085 programming manual](https://www.bitsavers.org/components/intel/MCS80/9800301D_8080_8085_Assembly_Language_Programming_Manual_May81.pdf) for the 8080 instruction set and differences from the 8085.
 
+### Cabinet and historical configuration
+
+The [computer model](model.ts) shows the original 8800 with the branded Rev. 1 faceplate. Its nominal 17 × 7 × 18 inch case follows [Roberts and Yates in *Popular Electronics*, January 1975](https://www.historybit.it/wp-content/uploads/2020/04/197501-Popular-Electronics.pdf#page=34). The [branded panel](https://www.vintagecomputer.net/MITS/8800/altair_8800_front.jpg) and [a surviving open chassis](https://www.dvq.com/oldcomp/photos2/altair1.JPG) show the different sense and address groupings, red lenses, tapered metal toggles, double bank of rear ventilation slots and connector openings. The unmarked AUX pair operates museum shortcuts.
+
+This installation combines the 1975 design with later expansion hardware, including a serial reader advertised in 1977. It represents a possible upgraded kit. Individual builders chose their own interfaces and rear connections. Connector placement, vent spacing, paint shades and surface finishes are estimates. The serial plates are deliberately unnumbered. The closed cases show the controls and exterior hardware, with simplified interiors and wiring.
+
 ### 88-DCDD floppy disk
 
-The [3D drive](drive-model.ts) sits below the computer in **Computer** and **Setup**. The case follows the [MITS specifications](https://vtda.org/docs/computing/MITS/MITS_AltairFloppyDisk88-DCDD_Specs.pdf) and [88-DCDD photographs](https://www.vintagecomputer.net/MITS/88-DCDD_rev0/). Select the door to open media controls. The small write-protection tag is a museum addition. The controller drives the disk-enable and head-load lamps. The separate supply is shown on.
+The [3D drive](drive-model.ts) sits below the computer in **Computer** and **Setup**. The [MITS description](https://www.vintagecomputer.net/mits/MITS_Computer_Notes_Nov_1975.pdf#page=110) specifies a Pertec FD-400 in a 17 × 5½ × 17½ inch Optima cabinet. The three-lamp face, ribbed door and catch follow [photographs of an early 88-DCDD](https://www.vintagecomputer.net/MITS/88-DCDD_rev0/). The fan grille, fuse holder and stacked connectors follow [a surviving drive's rear panel](https://www.vintagecomputer.net/MITS/88-DCDD/MITS_Altair_88-DCDD_rear.jpg). The disk has [32 sector holes and one index hole](https://www.bitsavers.org/pdf/3M/3M_Diskette_Reference_Manual_May83.pdf#page=21). The jacket hides most of them.
+
+The diskette follows [Tektronix's eight-inch construction drawing, figure 1](https://w140.com/tekwiki/images/1/1f/Wizards_workshop_issue_11-4_mar_6_1981.pdf#page=10). A 7.8-inch oxide disc with a 1.5-inch spindle opening sits inside a folded jacket. The jacket and punched film are separate parts.
+
+Select the door to open media controls. The small write-protection tag is a museum addition. The controller drives the disk-enable and head-load lamps. The separate supply is shown on.
 
 The [floppy controller](floppy.ts) and the museum’s storage tools use the same disk. Drive 0 takes a [raw Altair disk image](https://retrocmp.de/hardware/altair-8800/altair-floppy.htm) of exactly 337,568 bytes. Each of the 77 tracks holds 32 sectors of 137 bytes. Track and sector numbers start at zero. For instance, sector 31 on track 1 is block 63. Software chooses the meaning of each byte. The museum stores its own source listings on disk. Other file systems require their own software, and a disk image alone cannot boot the machine.
 
@@ -85,7 +95,9 @@ For single-stepping, head motion and byte readiness are instantaneous. Consecuti
 
 ### Serial and tape I/O
 
-Choose **Tape** for the [tabletop reader and punch](reader-model.ts). This is a museum design for the second serial channel. It does not represent a particular MITS product. The left controls enable CPU reads and feed a row by hand. The right controls start or stop recording and punch ten rows of leader. **ASR tape** inspects the separate teletype mechanism.
+Choose **Tape** for the [Roytron 1560-AS reader and punch](reader-model.ts). Sweda International advertised [this RS-232C model in October 1977](https://www.worldradiohistory.com/Archive-Electronic-Design/1977/Electronic-Design-V25-N22-1977-1025.pdf#page=89) with a manual mode suitable for a dedicated serial line. The exposed optical reader, enclosed punch, raised bin, front-right switch bank and tape exit also appear in [the company's photograph of the related 1560-S](https://ftpmirror.your.org/pub/misc/bitsavers/pdf/datamation/197702.pdf#page=188). The case dimensions are estimated from the one-inch tape. The stock, tape path, colors, rear fittings and legends are interpretations of the published views. This third-party device illustrates the second 88-2SIO channel.
+
+The four working keys on the right panel use museum labels. **READER** enables CPU reads and its **FEED** advances one row. **PUNCH** starts or stops recording and its **FEED** punches ten rows of leader. The power and mode settings stay fixed. Automatic control codes, local duplication and the original serial timing are outside this simulation. **ASR tape** inspects the separate teletype mechanism.
 
 The two channels follow the port layout in the [MITS 88-2SIO manual](https://altairclone.com/downloads/manuals/Altair%202SIO%20Serial%20I-O.pdf), with address selection set to octal 020–023. The museum connects the first channel to the ASR-33 and the second to the reader and punch.
 

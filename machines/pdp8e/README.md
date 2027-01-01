@@ -17,6 +17,12 @@ Press **Run**. The printer writes `HELLO FROM THE PDP-8/E!` and the accumulator 
 | Star chart | Run the nested loops that draw a nine-line diamond. This is also the first RIM reel. |
 | Catch the counter | At 100,000 instructions per second, try to freeze AC at 0010 with Return. Other keys trigger a brief interrupt and resume the count. |
 
+## Physical reconstruction
+
+The tabletop PDP-8/E has a 19 × 10½ × 24 inch enclosure (width, height, depth). The key, selector, paddles and rear cable hardware project beyond that envelope. The light-colored wraparound cover carries a dark filter in a removable frame on each side. It stands on a black base. See DEC’s [Processor Maintenance Manual, figures 1-1 and 2-1 and §1.2.2](https://bitsavers.org/pdf/dec/pdp8/pdp8e/DEC-8E-HMM1A-D-D_PDP-8e_Maintenance_Manual_Volume_1_Processor_Sep73.pdf#page=20) and the [illustrated parts breakdown, figure 3](https://www.pdp8online.com/miscdocs/pdp8e-IPB.pdf#page=9).
+
+The [console](model.ts) follows the [Retro-Computing Society of Rhode Island’s surviving PDP-8/E](https://rcsri.org/collection/pdp-8e/). The artwork, paddle profiles, key and fluted selector are original reconstructions. The model shows a complete set of paddles and omits the collection labels and wear specific to that specimen. The two rear cable exits are adapted to the museum installation. Small fittings, paint colors, paper folds and mechanical travel are estimated from photographs and drawings.
+
 ## Toggle in a two-word program
 
 1. Stop the processor. Divide the switch register into four groups of three, left to right. Within each group the switches contribute 4, 2 and 1 when up. For example, `0200` has only the middle switch of the second group up.
@@ -65,7 +71,10 @@ The keyboard sets the high bit and queues up to 4,096 frames. Use `AND (177` aft
 
 Choose **Setup** to see the [TU56H](drive-model.ts) above the [PC04](reader-model.ts). The TU56H left rocker changes write protection and the reverse arrow rewinds the museum reel. The other controls open the drive window. On the PC04 the upper rockers record device output and feed blank leader. The lower pair enable CPU reads and advance the reader by one row. The museum uses a single selected paper tape and captures output to a new strip when recording stops.
 
-The rack and threading card are museum fittings. The equipment follows [DEC's TU56 maintenance manual](https://bitsavers.org/pdf/dec/dectape/tu56/DEC-00-HRTC-D_TU56_Mantenance_Manual_Jan73.pdf), [TU56H photographs](https://so-much-stuff.com/pdp8/tu56/tu56.php), the [PC04 maintenance manual](https://decdoc.itsx.net/bitsavers/pdf/dec/papertape/DEC-00-PC0A-D_PC04_Manual.pdf) and [David Gesswein's PC04 photographs and dimensions](https://www.pdp8online.com/pc04/pc04.shtml).
+Both devices have 19 × 10½ inch fronts. The 36 inch short rack, its cable route and the blank paper inventory tag are museum fittings. The cabinet stays closed. The scene models the exposed mechanisms and omits the internal electronics.
+
+- **TU56H.** The left-hand transport and blank right side follow [a surviving single unit](https://so-much-stuff.com/pdp8/tu56/tu56.php). The rocker bank, lamps, split guides and forked hubs use [David Gesswein’s TU56 close-ups](https://www.pdp8online.com/tu56/tu56.shtml). The removable supply reel is on the left, smaller flange toward the motor. The ¾ inch tape passes over the guides and head to the right take-up reel. Each 3⅞ inch reel turns according to its wound diameter, using 260 feet of 1.25 mil stock for a full pack. The museum slows rotation for visibility, uses **Remote Select** to show controller activity and offers a rewind shortcut on the reverse arrow. DEC required **Local** for manual motion. See the [TU56 maintenance manual, tables 1-1 and 1-3 and §2.4](https://bitsavers.org/pdf/dec/dectape/tu56/DEC-00-HRTC-D_TU56_Mantenance_Manual_Jan73.pdf#page=9).
+- **PC04BL.** The PDP-8/E reader and punch use separate tape paths. The reader pulls one-inch stock from the right bin under the hold-down bracket toward the left bin. The feed wheel advances one revolution per 100 frames. The punch feeds down a chute beside the rockers. See the [PC04/PC05 manual, table 1-1, chapter 3 and §4.1.1](https://bitsavers.org/pdf/dec/papertape/DEC-00-PC0A-D_PC04_Manual.pdf#page=7) and [Gesswein’s PC04 photographs](https://www.pdp8online.com/pc04/pc04.shtml).
 
 The [TC08 controller](dectape.ts) and the museum program library share one mounted reel on unit 8 (select code 0). **Clear** and loading another program leave the reel mounted. The [SIMH PDP-8 image format](https://opensimh.org/simdocs/simh_doc.html) uses 1,474 blocks of 129 words. Each 12-bit word occupies a little-endian 16-bit slot, giving a full image of 380,292 bytes. Use a full PDP-8 image with the upper four bits of each slot clear. The museum library stores one byte per word. A PDP-8 program can use all twelve bits.
 

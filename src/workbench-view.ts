@@ -1,10 +1,11 @@
 import * as T from 'three'
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+import { shadeHardware, studio } from './studio'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { makeTeletype } from './teletype'
 import { shadowPlane } from './cabinet'
 import { cameraGestures } from './camera-gestures'
-import { cabinetScale, inch } from './model-parts'
+import { contactShading } from './contact'
+import { artwork, cabinetScale, inch } from './model-parts'
 import type { PanelState } from './computer'
 import type { Session } from './session'
 import type { Definition } from './workbench'
@@ -30,30 +31,58 @@ const floorY = -28 * inch
 const tx = 28 * inch, tz = -7 * inch
 
 /** The serial reader adds a bay on the left of the 30-inch square desk. */
-function installation(depth: number, extension: number) {
+function installation(extension: number, [portX, portY, portZ]: [number, number, number]) {
   const desk = new T.Group()
-  function block(w: number, h: number, d: number, x: number, y: number, z: number, color: number) {
-    const mesh = new T.Mesh(new RoundedBoxGeometry(w, h, d, 2, .035),
-      new T.MeshStandardMaterial({ color, roughness: .59 }))
+  function block(w: number, h: number, d: number, x: number, y: number, z: number, color: number, metalness = 0) {
+    const mesh = new T.Mesh(new RoundedBoxGeometry(w, h, d, 2, .029),
+      new T.MeshStandardMaterial({ color, roughness: metalness ? .34 : .57, metalness }))
     mesh.position.set(x, y, z)
     desk.add(mesh)
+    return mesh
   }
-  block(6 + extension, .27, 6, -extension / 2, -.15, -2.4, 0x855438)
-  block(5.98 + extension, .05, 5.99, -extension / 2, -.025, -2.4, 0xcfb695)
+  // Laminate on plywood with a dark edge strip. Furniture is exhibition
+  // staging, kept clear of each computer's cases and front-panel controls.
+  block(6 + extension, .255, 6, -extension / 2, -.15, -2.4, 0x78482e)
+  block(6.008 + extension, .037, 6.008, -extension / 2, -.242, -2.4, 0x392924)
+  const top = block(5.99 + extension, .041, 5.992, -extension / 2, -.0205, -2.4, 0xffffff)
+  top.material.map = artwork(1024, 768, 1, c => {
+    c.fillStyle = '#cfb697'
+    c.fillRect(0, 0, 1024, 768)
+    let seed = 1970
+    const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
+    for (let i = 0; i < 4600; i++) {
+      const y = random() * 778, x = random() * 1600 - 580
+      c.strokeStyle = i % 2 ? '#ffeac027' : '#815f331b'
+      c.lineWidth = .3 + random()
+      c.beginPath()
+      c.moveTo(x, y)
+      c.bezierCurveTo(x + 120, y - 4, x + 250, y + 4, x + 305 + 384 * random(), y)
+      c.stroke()
+    }
+  })
   for (const x of [-2.65 - extension, 2.65]) {
     block(.32, .28, 5.54, x, -.39, -2.4, 0x433f39)
     for (const z of [.06, -4.86]) {
-      block(.27, -floorY - .55, .27, x, (floorY - .25) / 2, z, 0x767675)
-      block(.29, .15, .29, x, floorY + .075, z, 0x302f30)
+      block(.27, -floorY - .55, .27, x, (floorY - .25) / 2, z, 0x979793, .62)
+      block(.33, .45, .33, x, -.648, z, 0x474644, .37)
+      block(.286, .186, .286, x, floorY + .168, z, 0x302f30)
+      block(.26, .075, .26, x, floorY + .0375, z, 0x171619)
+      const pad = shadowPlane()
+      pad.scale.set(.106, .079, 1)
+      pad.position.set(x, floorY, z)
+      pad.material.opacity = .55
+      pad.raycast = () => {}
+      desk.add(pad)
     }
   }
   block(5.52 + extension, .38, .18, -extension / 2, -.46, .05, 0x46413c)
   block(5.52 + extension, .38, .18, -extension / 2, -.46, -4.85, 0x46413c)
   const curve = new T.CatmullRomCurve3([
-    new T.Vector3(1.1, .57, -depth + .14), new T.Vector3(1.28, .39, -5.56),
+    new T.Vector3(portX, portY, portZ), new T.Vector3(portX, portY, portZ - .39),
+    new T.Vector3(portX + .28, portY * .73, -5.44), new T.Vector3(.9, -.53, -5.97),
     new T.Vector3(1.52, -3.7, -5.86), new T.Vector3(2.2, floorY + .1, -5.52),
     new T.Vector3(3.9, floorY + .09, -4.7), new T.Vector3(tx, floorY + .55, -4.28),
-    new T.Vector3(tx, -.06, tz - 1.99), new T.Vector3(tx, .16, tz - 1.42),
+    new T.Vector3(tx + 1.397, -.46, tz - 2.16), new T.Vector3(tx + 1.397, -.32, tz - 1.85),
   ])
   const cable = new T.Mesh(new T.TubeGeometry(curve, 64, .043, 10),
     new T.MeshStandardMaterial({ color: 0x34312d }))
@@ -63,7 +92,7 @@ function installation(depth: number, extension: number) {
 }
 
 export function workbenchView(
-  canvas: HTMLCanvasElement, model: Cabinet, { panelY, widthInches, depthInches, driveInstallation: spec, reader: unit }: Definition,
+  canvas: HTMLCanvasElement, model: Cabinet, { panelY, widthInches, depthInches, terminalOutlet, driveInstallation: spec, reader: unit }: Definition,
   action: (name: string) => void, hover: (name: string, x: number, y: number) => void,
   drive: RemovableDrive | undefined, selectView: (name: Camera) => void,
 ) {
@@ -76,7 +105,7 @@ export function workbenchView(
   const depth = depthInches * inch
   cabinet.scale.setScalar(scale)
   const extension = unit?.extension ?? 0
-  const desk = installation(depth, extension)
+  const desk = installation(extension, terminalOutlet ?? [1.1, .57, -depth + .14])
   const shadow = shadowPlane()
   shadow.position.set(0, .004, -depth / 2)
   shadow.scale.set(1.19 * scale, depth / 7, 1)
@@ -93,34 +122,9 @@ export function workbenchView(
   tty.group.position.set(tx, floorY, tz)
   scene.add(cabinet, tty.group, desk, shadow, floor)
 
-  const pmrem = new T.PMREMGenerator(renderer)
-  const room = new RoomEnvironment()
-  scene.environment = pmrem.fromScene(room, .04).texture
-  scene.environmentIntensity = .33
-  pmrem.dispose()
-  room.dispose()
-  scene.add(new T.HemisphereLight(0xfffbf0, 0xf7ece2, .63))
-  function sun(x: number, y: number, z: number, color: number, intensity: number) {
-    const l = new T.DirectionalLight(color, intensity)
-    l.position.set(x, y, z)
-    scene.add(l)
-    return l
-  }
-  const key = sun(-4, 7, 5, 0xfffaf2, 1.48)
-  sun(5, 4, -6, 0xe5f1ff, 1)
-  sun(2, 1, 6, 0xfffbf9, .3)
-  renderer.shadowMap.enabled = true
-  renderer.shadowMap.type = T.PCFSoftShadowMap
-  key.castShadow = true
-  Object.assign(key.shadow.camera, { left: -10, right: 10, top: 7, bottom: -9, near: .1, far: 26 })
-  key.shadow.mapSize.set(1024, 1024)
-  key.shadow.normalBias = .008
-  key.shadow.bias = -.00025
-  key.shadow.intensity = .62
-  for (const root of [cabinet, tty.group, desk]) root.traverse(o => {
-    if (o instanceof T.Mesh && o.material.visible && !o.material.transparent)
-      o.castShadow = o.receiveShadow = true
-  })
+  const lighting = studio(renderer, scene, floorY)
+  const render = contactShading(renderer, scene, camera)
+  for (const root of [cabinet, tty.group, desk]) shadeHardware(root)
   const instant = matchMedia('(prefers-reduced-motion: reduce)').matches
   let queued = 0, previous = 0
   const deck = spec && drive && installDrive(scene, canvas, spec, drive, invalidate,
@@ -130,6 +134,7 @@ export function workbenchView(
   const reader = unit?.make()
   if (reader && unit) {
     reader.group.position.add(new T.Vector3(unit.x, unit.y, unit.z))
+    shadeHardware(reader.group)
     scene.add(reader.group)
     if (unit.cable) {
       const cable = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(
@@ -193,7 +198,9 @@ export function workbenchView(
       if (reader.update(dt)) moving = true
     }
     if (deck?.update(dt, desk.visible || view === 'transport' || (deckView && !stack) || stackView, desk.visible || stackView)) moving = true
-    renderer.render(scene, camera)
+    const area = view === 'desk' ? 13 : view === 'panel' ? 3.3 : Math.max(3.6, poses[view].width * .81)
+    lighting(view, poses[view], area, view === 'desk')
+    render()
     deck?.copyFrame(camera)
     if (moving) invalidate()
   }

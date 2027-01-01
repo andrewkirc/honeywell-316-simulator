@@ -10,7 +10,7 @@ Explore the Honeywell 316, [DEC PDP-8/E](https://andrewkirc.github.io/honeywell-
 
 ## Explore the collection
 
-Choose **Gallery** in the simulator header or add `#gallery` to the simulator URL. Switch between illustrated cards and a compact list. The selected layout persists when browser storage is available.
+Choose **Gallery** in the simulator header or add `#gallery` to the simulator URL. Switch between model portraits and a compact list. The selected layout persists when browser storage is available.
 
 Choose **Open console** on a computer or use **Programs** or **Tapes** on its card. Each computer has its own listings, saved programs and tape formats. Opening the gallery pauses the processor and active transfers. The built-in computers keep registers, memory, paper, mounted tape and editor draft until you close or reload the page. Choose **Resume** to continue a suspended transfer.
 
@@ -69,13 +69,15 @@ The boxes, magazine covers and labels are original museum illustrations. The pri
 
 ## Inspect the equipment in 3D
 
-Choose **Overview** on the Honeywell or **Setup** on the PDP-8/E and Altair. Tap a device to move closer. Drag to rotate and pinch or scroll to zoom. The camera's **Drive** button lets you watch the drive while a program runs. Tap the mechanism to pause and open the media controls. **Full view** returns to the same model.
+See the [model references and reconstruction limits](docs/MODELS.md) for the dimensions, photographs, hardware variants and later additions in each exhibit. The gallery cards frame each computer separately. Equipment in the same installation shares a scale of five inches per scene unit.
+
+Choose **Overview** on the Honeywell or **Setup** on the PDP-8/E and Altair. Tap a device to move closer. On the Honeywell, choose **316** or press **4** to inspect the pedestal on its own. Drag to rotate and pinch or scroll to zoom. The camera's **Drive** button lets you watch the drive while a program runs. Tap the mechanism to pause and open the media controls. **Full view** returns to the same model.
 
 | Computer | What to try |
 | --- | --- |
 | [Honeywell 316](machines/h316/DRIVE.md) | Tap the seven-track cabinet, mount a reel, seek to a record and use the physical Rewind or Protect key. |
-| [PDP-8/E](machines/pdp8e/README.md) | Select the upper TU56H for DECtape or the PC04 below it for punched paper. Zoom in on the upper unit to see the tape pack change as you seek. |
-| [Altair 8800](machines/altair-8800/README.md) | Mount an eight-inch disk in the 88-DCDD under the CPU. Try the read example to light the disk-enable and head-load lamps. Select the tabletop reader for serial paper tape. |
+| [PDP-8/E](machines/pdp8e/README.md) | Select the upper TU56H for DECtape or the PC04 below it for punched paper. Zoom in and rotate the upper unit to see the tape move between the flanges. |
+| [Altair 8800](machines/altair-8800/README.md) | Mount an eight-inch disk in the 88-DCDD under the CPU. Try the read example to light the disk-enable and head-load lamps. Select the Roytron 1560-AS for serial paper tape. This installation represents a later expansion. |
 
 On the PDP-8/E and Altair, **Tape** focuses the separate paper-tape reader and punch. Try **Feed row** with the CPU stopped. For a blank leader, choose **Record device**, **Punch leader**, then **Stop tape**. This creates a ten-row strip you can save. **ASR tape** shows the teletype's own mechanism. The operator controls and image tools remain available without WebGL. Devices use a common scale. The installations, cable routes and animation speeds are illustrative.
 
@@ -172,18 +174,18 @@ On iPhone, leave the speaker button on, turn up **media volume** and tap **Step*
 - A 16-bit Series 16 processor with 4,096 words of core and high-speed arithmetic. The ten examples assemble to executable words. The switches, lamp display, editor and virtual teletype share a single processor.
 - Interactive 3D pedestal with a sculpted red shell, cream worktop, access panels, switches, register buttons and individually lit lamps. Both configurations use the pedestal. Kitchen mode adds a book, menu cards and a pencil.
 - The Kitchen program stores the index in core. A helper deposits the entrée number at INPUT. The processor bounds-checks it, indexes BOOK using X, loads the packed word into A and halts. Reading the bits in groups of four gives the starter, main, side and dessert references from left to right. The cookbook provides the text. For example, dish 05 returns hexadecimal 4537, or binary 0100 0101 0011 0111. Changing the table in Memory changes the meal returned by the machine.
-- The original recipes and menu software here are a reconstruction of the advertised workflow. The dimensions, materials, service panels and small details are interpreted from photographs. The cabinet is an illustrative model. Do not use it as a fabrication drawing.
+- The original recipes and menu software here are a reconstruction of the advertised workflow. The 33 × 25 × 43 inch pedestal follows the [Computer History Museum measurements](https://www.computerhistory.org/revolution/minicomputers/11/362/2003). The curves, materials and small fittings are reconstructed from photographs. Do not use it as a fabrication drawing.
 - The simulator executes whole instructions at an adjustable teaching speed. It combines P and Y at the next instruction, samples OP phases, and simplifies single-step and standby behavior. It omits external interrupts, DMA, extended memory and the separate high-speed tape devices. The assembler uses a compact modern syntax.
 
 ## Reuse the model
 
-Download the [Honeywell magnetic tape cabinet](models/Honeywell-7-Track.glb), [TU56H and PC04 rack](models/DEC-TU56H-PC04.glb), [88-DCDD disk drive](models/Altair-88-DCDD.glb) or [serial reader and punch](models/Serial-Reader-Punch.glb). These static snapshots include mounted media. Run `npm run model -- reel dectape floppy serial` to generate and validate just the peripheral exports. The interactive simulator builds its geometry locally and needs no GLB downloads.
+Download the [Honeywell magnetic tape cabinet](models/Honeywell-7-Track.glb), [TU56H and PC04 rack](models/DEC-TU56H-PC04.glb), [88-DCDD disk drive](models/Altair-88-DCDD.glb) or [Roytron reader and punch](models/Serial-Reader-Punch.glb). These static snapshots include mounted media. Run `npm run model -- reel dectape floppy serial` to generate and validate just the peripheral exports. The interactive simulator builds its geometry locally and needs no GLB downloads.
 
 Download the [DEC PDP-8/E](models/DEC-PDP-8E.glb) or [Altair 8800](models/Altair-8800.glb) at the same physical scale as the ASR-33. Each snapshot shows the lamps after the greeting halts. Run `npm run model -- pdp8e altair-8800` to regenerate those two files and check their widths.
 
-The [connected H316 and ASR-33](models/H316-with-ASR33.glb) includes the signal cable. The [standalone ASR-33](models/Teletype-ASR33.glb) has a separate print carriage, paper surface and line selector.
+The [connected H316 and ASR-33](models/H316-with-ASR33.glb) includes the signal cable. The [standalone ASR-33](models/Teletype-ASR33.glb) has a separate print carriage, paper surface and line selector. See the [terminal reconstruction notes](docs/ASR33.md).
 
-The [standard pedestal](models/Honeywell-316.glb), [Kitchen Computer with Holiday Supper](models/Kitchen-Computer.glb) and [Kitchen Computer with Harvest Kitchen](models/Kitchen-Computer-Harvest.glb) are self-contained glTF 2.0 binary models, with Y up, the front facing +Z and the floor at Y = 0. The 316 is approximately 0.90 m high, with a root scale of 0.127 m per model unit. Each export contains a static pose. Select individual lamp nodes named Lamp 1 through Lamp 16, and use the action strings in the extras of the controls to connect your own game logic. The GLBs omit invisible pick targets, screen-space halos and room lighting.
+The [standard pedestal](models/Honeywell-316.glb), [Kitchen Computer with Holiday Supper](models/Kitchen-Computer.glb) and [Kitchen Computer with Harvest Kitchen](models/Kitchen-Computer-Harvest.glb) are self-contained glTF 2.0 binary models, with Y up, the front facing +Z and the floor at Y = 0. The 316 is approximately 0.84 m high, with a root scale of 0.127 m per model unit. Each export contains a static pose. Select individual lamp nodes named Lamp 1 through Lamp 16, and use the action strings in the extras of the controls to connect your own game logic. The GLBs omit invisible pick targets, screen-space halos and room lighting.
 
 For a working integration, see [src/scene.ts](src/scene.ts), [src/machine.ts](src/machine.ts) and [src/panel.ts](src/panel.ts). The viewer sends actions such as bit0, reg0 and start to the machine. The simulation clock calls tick with an instruction budget. The renderer uses the current panel state and recipe after each change. You can run the processor independently of Three.js.
 

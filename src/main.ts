@@ -350,7 +350,7 @@ function changeView(view: View) {
   camera = view
   const close = view === 'printer' || view === 'cable' || view === 'tape'
   $('reel-tools').hidden = view !== 'transport' || !viewer
-  for (const id of ['overview', 'panel', 'book', 'printer', 'transport'])
+  for (const id of ['overview', 'pedestal', 'panel', 'book', 'printer', 'transport'])
     pressed($(id), id === view || (id === 'printer' && close))
   pressed($('tape-view'), view === 'tape')
   $('tty-tools').hidden = !close
@@ -372,7 +372,7 @@ function look(view: View) {
   if (viewer) viewer.lookAt(view)
   else changeView(view)
 }
-for (const name of ['overview', 'panel', 'book', 'printer', 'transport'] as View[]) listen(name, () => look(name))
+for (const name of ['overview', 'pedestal', 'panel', 'book', 'printer', 'transport'] as View[]) listen(name, () => look(name))
 listen('reel-tools', () => button('open-drive').click())
 listen('expand-panel', () => {
   look(camera === 'panel' ? 'overview' : 'panel')
@@ -396,6 +396,7 @@ const actionNames: Record<string, string> = {
   'tape-off': 'Punch off · keep tape',
   start: 'Start / pause',
   panel: 'Inspect panel',
+  pedestal: 'Inspect the Honeywell 316',
   cookbook: 'Menu card',
   cover: 'Choose book cover',
   mode: 'Change mode',
@@ -477,7 +478,7 @@ function animatePress(name: string) {
   }, 155)
 }
 function physical(name: string) {
-  if (name === 'transport') return look(name)
+  if (name === 'transport' || name === 'pedestal') return look(name)
   if (name.startsWith('drive-')) {
     if (!driveControl(cpu.drive, name, () => hostLibrary.storage!.pause())) return button('open-drive').click()
     clickSound()
@@ -1251,6 +1252,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === '1') look('overview')
   if (e.key === '2') look('panel')
   if (e.key === '3' && viewer) look('printer')
+  if (e.key === '4' && viewer) look('pedestal')
 })
 loadProgram('chase')
 function ensureViewer() {
@@ -1282,7 +1284,6 @@ setupGallery({
   mechanics,
   sound: () => sound,
   toggleSound: () => button('audio').click(),
-  kitchenPoster,
   pause() {
     m.pause()
     // A source reel can finish and replace core even with the CPU halted.

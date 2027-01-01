@@ -7,6 +7,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 // larger CTRL and SHIFT plungers and two isolated keys at the right.
 const width = 2.2,
   depth = 0.84
+// The key stems rise almost vertically through holes in the sloping plate.
+// Keep the original picking centres at the tops of the plungers.
+const rake = 0.31, offsetZ = Math.sin(rake) * .104
 const keys: { x: number; z: number; label: string; char: string; width: number }[] = []
 function key(x: number, row: number, label: string, char = '', width = 0.09) {
   keys.push({ x, z: -0.3 + row * 0.15, label, char, width })
@@ -45,20 +48,31 @@ function deckTexture() {
   return paint(1540, 588, (c) => {
     c.translate(770, 294)
     c.scale(700, 700)
-    c.fillStyle = '#c4aa83'
+    const lacquer = c.createLinearGradient(0, -.42, 0, .42)
+    lacquer.addColorStop(0, '#99846a')
+    lacquer.addColorStop(.18, '#bda37f')
+    lacquer.addColorStop(.83, '#c6ac88')
+    lacquer.addColorStop(1, '#bca27e')
+    c.fillStyle = lacquer
     c.fillRect(-width / 2, -depth / 2, width, depth)
     // Soft shadows and a dark reveal around each plunger are baked into
     // the top plate so that the viewer doesn't need a shadow map.
     for (const { x, z, width: w, char } of keys) {
-      const h = char === ' ' ? 0.09 : w
+      const h = (char === ' ' ? 0.09 : w) / Math.cos(rake)
+      const cz = z + offsetZ
+      c.save()
       c.beginPath()
-      c.roundRect(x - w / 2 - 0.005, z - h / 2 - 0.005, w + 0.01, h + 0.01, h / 2 + 0.005)
+      c.roundRect(x - w / 2 - .004, cz - h / 2 - .004, w + .008, h + .008, h / 2 + .004)
       c.shadowColor = 'rgba(35,24,12,.62)'
       c.shadowOffsetX = 9
       c.shadowOffsetY = 7
       c.shadowBlur = 15
       c.fillStyle = '#241e19'
       c.fill()
+      c.restore()
+      c.lineWidth = .0025
+      c.strokeStyle = '#e1c6a2'
+      c.stroke()
     }
   })
 }
@@ -67,19 +81,19 @@ function deckTexture() {
 // use the same UV projection so the lettering survives glTF export.
 function legends() {
   return paint(1024, 1024, (c) => {
-    c.fillStyle = '#909ca0'
+    c.fillStyle = '#9caeb6'
     c.fillRect(0, 0, 1024, 1024)
     c.textAlign = 'center'
     c.textBaseline = 'middle'
-    c.fillStyle = '#fff5d8'
+    c.fillStyle = '#fff8e5'
     keys.forEach(({ label, char }, i) => {
       const x = (i % 8) * 128 + 64,
         y = Math.floor(i / 8) * 128 + 64
       const lines = label.split('\n')
       lines.forEach((line, j) => {
         const main = j === 1 && char === line
-        c.font = '600 ' + (main ? 49 : line.length === 1 ? 38 : 26) + 'px Arial, sans-serif'
-        c.fillText(line, x, y + (lines.length === 1 ? 1 : j ? 18 : -20), lines.length === 1 ? 90 : 77)
+        c.font = '600 ' + (main ? 46 : line.length === 1 ? 34 : 23) + 'px Arial, sans-serif'
+        c.fillText(line, x, y + (lines.length === 1 ? 1 : j ? 19 : -21), lines.length === 1 ? 102 : 80)
       })
     })
   })
@@ -88,14 +102,15 @@ function legends() {
 function plunger(r: number, cell: number) {
   const geometry = new T.LatheGeometry(
     [
-      new T.Vector2(r, -0.003),
-      new T.Vector2(r, 0.046),
-      new T.Vector2(r - 0.001, 0.099),
-      new T.Vector2(r - 0.002, 0.103),
-      new T.Vector2(r - 0.005, 0.105),
-      new T.Vector2(r * 0.62, 0.103),
-      new T.Vector2(r * 0.3, 0.102),
-      new T.Vector2(0, 0.102),
+      new T.Vector2(r, -0.021),
+      new T.Vector2(r, 0.026),
+      new T.Vector2(r - 0.001, 0.098),
+      new T.Vector2(r - 0.0013, 0.102),
+      new T.Vector2(r - 0.0025, 0.1045),
+      new T.Vector2(r - 0.004, 0.105),
+      new T.Vector2(r * 0.60, 0.1034),
+      new T.Vector2(r * 0.28, 0.1027),
+      new T.Vector2(0, 0.1025),
     ],
     24,
   )
@@ -103,14 +118,14 @@ function plunger(r: number, cell: number) {
   const { position, uv } = geometry.attributes
   const colors = []
   for (let n = 0; n < position.count; n++) {
-    const shade = T.MathUtils.clamp(0.54 + 6 * position.getY(n), 0.5, 1)
+    const shade = T.MathUtils.clamp(0.38 + 8 * position.getY(n), 0.28, 1)
     colors.push(shade, shade, shade)
     const u = (cell % 8) + 0.5 + (position.getX(n) / r) * 0.48
     const v = Math.floor(cell / 8) + 0.5 + (position.getZ(n) / r) * 0.48
     uv.setXY(n, u / 8, 1 - v / 8)
   }
   geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
-  return geometry
+  return geometry.rotateX(-rake)
 }
 
 export function makeKeys() {
@@ -135,17 +150,18 @@ export function makeKeys() {
   let offset = 0
   keys.forEach(({ x, z, width, label, char }, i) => {
     if (char === ' ') return
-    const cap = plunger(width / 2, i).translate(x, 0, z)
+    const cap = plunger(width / 2, i).translate(x, 0, z + offsetZ)
     caps.push(cap)
     const end = offset + cap.attributes.position.count
     if (char) {
       const hit = new T.Mesh(target, pick)
       hit.name = 'Key ' + label.trim().replace('\n', ' ')
-      hit.position.set(x, 0.054, z)
+      hit.position.set(x, 0.054, z + .014)
+      hit.rotation.x = -rake
       hit.userData.action = 'ttykey:' + char
       group.add(hit)
       ranges.set(char, [offset, end])
-    }
+    } else if (label === 'SHIFT' && x < 0) ranges.set('SHIFT', [offset, end])
     offset = end
   })
   const keyboard = new T.Mesh(
@@ -153,7 +169,7 @@ export function makeKeys() {
     new T.MeshStandardMaterial({
       map: legends(),
       vertexColors: true,
-      roughness: 0.36,
+      roughness: 0.39,
     }),
   )
   keyboard.name = 'Key plungers'
@@ -163,10 +179,11 @@ export function makeKeys() {
   const barY = 0.032
   const bar = new T.Mesh(
     new RoundedBoxGeometry(space.width, 0.12, 0.09, 4, 0.032),
-    new T.MeshStandardMaterial({ color: 0x9fa9ab, roughness: 0.4 }),
+    new T.MeshStandardMaterial({ color: 0x9caeb6, roughness: 0.37 }),
   )
   bar.name = 'Space bar'
-  bar.position.set(space.x, barY, space.z)
+  bar.rotation.x = -rake
+  bar.position.set(space.x, barY, space.z + offsetZ - barY * Math.tan(rake))
   bar.userData.action = 'ttykey: '
   group.add(bar)
 
@@ -174,17 +191,27 @@ export function makeKeys() {
   const resting = vertices.array.slice()
   const active = new Map<string, number>()
   function depress(char: string, distance: number) {
+    const dy = distance * Math.cos(rake), dz = distance * Math.sin(rake)
     if (char === ' ') {
-      bar.position.y = barY - distance
+      bar.position.y = barY - dy
+      bar.position.z = space.z + offsetZ - barY * Math.tan(rake) + dz
       return
     }
     const [start, end] = ranges.get(char)!
-    for (let i = start; i < end; i++) vertices.setY(i, resting[i * 3 + 1] - distance)
+    for (let i = start; i < end; i++)
+      vertices.setXYZ(i, resting[i * 3], resting[i * 3 + 1] - dy, resting[i * 3 + 2] + dz)
     vertices.addUpdateRange(3 * start, 3 * (end - start))
     vertices.needsUpdate = true
   }
   function press(char: string) {
     char = char.toUpperCase()
+    const symbol = char === '^' ? '↑' : char === '_' ? '←' : char
+    const shifted = keys.find(k => k.char && k.label.startsWith(symbol + '\n'))
+    if (shifted && symbol.length === 1) {
+      char = shifted.char
+      active.set('SHIFT', 0)
+      depress('SHIFT', .048)
+    }
     if (!ranges.has(char) && char !== ' ') return
     active.set(char, 0)
     depress(char, 0.048)

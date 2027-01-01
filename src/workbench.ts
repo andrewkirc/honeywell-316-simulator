@@ -36,6 +36,7 @@ export interface Museum {
 export interface Definition {
   createMachine(): Computer
   makeModel?(): Cabinet
+  terminalOutlet?: [number, number, number]
   driveInstallation?: DriveInstallation
   reader?: {
     make(): TapeReader

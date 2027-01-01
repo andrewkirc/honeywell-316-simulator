@@ -29,7 +29,6 @@ function portrait(entry: Exhibit) {
 }
 
 export function setupGallery(app: Museum & {
-  kitchenPoster: string
   pause: () => void
   returnToHost: () => void
   console: () => void
@@ -121,7 +120,7 @@ export function setupGallery(app: Museum & {
     item.className = 'machine-card'
     item.dataset.machine = entry.id
     item.setAttribute('aria-label', entry.name)
-    const art = portrait(host ? { ...entry, poster: app.kitchenPoster } : entry)
+    const art = portrait(entry)
     const info = span('gallery-info')
     const specs = [entry.bits && entry.bits + '-bit', entry.memory].filter(Boolean)
     if (specs.length) info.append(span('gallery-spec', specs.join('  /  ')))

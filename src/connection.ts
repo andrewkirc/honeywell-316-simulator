@@ -17,7 +17,7 @@ export function makeConnection() {
   const black = new T.MeshStandardMaterial({ color: 0x211e1a, roughness: 0.66 })
   const red = new T.MeshStandardMaterial({ color: 0x942c1a, roughness: 0.48 })
   const nickel = new T.MeshStandardMaterial({ color: 0xa69e89, roughness: 0.33, metalness: 0.67 })
-  function end(parent: T.Group, x: number, y: number, z: number, computer: boolean) {
+  function end(parent: T.Group, x: number, y: number, z: number) {
     const g = new T.Group()
     g.position.set(x, y, z)
     parent.add(g)
@@ -50,7 +50,7 @@ export function makeConnection() {
     c.strokeRect(5, 5, 470, 90)
     c.font = 'bold 63px monospace'
     c.textAlign = 'center'
-    c.fillText(computer ? 'ASR-33' : 'TELETYPE', 240, 72)
+    c.fillText('TELETYPE', 240, 72)
     const map = new T.CanvasTexture(canvas)
     map.colorSpace = T.SRGBColorSpace
     const tag = new T.Mesh(new T.PlaneGeometry(0.592, 0.123), new T.MeshStandardMaterial({ map }))
@@ -59,15 +59,14 @@ export function makeConnection() {
     g.add(tag)
     return g
   }
-  end(group, 1.095, 1.7, -2.352, true)
   const tty = new T.Group()
   placeTeletype(tty)
   group.add(tty)
-  const outlet = end(tty, 1.397, 5.28, -1.854, false)
+  const outlet = end(tty, 1.397, 5.28, -1.854)
   const toWorld = (y: number, z: number) => outlet.localToWorld(new T.Vector3(0, y, z))
   const path = new T.CatmullRomCurve3(
     [
-      [1.095, 1.7, -2.554],
+      [1.095, 1.7, -2.237],
       [1.095, 1.7, -2.79],
       [1.14, 1.61, -3.06],
       [1.23, 1.12, -3.29],

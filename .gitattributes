@@ -1,5 +1,6 @@
 * text=auto eol=lf
 *.png binary
+*.webp binary
 *.wav binary
 *.glb binary linguist-generated
 dist/index.html binary linguist-generated
