@@ -1,7 +1,9 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 
-import { batch, disc, place } from './model-parts'
+import { surface as finishAs } from './finishes'
+import { batch, place } from './model-parts'
+import { makeEntries } from '../machines/h316/harness'
 
 // CHM X579.85: 33 high x 25 wide x 43 deep. Retain the undistorted
 // control drawing and fit the flanks and writing ledge around it.
@@ -44,23 +46,6 @@ function paint(w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => vo
   return texture
 }
 
-function grain() {
-  const n = 256
-  const data = new Uint8Array(n * n)
-  let seed = 316
-  for (let i = 0; i < data.length; i++) {
-    seed = Math.imul(seed, 1664525) + 1013904223 | 0
-    data[i] = seed >>> 24
-  }
-  const tex = new T.DataTexture(data, n, n, T.RedFormat)
-  tex.wrapS = tex.wrapT = T.RepeatWrapping
-  tex.minFilter = T.LinearMipmapLinearFilter
-  tex.magFilter = T.LinearFilter
-  tex.generateMipmaps = tex.needsUpdate = true
-  tex.repeat.set(6, 6)
-  return tex
-}
-
 const paintMetal = (color: number, roughness = 0.38, metalness = 0) =>
   new T.MeshStandardMaterial({ color, roughness, metalness })
 function block(mat: T.Material, x: number, y: number, z: number, w: number, h: number, d: number, r = 0) {
@@ -74,8 +59,6 @@ function block(mat: T.Material, x: number, y: number, z: number, w: number, h: n
 function base() {
   const part = new T.Group()
   const satin = paintMetal(0x232428, .43, .14)
-  satin.bumpMap = grain()
-  satin.bumpScale = .0035
   const rubber = paintMetal(0x111115, .78)
   const metal = paintMetal(0x848685, .33, .65)
   const deck = lift + 5.753 * panelScale
@@ -160,17 +143,8 @@ function base() {
       }
     }
   }
-  // Captive cable collars on the rear of the skirt. The exact entries
-  // aren't visible in the reference photos. Leave the casting unlabelled.
-  for (const [x, y, depth] of [[1.095, 1.7, 2.055], [-.9, 1.37, 2.032]]) {
-    const socket = place(vents, new T.Group(), x, y, -depth)
-    socket.rotation.y = Math.PI
-    socket.rotation.x = .081
-    disc(socket, rubber, 0, 0, .025, .18, .072)
-    disc(socket, metal, 0, 0, .073, .145, .031, 6)
-    for (let i = 0; i < 5; i++) disc(socket, rubber, 0, 0, .102 + i * .03, .106 - i * .009, .034)
-  }
   batch(vents)
+  part.add(makeEntries('pedestal'))
   return part
 }
 
@@ -178,7 +152,7 @@ function shell() {
   const g = new T.Group()
   g.scale.setScalar(panelScale)
   g.position.y = lift
-  const red = paintMetal(0xd12d12, .245, .025)
+  const red = finishAs(paintMetal(0xd12d12, .245, .025), 'enamel')
   const porcelain = paintMetal(0xf7f3e6, .206, .015)
   const gasket = paintMetal(0x181718, 0.48)
   red.side = porcelain.side = T.DoubleSide

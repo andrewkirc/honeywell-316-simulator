@@ -1,3 +1,4 @@
+import { cord, type Harness } from './wiring'
 import { shadeHardware } from './studio'
 import * as T from 'three'
 import { shadowPlane } from './cabinet'
@@ -31,6 +32,7 @@ export interface DriveInstallation {
   stack?: number
   focus: { x: number; y: number; z: number; yaw: number; pitch: number; width: number; height: number }
   cable: number[][]
+  makeHarness?: Harness
 }
 
 export const driveLabels = {
@@ -124,11 +126,10 @@ export function installDrive(scene: T.Scene, canvas: HTMLCanvasElement, spec: Dr
   shadow.position.set(spec.x, spec.y + .004, spec.z - spec.depth / 2)
   shadow.scale.set(spec.width / 5.1, spec.depth / 7, 1)
   shadow.material.opacity = .65
-  const path = new T.CatmullRomCurve3(spec.cable.map(([x, y, z]) => new T.Vector3(x, y, z)))
-  const cable = new T.Mesh(new T.TubeGeometry(path, 70, .05, 10),
-    new T.MeshStandardMaterial({ color: 0x302c27, roughness: .52 }))
+  const cable = (spec.makeHarness ?? cord)('drive', spec.cable)
   cable.name = spec.name + ' · controller cable'
-  cable.userData.action = 'transport'
+  cable.userData.action = spec.makeHarness ? 'cable' : 'transport'
+  shadeHardware(cable)
   scene.add(group, shadow, cable)
   const focus = { ...spec.focus, x: spec.x + spec.focus.x, y: spec.y + spec.focus.y, z: spec.z + spec.focus.z }
   const motion = driveMotion(drive, instant)

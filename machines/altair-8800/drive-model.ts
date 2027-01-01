@@ -1,7 +1,8 @@
 import * as T from 'three'
+import { printedSurface, surface } from '../../src/finishes'
 import type { DriveModel } from '../../src/drive-model'
 import { artwork, batch, bezel, block, disc, finish, inch, place, plate, target } from '../../src/model-parts'
-import { dSub, enamelGrain, fuse, optima, perforatedPanel, screw, serialPlate, toggleMount } from './hardware'
+import { dSub, fuse, optima, perforatedPanel, screw, serialPlate, toggleMount } from './hardware'
 
 // Early 88-DCDD, in hundredths of an inch. The Pertec bay stands proud of
 // the 17 × 5½ × 17½ inch Optima case. The graphics are drawn locally.
@@ -45,8 +46,8 @@ function casing(frame: T.Group) {
     screw(rear, x, y, .1, 13.2)
   }
   const insert = finish(0x5197bf, .32)
-  dSub(rear, 675, 104, .2, 10.9, 37, insert)
-  dSub(rear, 675, -2, .2, 10.9, 37, insert, true)
+  dSub(rear, 675, 104, .2, 100, 37, insert)
+  dSub(rear, 675, -2, .2, 100, 37, insert, true)
   fuse(rear, 508, -189, 0, 31)
   disc(rear, dark, 708, -188, 6, 26, 15)
   disc(rear, graphite, 708, -188, 19, 16, 16)
@@ -152,7 +153,6 @@ function bay(frame: T.Group, moving: T.Group) {
   place(catchTab, new T.Mesh(pull, ivory), 0, 0, 15)
   block(catchTab, putty, 0, 3, 24, 208, 1.7, 19)
   batch(catchTab)
-  enamelGrain(catchTab, 100, ivory)
   const door = place(moving, new T.Group(), 0, 106, 47)
   door.name = 'Pertec FD-400 door'
   block(door, ivory, 0, 147, 0, 856, 294, 16, 4)
@@ -173,6 +173,7 @@ function bay(frame: T.Group, moving: T.Group) {
   accent.material.metalness = .69
   accent.material.roughness = .24
   accent.material.emissiveIntensity = .16
+  printedSurface(accent.material, 'brushed', 8.34, .79)
   for (const x of [-331, 331]) {
     block(door, putty, x, 129, -13, 36, 191, 10, 3)
     block(door, ivory, x, 129, -17, 11, 207, 9, 3)
@@ -189,7 +190,6 @@ function bay(frame: T.Group, moving: T.Group) {
   }
   for (let i = 0; i < 2; i++) block(door, ivory, 0, 282 + i * 8, 9, 284, 3, 7)
   batch(door)
-  enamelGrain(door, 100, ivory)
   return { door, catchTab }
 }
 
@@ -211,7 +211,7 @@ function diskette(parent: T.Group) {
   slot.absarc(0, 358, 24, 0, Math.PI)
   slot.closePath()
   jacket.holes.push(spindle, index, slot, protect)
-  const plastic = finish(0x232327, .56)
+  const plastic = surface(finish(0x232327, .56), 'resin')
   const shell = new T.ExtrudeGeometry(jacket, { depth: 1.5, bevelEnabled: false })
   const oxide = finish(0x453330, .33, .25)
   oxide.side = T.DoubleSide
@@ -277,7 +277,6 @@ export function makeFloppy(): DriveModel {
     return lens
   })
   batch(fixed)
-  enamelGrain(fixed, 100, blue, enamel, ivory)
   // A removable museum label keeps disk protection visually distinct from
   // both the three original indicators and the computer's RAM protection.
   const tags = ['WRITE ENABLED', 'READ ONLY'].map((name, i) => {

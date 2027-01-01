@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { rockerCap } from './hardware'
+import { rackRelief } from './harness'
 import type { DriveModel } from '../../src/drive-model'
 import { artwork, batch, block, disc, finish, inch, place, plate, target } from '../../src/model-parts'
 
@@ -162,11 +163,8 @@ export function makeDECtape(): DriveModel {
       disc(door, steel, 9.22, y + sign * .46, .26, .13, .87).rotation.x = Math.PI / 2
     }
   }
-  // Strain relief at the actual entry point of the controller cable.
-  block(door, black, -1.75, -10.35, .33, 1.82, 1.19, .54, .08)
-  disc(door, steel, -1.75, -10.35, .62, .49, .18, 6)
-  disc(door, rubber, -1.75, -10.35, .8, .37, .33, 16)
-  for (const x of [-2.46, -1.04]) screw(door, x, -10.35, .6)
+  // Cable tray fixed to the bottom rail, clear of the moving door.
+  rackRelief(rack)
   block(rack, slate, 0, 7.94, -.32, 18.94, 11.99, .55, .08)
   block(rack, black, 0, 7.94, -.02, 18.65, 11.6, .1, .05)
   for (let i = 0; i < 18; i++) {

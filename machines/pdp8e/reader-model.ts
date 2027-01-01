@@ -1,6 +1,7 @@
 import * as T from 'three'
+import { surface } from '../../src/finishes'
 import { artwork, batch, block, disc, finish, inch, place, plate, target } from '../../src/model-parts'
-import { rockerCap, stipple, texturePitch, turnedFace } from './hardware'
+import { rockerCap, turnedFace } from './hardware'
 import { paperStrip } from '../../src/tape'
 import type { TapeReader } from '../../src/workbench-view'
 
@@ -15,11 +16,11 @@ export function makeReader(): TapeReader {
   const chassis = place(group, new T.Group(), 0, 0, 0)
   chassis.scale.setScalar(inch)
   const fixed = place(chassis, new T.Group(), 0, 0, 0)
-  const black = finish(0x101014), enamel = stipple(0x24242a), charcoal = finish(0x28282e, .39)
+  const black = finish(0x101014), enamel = finish(0x202026, .47), charcoal = finish(0x28282e, .39)
   const silver = finish(0xc5c2b9, .37, .56), chrome = finish(0xdad9ce, .26, .66)
-  const ivory = finish(0xe1ddca), paper = finish(0xe3d6bb), key = finish(0x3f4043, .33)
+  const ivory = finish(0xe1ddca), paper = surface(finish(0xe3d6bb), 'paper'), key = finish(0x3f4043, .33)
   function cover(x: number, y: number, z: number, w: number, h: number, d: number, r: number) {
-    return texturePitch(block(fixed, enamel, x, y, z, w, h, d, r), w, h, d)
+    return block(fixed, enamel, x, y, z, w, h, d, r)
   }
 
   block(fixed, ivory, 0, 5.25, -.1, 18.98, 10.42, .56, .12)

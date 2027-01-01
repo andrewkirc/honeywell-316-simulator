@@ -1,4 +1,5 @@
 import './workbench.css'
+import { cablePicker, type Wiring } from './wiring'
 import { setPoster } from './placeholder'
 import template from './workbench.html?raw'
 import type { Exhibit, MachineTool } from './exhibits-registry'
@@ -36,6 +37,7 @@ export interface Museum {
 export interface Definition {
   createMachine(): Computer
   makeModel?(): Cabinet
+  wiring?: Wiring
   terminalOutlet?: [number, number, number]
   driveInstallation?: DriveInstallation
   reader?: {
@@ -103,7 +105,10 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
   const library = benchLibrary(ui, s, entry, app)
   const tape = tapeDeck(ui, s, entry.name, library.draft)
   const pages: Page[] = ['console', 'debug', 'editor', 'tapes']
-  const cameras: Camera[] = ['cabinet', 'panel', 'desk', 'printer', 'tape', 'transport', 'asrTape']
+  const cableMenu = def.wiring && cablePicker(el('cables'), def.wiring.views, icon,
+    i => viewer?.look('cable', i))
+  if (def.wiring) el('cableGuide').textContent = 'Choose Cables and use the arrows to inspect each connection. Drag to rotate the loose plug. ' + def.wiring.guide
+  const cameras: Camera[] = ['cable', 'cabinet', 'panel', 'desk', 'printer', 'tape', 'transport', 'asrTape']
   cmd('transport').hidden = !(def.driveInstallation && cpu.drive)
   cmd('asrTape').hidden = !def.reader
   el('readerTools').hidden = !def.reader
@@ -115,10 +120,13 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
   }
   function look(camera: Camera) {
     view = camera
-    viewer?.look(view)
+    if (view !== 'cable' && cableMenu) cableMenu.reset()
+    viewer?.look(view, cableMenu?.selectedIndex)
     for (const key of cameras) mark(key, key === view)
     cmd('media').hidden = view !== 'transport'
-    el('hint').hidden = view === 'transport'
+    cmd('cable').hidden = !viewer || !cableMenu || view === 'transport' || view === 'cable'
+    el('cables').hidden = view !== 'cable'
+    el('hint').hidden = view === 'transport' || view === 'cable'
     el('tip').hidden = true
     if (viewer) el('hint').textContent = view === 'desk' ?
       entry.name + ' ' + def.widthInches + '″ wide · ASR-33 22″ wide' :
@@ -177,7 +185,7 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
   el('numbering').textContent = 'Switches · ' + (cpu.radix === 8 ? 'Octal' : 'Hex')
   const actions = [...cpu.controls, { id: 'reset', label: def.reset, help: 'Reset the processor without reloading memory.' }]
   const labels: Record<string, string> = {
-    ...driveLabels, 'tape-free': 'Rewind paper tape', asrTape: 'ASR-33 paper tape',
+    ...driveLabels, cable: 'Inspect cables and plugs', 'tape-free': 'Rewind paper tape', asrTape: 'ASR-33 paper tape',
     'reader-toggle': 'Reader on / off', 'reader-feed': 'Feed one row',
     'punch-toggle': 'Start / stop device recording', 'punch-feed': 'Punch blank leader',
     power: 'Power', printer: 'Inspect ASR-33', paper: 'Read paper', tape: 'Inspect tape',
@@ -261,7 +269,7 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
 
   function physical(name: string) {
     attempt(() => {
-      if (name === 'transport' || name === 'asrTape') return cmd(name).click()
+      if (name === 'transport' || name === 'asrTape' || name === 'cable') return cmd(name).click()
       if (name.startsWith('drive-') && cpu.drive) {
         if (driveControl(cpu.drive, name, () => s.pause())) return mechanics.click()
         return cmd('drive').click()

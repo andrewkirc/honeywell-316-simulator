@@ -1,6 +1,7 @@
 import * as T from 'three'
 import type { DriveModel } from '../../src/drive-model'
 import { artwork, batch, block, disc, finish, inch, place, plate, target } from '../../src/model-parts'
+import { makeEntries } from './harness'
 
 // The envelope and general arrangement follow the 516-4130/4140 in
 // Honeywell installation manual 130071625A, Table 1-4 and Fig. 1-8.
@@ -91,18 +92,6 @@ export function makeReel(): DriveModel {
   body.scale.setScalar(inch)
   const shell = place(body, new T.Group(), 0, 0, 0)
   const ivory = finish(0xe4e0d8, .43), putty = finish(0x843524, .45, .09)
-  // Low-sheen enamel, stippled just enough to catch grazing light.
-  const stipple = artwork(384, 384, 1, c => {
-    let seed = 4130
-    const img = c.createImageData(384, 384)
-    for (let i = 0; i < img.data.length; i += 4) {
-      seed = (Math.imul(seed, 1664525) + 1013904223) | 0
-      const v = 240 + (seed >>> 28)
-      img.data.set([v, v, v, 255], i)
-    }
-    c.putImageData(img, 0, 0)
-  })
-  putty.map = stipple
   const charcoal = finish(0x232427, .46, .14), black = finish(0x161618)
   const steel = finish(0xbcbcb7, .35, .64), alloy = finish(0xe1dfd4, .36, .39)
   const enamel = finish(0x632b22, .41, .12), rubber = finish(0x242323, .78)
@@ -142,9 +131,7 @@ export function makeReel(): DriveModel {
     }
   }
   for (const x of [-12.1, 12.1]) for (const y of [-27.8, 0, 27.8]) screw(rear, x, y, .27)
-  block(rear, charcoal, 0, -27.24, .271, 7.28, 1.97, .06)
-  disc(rear, steel, 0, -27.24, .34, .8, .17)
-  disc(rear, black, 0, -27.24, .43, .57, .1)
+  group.add(makeEntries('transport'))
 
   // Plain russet door, continuous aluminum pull and double return.
   block(shell, black, 0, 20.21, -1.14, 25.4, 37.38, 2.12)

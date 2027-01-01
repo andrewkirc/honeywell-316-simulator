@@ -17,6 +17,9 @@ const models = [
   ['floppy', 'models/Altair-88-DCDD.glb'],
   ['serial', 'models/Serial-Reader-Punch.glb'],
   ['reel', 'models/Honeywell-7-Track.glb'],
+  ['coupling', 'models/Two-wire-coupling.glb'],
+  ['mate', 'models/DEC-Mate-N-Lok.glb'],
+  ['db25', 'models/Altair-DB25.glb'],
 ]
 const selected = new Set(process.argv.slice(2))
 for (const id of selected) {

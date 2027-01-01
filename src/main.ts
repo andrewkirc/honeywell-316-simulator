@@ -77,6 +77,8 @@ import {
 import { Machine, library, modes, registers, teletypeProgram, type Job } from './machine'
 import { disassemble, oct } from './cpu'
 import { menus } from '../machines/h316/programs/lessons'
+import { cablePicker } from './wiring'
+import { honeywellWiring } from './connection'
 import { createViewer, type View } from './scene'
 import { driveControl, driveLabels } from './drive-model'
 
@@ -346,6 +348,7 @@ function showTab(name: string) {
 }
 all('[data-tab]').forEach((el) => (el.onclick = () => showTab(el.dataset.tab!)))
 
+const cableMenu = cablePicker($('line-info'), honeywellWiring.views, icon, i => viewer?.lookAt('cable', i))
 function changeView(view: View) {
   camera = view
   const close = view === 'printer' || view === 'cable' || view === 'tape'
@@ -359,6 +362,7 @@ function changeView(view: View) {
   $('line-view').querySelector('span')!.textContent = view === 'cable' ? 'Keys' : 'Cable'
   keyName('line-view', view === 'cable' ? 'Return to the teletype' : 'Inspect rear cable')
   $('line-info').hidden = view !== 'cable'
+  if (view !== 'cable') cableMenu.reset()
   updatePrinterStatus()
   $('mechanics').hidden = view !== 'panel'
   $('expand-panel').replaceChildren(

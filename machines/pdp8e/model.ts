@@ -1,5 +1,7 @@
 import * as T from 'three'
+import { printedSurface } from '../../src/finishes'
 import { turnedFace } from './hardware'
+import { processorRear } from './harness'
 import type { PanelState } from '../../src/computer'
 import { artwork, batch, bezel, block, cabinet, disc, finish, lamps, place, plate, target } from '../../src/model-parts'
 
@@ -216,22 +218,13 @@ function chassis(frame: T.Group) {
     }
     for (const x of [-460, 460]) fastener(wall, x, -257, 1)
   }
-  // No rear fan bank on the tabletop model. The two museum leads emerge
-  // along the lower rear edge of the cover, aligned to the shared desk.
+  // The tabletop Super Cover has one shared adjustable strain relief.
   const back = place(frame, new T.Group(), 0, 0, rear)
   back.rotation.y = Math.PI
   block(back, rim, 0, 112, -2, 1192, 18, 6, 2)
   block(back, base, 0, 86, -3, 1187, 31, 6)
   for (const x of [-562, 562]) fastener(back, x, 85, 2)
-  for (const x of [-369, 314]) {
-    block(back, dark, x, 140, 2, 140, 91, 5, 2)
-    block(back, steel, x, 151, 6, 137, 33, 12, 3)
-    block(back, dark, x, 170, 9, 52, 19, 16, 3)
-    for (const offset of [-54, 54]) fastener(back, x + offset, 152, 14)
-    disc(back, dark, x, 179, 9, 23, 19)
-    disc(back, base, x, 179, 19, 19, 11)
-    disc(back, dark, x, 179, 25, 16, 2)
-  }
+  processorRear(back)
   for (const x of [-500, 500]) for (const z of [-142, -1410])
     disc(frame, dark, x, 5, z, 30, 10).rotation.x = -Math.PI / 2
 }
@@ -267,6 +260,7 @@ export function makeModel() {
   const mask = plate(body, width, height, face(), mid)
   mask.material.roughness = .39
   mask.material.emissiveIntensity = .22
+  printedSurface(mask.material, 'resin', 18.1, 7.84)
   const hardware = place(fixed, new T.Group(), -width / 2, mid + height / 2, 0)
   const live = place(body, new T.Group(), -width / 2, mid + height / 2, 0)
   const bulbs = lamps(live, 9, 'amber')

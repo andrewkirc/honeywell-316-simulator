@@ -1636,18 +1636,60 @@ kbd {
 .stage:has(#line-info:not([hidden])) .configuration {
   display: none;
 }
-#line-info {
-  position: absolute;
-  left: clamp(18px, 2.65vw, 48px);
-  top: clamp(20px, 3.75vh, 42px);
-  padding: 14px;
-  background: #fffcf4f0;
-  border: 1px solid #31271a22;
-  border-radius: 11px;
-  font: 500 12px var(--mono);
+#tty-tools:has(#line-info:not([hidden])) > :is(#tty-mode, #fast, #tape-view, #read-paper) {
+  display: none;
 }
-@media (max-width: 1220px) {
-  #line-info {
-    display: none;
-  }
+.cable-picker {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  background: #fffdf9ed;
+  border-radius: 10px;
+}
+.cable-picker .cable-note {
+  position: absolute;
+  top: calc(100% + 9px);
+  right: 0;
+  width: max-content;
+  max-width: 90vw;
+  padding: 6px 10px;
+  border-radius: 7px;
+  color: #56534d;
+  background: #fffdf9eb;
+  font: 500 12px/1.4 var(--mono);
+  pointer-events: none;
+}
+.cable-picker .cable-note:empty { display: none }
+.workbench .cable-picker .cable-note {
+  bottom: calc(100% + 9px);
+  top: auto;
+  left: 0;
+  right: auto;
+  max-width: min(90vw, 335px);
+}
+@media (max-width: 540px) {
+  .cable-picker .cable-note { font-size: 10px; padding: 4px 6px }
+  #line-info .cable-note { right: 50%; transform: translateX(50%) }
+}
+.cable-picker select {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  min-width: 0;
+  height: 34px;
+  text-align: center;
+  padding-inline: 2px;
+}
+#tty-tools .cable-picker button, .workbench .cable-picker button {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  flex-shrink: 0;
+}
+@media (max-width: 430px) {
+  .cable-picker select { font-size: 11px; max-width: 40vw }
+  #tty-tools .cable-picker button, .workbench .cable-picker button { width: 30px; height: 30px }
 }

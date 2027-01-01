@@ -20,6 +20,8 @@
     <canvas data-el="canvas" tabindex="0" aria-label="Interactive 3D computer"></canvas>
     <img data-el="poster" alt="" hidden>
     <div class="wb-hint">
+      <button class="outline" data-cmd="cable" title="Inspect cables and plugs" hidden><i data-icon="cable"></i>Cables</button>
+      <div class="cable-picker" data-el="cables" hidden></div>
       <span data-el="hint">Drag to rotate · Scroll or pinch to zoom</span>
       <button class="scene-media" data-cmd="media" aria-haspopup="dialog" hidden><i data-icon="drive"></i><b data-el="driveName"></b><span data-drive-status></span><i data-icon="launch"></i></button>
       <div class="wb-zoom">
@@ -168,7 +170,7 @@
     <p data-el="intro"></p>
     <h4>Start here</h4>
     <p>Run the greeting, then choose Read paper. Select Program library to search games, demonstrations and saved listings. Select the program name to switch quickly. Type directly on your keyboard, tap a model key or use the ASR-33 field. Set Local to type on the paper without the CPU.</p>
-    <p>Drag to orbit and pinch or scroll to zoom. Setup shows the equipment at the same scale. Select a device to inspect it or choose Panel to work the switches.</p>
+    <p>Drag to orbit and pinch or scroll to zoom. Setup shows the equipment at the same scale. Select a device to inspect it or choose Panel to work the switches. <span data-el="cableGuide"></span></p>
     <h4>Front panel</h4><div data-el="legend"></div>
     <h4>Assembly and memory</h4>
     <p data-el="syntax"></p>

@@ -79,6 +79,8 @@ Choose **Overview** on the Honeywell or **Setup** on the PDP-8/E and Altair. Tap
 | [PDP-8/E](machines/pdp8e/README.md) | Select the upper TU56H for DECtape or the PC04 below it for punched paper. Zoom in and rotate the upper unit to see the tape move between the flanges. |
 | [Altair 8800](machines/altair-8800/README.md) | Mount an eight-inch disk in the 88-DCDD under the CPU. Try the read example to light the disk-enable and head-load lamps. Select the Roytron 1560-AS for serial paper tape. This installation represents a later expansion. |
 
+Choose **Cables** on the PDP-8/E or Altair, or **Teletype → Cable** on the Honeywell. Use the arrows or list to move from the installed wiring to a loose connector. Drag to turn it over. These views leave your program and all connected devices running. See [how the cables and surfaces were reconstructed](docs/MODELS.md#cables-and-surface-finishes).
+
 On the PDP-8/E and Altair, **Tape** focuses the separate paper-tape reader and punch. Try **Feed row** with the CPU stopped. For a blank leader, choose **Record device**, **Punch leader**, then **Stop tape**. This creates a ten-row strip you can save. **ASR tape** shows the teletype's own mechanism. The operator controls and image tools remain available without WebGL. Devices use a common scale. The installations, cable routes and animation speeds are illustrative.
 
 ![Altair setup with serial reader and punch, 88-DCDD drive and ASR-33](docs/altair-setup.png)
@@ -183,6 +185,8 @@ Download the [Honeywell magnetic tape cabinet](models/Honeywell-7-Track.glb), [T
 
 Download the [DEC PDP-8/E](models/DEC-PDP-8E.glb) or [Altair 8800](models/Altair-8800.glb) at the same physical scale as the ASR-33. Each snapshot shows the lamps after the greeting halts. Run `npm run model -- pdp8e altair-8800` to regenerate those two files and check their widths.
 
+The [keyed DB-25](models/Altair-DB25.glb), [Mate-N-Lok](models/DEC-Mate-N-Lok.glb) and [two-wire coupling](models/Two-wire-coupling.glb) are separate inspection models. Use `npm run model -- db25 mate coupling` to rebuild them. Run `npm run textures` after the site build for high-resolution PNG material maps.
+
 The [connected H316 and ASR-33](models/H316-with-ASR33.glb) includes the signal cable. The [standalone ASR-33](models/Teletype-ASR33.glb) has a separate print carriage, paper surface and line selector. See the [terminal reconstruction notes](docs/ASR33.md).
 
 The [standard pedestal](models/Honeywell-316.glb), [Kitchen Computer with Holiday Supper](models/Kitchen-Computer.glb) and [Kitchen Computer with Harvest Kitchen](models/Kitchen-Computer-Harvest.glb) are self-contained glTF 2.0 binary models, with Y up, the front facing +Z and the floor at Y = 0. The 316 is approximately 0.84 m high, with a root scale of 0.127 m per model unit. Each export contains a static pose. Select individual lamp nodes named Lamp 1 through Lamp 16, and use the action strings in the extras of the controls to connect your own game logic. The GLBs omit invisible pick targets, screen-space halos and room lighting.
@@ -201,7 +205,7 @@ For a working integration, see [src/scene.ts](src/scene.ts), [src/machine.ts](sr
 | Paper tape | [H316 reels and loaders](machines/h316/tapes), [transport](src/paper-tape.ts), [3D feed](src/tape.ts) and [audio](src/mechanics.ts) | Boot from tape, capture live output, verify frame patterns and test playback and mute |
 | PDP-8/E and Altair | [Machine interface](src/computer.ts), [sessions](src/session.ts) and [3D view](src/workbench-view.ts) | Test CPU instructions, panel entry, assembly, games, transfer interruption, sharing, fallback display and mobile layouts |
 | Removable drives | [Controllers and image format](src/storage.ts), [operator controls](src/drive-ui.ts) | Test CPU reads and writes, protection, damaged images, rewind, seek, offline downloads and remounting |
-| Delivery | Single HTML and eleven GLBs | Launch from disk without network requests, exercise the UI and validate the models |
+| Delivery | Single HTML and fourteen GLBs | Launch from disk without network requests, exercise the UI and validate the models |
 
 For source development use Node.js 20.14 or newer and npm. Run these commands from the project directory.
 

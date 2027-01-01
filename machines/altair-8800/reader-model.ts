@@ -1,8 +1,9 @@
 import * as T from 'three'
+import { surface } from '../../src/finishes'
 import { artwork, batch, block, disc, finish, inch, place, plate, target } from '../../src/model-parts'
 import { paperStrip } from '../../src/tape'
 import type { TapeReader } from '../../src/workbench-view'
-import { dSub, enamelGrain, fuse, perforatedPanel, screw } from './hardware'
+import { dSub, fuse, perforatedPanel, screw } from './hardware'
 
 // Sweda / Litton Roytron 1560 family. See the two contemporary ads linked
 // in README.md. Dimensions in inches estimated against one-inch tape.
@@ -10,7 +11,7 @@ import { dSub, enamelGrain, fuse, perforatedPanel, screw } from './hardware'
 // The optical reader runs fore-and-aft on the exposed bed to its left.
 const shell = finish(0xd3d1c2, .62), trim = finish(0xb2b3a9, .48), base = finish(0x393632)
 const black = finish(0x17191c), platen = finish(0x303236, .38)
-const paper = finish(0xfff1d4, .74), liner = finish(0x857e67)
+const paper = surface(finish(0xfff1d4, .74), 'paper'), liner = finish(0x857e67)
 const silver = finish(0xcac9c5, .33, .54), steel = finish(0x787976, .46, .42)
 const blank = new Uint8Array()
 
@@ -51,8 +52,8 @@ function enclosure(frame: T.Group) {
   const panel = place(rear, new T.Group(), 0, 2.9, 0)
   block(panel, black, 0, .92, -.06, 12, 1.42, .036)
   perforatedPanel(panel, trim, 14.85, 3.68, 0, .93, 44, 1, .26, 1.32, .033, .11)
-  dSub(rear, -4.25, 2.75, 0, .109, 25, black)
-  dSub(rear, -1.99, 2.75, 0, .109, 25, black, true)
+  dSub(rear, -4.25, 2.75, 0, 1, 25, black)
+  dSub(rear, -1.99, 2.75, 0, 1, 25, black, true)
   fuse(rear, 4.07, 2.14, 0, .266)
   disc(rear, black, 5.16, 2.14, .09, .34, .22)
   disc(rear, platen, 5.16, 2.14, .27, .204, .34)
@@ -210,7 +211,6 @@ export function makeReader(): TapeReader {
   const controls = frontControls(frame, body)
   const { wheel, r } = transport(frame, body)
   batch(frame)
-  enamelGrain(frame, 1, shell, trim)
 
   const path = (points: number[][]) => new T.CatmullRomCurve3(
     points.map(([x, y, z]) => new T.Vector3(x * inch, y * inch, z * inch)))

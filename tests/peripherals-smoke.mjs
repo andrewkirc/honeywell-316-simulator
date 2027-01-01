@@ -88,9 +88,42 @@ try {
     await page.click('#drive-expand')
     const stage = h ? page.locator('#model') : bench.locator('[data-el=canvas]')
     assert.ok(await stage.evaluate(el => el.getBoundingClientRect().top >= -1), 'Full view must reveal the device')
+    // Inspection is independent of the emulated drive and TTY. Check the
+    // specimen is fitted on small touchscreens, then reset that exact view.
+    await (h ? page.locator('#printer') : cmd('printer')).click()
+    await (h ? page.locator('#line-view') : cmd('cable')).click()
+    const picker = h ? page.locator('#line-info') : bench.locator('.cable-picker')
+    const menu = picker.locator('select')
+    const specimen = h ? 'Plug and socket' : id === 'pdp8e' ? 'Mate-N-Lok' : 'DB-25 plug'
+    const detail = h ? 2 : 1
+    await ready()
+    // Keep the hovered toolbar buttons out of the comparison.
+    const box = await stage.boundingBox()
+    const clip = { ...box, y: box.y + box.height * .28, height: box.height * .44 }
+    const render = async () => (await page.screenshot({ clip, animations: 'disabled' })).toString('base64')
+    const rear = await render()
+    for (let i = 0; i < detail; i++) await picker.getByRole('button', { name: 'Next cable detail' }).click()
+    await ready()
+    assert.equal(await menu.inputValue(), specimen)
+    assert.ok(await picker.locator('.cable-note').isVisible())
+    assert.ok(await picker.evaluate(el => el.getBoundingClientRect().left >= 0 && el.getBoundingClientRect().right <= innerWidth))
+    const sample = await render()
+    assert.ok(sample !== rear && sample.length > 5000, id + ' missing plug')
+    await (h ? page.locator('#in') : cmd('in')).click()
+    await ready()
+    assert.ok(await render() !== sample, id + ' plug zoom failed')
+    await (h ? page.locator('#home') : cmd('home')).click()
+    await ready()
+    assert.equal(await menu.inputValue(), specimen)
+    assert.ok(await render() === sample, id + ' reset left the plug view')
+    await menu.selectOption({ index: 0 })
+    await picker.getByRole('button', { name: 'Previous cable detail' }).click()
+    assert.ok(await menu.evaluate(el => el.selectedIndex === el.options.length - 1))
+    await (h ? page.locator('#line-view') : cmd('cabinet')).click()
+    assert.ok(await picker.isHidden())
     await page.setViewportSize({ width: 1360, height: 850 })
     await page.goto(base + '#gallery')
-    console.log(id + ' · 3D media, drag, physical controls and 320px layout passed')
+    console.log(id + ' · 3D media, drag, physical controls, cable inspection and 320px layout passed')
   }
   assert.deepEqual(errors, [])
 } finally {

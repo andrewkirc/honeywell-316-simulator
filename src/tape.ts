@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { swatch } from './finishes'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
@@ -34,6 +35,10 @@ function tapeStock() {
     tint.addColorStop(1, '#c3aa74')
     c.fillStyle = tint
     c.fillRect(0, 0, dpi, c.canvas.height)
+    c.fillStyle = c.createPattern(swatch('paper').map.image, 'repeat')!
+    c.globalCompositeOperation = 'multiply'
+    c.fillRect(0, 0, dpi, c.canvas.height)
+    c.globalCompositeOperation = 'source-over'
     c.beginPath()
     for (let byte = 0; byte < 256; byte++) {
       for (let track = 0; track < 9; track++) {

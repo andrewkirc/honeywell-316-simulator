@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { printedSurface } from './finishes'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
@@ -138,6 +139,7 @@ export function makeKeys() {
   }
   const deck = new T.Mesh(plate, new T.MeshStandardMaterial({ map: deckTexture(), roughness: 0.53 }))
   deck.position.y = -0.0175
+  printedSurface(deck.material, 'resin', 11, 4.2)
   deck.name = 'Keyboard escutcheon'
   group.add(deck)
 

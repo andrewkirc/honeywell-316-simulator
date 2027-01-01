@@ -9,7 +9,7 @@ import type { Menu } from '../machines/h316/programs/lessons'
 import { makeTeletype } from './teletype'
 import type { TapeState } from './tape'
 import type { Paper } from './paper'
-import { makeConnection, placeTeletype, placement, cableShadow } from './connection'
+import { honeywellWiring, makeConnection, placeTeletype, placement, cableShadow } from './connection'
 import { installDrive, visiblePart } from './drive-model'
 import type { RemovableDrive } from './storage'
 import { makeReel } from '../machines/h316/drive-model'
@@ -51,26 +51,28 @@ export function createViewer(
   placeTeletype(tty.group)
   const cable = makeConnection()
   cable.add(cableShadow(cable))
-  scene.add(computer, tty.group, cable)
+  const sample = honeywellWiring.makeSample()
+  scene.add(computer, tty.group, cable, sample)
 
   const lighting = studio(renderer, scene, 0)
   const render = contactShading(renderer, scene, camera)
-  for (const root of [computer, tty.group, cable]) shadeHardware(root)
+  for (const root of [computer, tty.group, cable, sample]) shadeHardware(root)
 
   let dirty = true, pending = 0
   const instant = matchMedia('(prefers-reduced-motion: reduce)').matches
   const deck = installDrive(scene, canvas, {
+    makeHarness: honeywellWiring.makeHarness,
     name: 'Magnetic tape', make: makeReel, x: -6.65, y: 0, z: .4, width: 5.4, depth: 5.6,
     focus: { x: 0, y: 9.53, z: -.24, yaw: -.13, pitch: .09, width: 6.7, height: 6.57 },
-    cable: [[-6.65, .66, -5.18], [-6.65, .62, -5.64], [-6.51, .12, -6.14],
-      [-5.3, .07, -6.25], [-3, .07, -5.7], [-1.24, .07, -4.35], [-.9, .76, -3], [-.9, 1.37, -2.3]],
+    cable: [[-6.65, 0, .4]],
   }, drive, invalidate, () => { lookAt('transport'); Object.assign(state, goal) }, orbit, zoom, instant)
+  let detail = 0
   const presets = {
     transport: deck.focus,
     overview: { yaw: -.17, pitch: .245, x: -.35, y: 5.67, z: -.42, height: 16.8, width: 21.15 },
     pedestal: { yaw: -.58, pitch: .34, x: .02, y: 3.12, z: 0, height: 9.88, width: 10.65 },
     panel: { x: 0, yaw: 0, pitch: 0.883, y: panelCenter.y, z: panelCenter.z, height: 2.7 * panelScale, width: 4.7 * panelScale },
-    cable: { x: 4.14, yaw: Math.PI - 0.115, pitch: 0.31, y: 2.71, z: -2.82, height: 9.25, width: 11.3 },
+    cable: honeywellWiring.views[0].focus,
     tape: {
       x: tx - 1.82 * Math.cos(angle) + 0.85 * Math.sin(angle),
       yaw: angle - 0.29,
@@ -112,9 +114,11 @@ export function createViewer(
     const { yaw, pitch, x, y, z, height, width } = state
     const between = Math.abs(goal.x - x) > 0.1
     const terminal = view === 'printer' || view === 'tape'
-    const wide = view === 'overview' || view === 'cable'
-    computer.visible = (!terminal && view !== 'transport') || between
-    tty.group.visible = view === 'overview' || terminal || view === 'cable' || between
+    const inspecting = view === 'cable'
+    sample.visible = inspecting && !!honeywellWiring.views[detail].sample
+    const wide = view === 'overview' || (inspecting && !sample.visible)
+    computer.visible = (!terminal && view !== 'transport' && !sample.visible) || between
+    tty.group.visible = wide || terminal || between
     cable.visible = tty.group.visible && computer.visible
     if (deck.update(dt, wide || view === 'transport', wide)) moving = true
     if (dirty || moving) {
@@ -128,7 +132,7 @@ export function createViewer(
       camera.position.set(x + Math.sin(yaw) * xz, y + Math.sin(pitch) * radius, z + Math.cos(yaw) * xz)
       camera.lookAt(x, y, z)
       const solo = view === 'pedestal'
-      lighting(view, presets[view], wide ? 15 : solo ? 7 : view === 'transport' ? 5 : terminal ? 4.3 : 3.2, wide || solo)
+      lighting(inspecting ? 'cable' + detail : view, presets[view], inspecting ? presets.cable.width * .84 : wide ? 15 : solo ? 7 : view === 'transport' ? 5 : terminal ? 4.3 : 3.2, wide || solo)
       render()
       deck.copyFrame(camera)
       dirty = false
@@ -157,9 +161,13 @@ export function createViewer(
   }
   new ResizeObserver(resize).observe(canvas)
   resize()
-  function lookAt(name: View) {
+  function lookAt(name: View, index = 0) {
+    const cut = view === 'cable' || name === 'cable'
     view = name
+    detail = index
+    if (name === 'cable') presets.cable = honeywellWiring.views[index].focus
     goal = { ...presets[name] }
+    if (cut) Object.assign(state, goal)
     canvas.parentElement?.classList.toggle('close', name !== 'overview')
     state.yaw = Math.atan2(Math.sin(state.yaw - goal.yaw), Math.cos(state.yaw - goal.yaw)) + goal.yaw
     changed(view)
@@ -190,6 +198,7 @@ export function createViewer(
   }
   const ray = new T.Raycaster()
   function hit(e: PointerEvent) {
+    if (view === 'cable') return ''
     const b = canvas.getBoundingClientRect()
     ray.setFromCamera(
       new T.Vector2(((e.clientX - b.left) / b.width) * 2 - 1, 1 - ((e.clientY - b.top) / b.height) * 2),
@@ -224,7 +233,7 @@ export function createViewer(
   }
   function orbit(dx: number, dy: number) {
     goal.yaw -= dx * 0.008
-    goal.pitch = T.MathUtils.clamp(goal.pitch + dy * 0.006, view === 'pedestal' ? -.57 : .025, 1.53)
+    goal.pitch = T.MathUtils.clamp(goal.pitch + dy * 0.006, view === 'cable' ? -1.53 : view === 'pedestal' ? -.57 : .025, 1.53)
     invalidate()
   }
   cameraGestures(canvas, hit, hover, action => action === 'panel' ? lookAt('panel') : click(action), zoom, orbit)
@@ -264,5 +273,5 @@ export function createViewer(
     tty.selector(mode)
     invalidate()
   }
-  return { lookAt, zoom, update, setCover, paper, tape, press, selector, reset: () => lookAt(view), preview: deck.preview }
+  return { lookAt, zoom, update, setCover, paper, tape, press, selector, reset: () => lookAt(view, detail), preview: deck.preview }
 }

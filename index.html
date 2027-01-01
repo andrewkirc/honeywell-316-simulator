@@ -67,7 +67,6 @@
           </button>
         </div>
         <div id="mouse-hint"><i data-i="mouse"></i>Drag to rotate<span>·</span>Scroll to zoom</div>
-        <div id="line-info" hidden>Device 04 &nbsp;·&nbsp; Two-wire current loop &nbsp;·&nbsp; 110 baud</div>
         <div id="tty-tools" hidden>
           <button
             id="line-view"
@@ -78,6 +77,7 @@
             <i data-i="cable"></i><span>Cable</span>
           </button>
           <span class="separator"></span>
+          <div class="cable-picker" id="line-info" hidden></div>
           <select id="tty-mode" aria-label="Teletype selector">
             <option value="line">Line</option>
             <option value="off">Off</option>
@@ -577,7 +577,8 @@
         <h4>Connecting the teletype</h4>
         <p>
           Choose <strong>Cable</strong> in the Teletype view to inspect the rear signal line. The model uses a
-          two-wire current loop. The rear routing is a reconstruction based on the related 516 installation.
+          two-wire current loop. Use the arrows or menu to inspect both ends and rotate a separate plug and
+          socket. The routing follows a related 516 installation. The shape of the coupling is an estimate.
           At 110 baud, 11 bit times carry each character, including start and stop bits. Set the selector to
           <strong>Line</strong> for computer I/O. The printer accepts ten characters per second at 1×. The 8×
           setting speeds up the mechanism independently of CPU speed. Click the selector knob or use the list

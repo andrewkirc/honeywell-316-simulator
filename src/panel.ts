@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { printedSurface } from './finishes'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 
 export type PanelState = {
@@ -132,18 +133,8 @@ function faceTexture() {
     for (const x of [powerX - 8, powerX + 8]) slot(x, controlY, 7.3, 24.5, 0.4)
     text('OFF', powerX - 21, 91)
     text('ON', powerX - 21, 107)
-    // Very fine flecking of the painted metal. Use a fixed seed so the finish
-    // stays the same across resets and configuration changes.
-    const pixels = ctx.getImageData(0, 0, width * scale, height * scale)
-    let seed = 316
-    for (let i = 0; i < pixels.data.length; i += 4) {
-      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
-      const grain = (seed >>> 29) - 3
-      pixels.data[i] += grain
-      pixels.data[i + 1] += grain
-      pixels.data[i + 2] += grain
-    }
-    ctx.putImageData(pixels, 0, 0)
+    // The enamel relief and roughness are applied by printedSurface().
+    // Keep the silkscreen clean and lossless at full resolution.
   })
 }
 
@@ -241,6 +232,7 @@ export function makePanel() {
     }
   }
   const enamel = new THREE.MeshStandardMaterial({ map: faceTexture(), roughness: 0.59, metalness: 0.06 })
+  printedSurface(enamel, 'enamel', 18.05, 5.51)
   part(plate, enamel, width / 2, height / 2, -thickness / 2).name = 'Printed operator plate'
   // The pedestal has a smoked acrylic shield over projecting rectangular
   // amber indicators. Each sits in a recess on a light molded carrier.

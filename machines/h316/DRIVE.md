@@ -6,6 +6,16 @@ The photograph does not resolve the legends. Load, Rewind and Protect operate mu
 
 The H316 has one magnetic tape transport at octal address `10`. Programs and the museum drive controls see the same records. A position counts records and file marks from zero and points at the **next** record. Rewind sets it to zero. Loading another program or clearing the processor cancels an unfinished transfer and leaves the reel mounted at its current position.
 
+## Follow the cables
+
+In **Cable**, choose **Inline coupling** to follow the ASR-33 lead, then **Plug and socket** to examine the two halves separately. The signal and return share a single circuit. Honeywell describes that circuit in the [H316 Central Processor Description, p. 2-29](https://archive.computerhistory.org/resources/access/text/2024/06/102776815-05-0001-acc.pdf#page=47). The related [DDP-516 installation manual, p. 3-3](https://archive.computerhistory.org/resources/access/text/2024/06/102776804-05-0001-acc.pdf#page=58) describes a short lead on the ASR-33 plugged into a 25-foot twisted pair of No. 22 wire installed in the computer.
+
+Honeywell does not identify the in-line connector in that description. The [model](harness.ts) illustrates one period option, a round Cinch-Jones 302 style with two unequal flat blades, recessed contacts and steel cable clamps. The [1957 Lafayette catalogue, p. 98](https://www.worldradiohistory.com/Archive-Catalogs/Lafayette-Catalogs/Lafayette-1957-305.pdf#page=98) lists the P-302-CCT and S-302-CCT. The [Cinch Series 300 drawings, pp. 2-36, 2-37 and 2-46](https://www.cinch.com/media/datasheets/products/rectangular/jones-connectors/ds-ccs-ind-jones-plugs-300-series.pdf#page=11) show their construction and polarization. The sample illustrates how a coupling works. The exhibit keeps the line connected while you inspect it.
+
+**316 connections** and **Tape transport** show two separately tagged cables and the frame bond. [Figure 3-17](https://archive.computerhistory.org/resources/access/text/2024/06/102776804-05-0001-acc.pdf#page=77) shows the two signal leads running up inside the 4100 transport to the plugs at DEA3A and DEA3B beneath its top cover. [Figure A-5](https://archive.computerhistory.org/resources/access/text/2024/06/102776804-05-0001-acc.pdf#page=102) identifies No. 28 twisted pairs and the computer-side μ-PAC connectors. The [installation procedure, p. 3-1](https://archive.computerhistory.org/resources/access/text/2024/06/102776804-05-0001-acc.pdf#page=56) describes tags and direct connections to internal control logic. Those internal plugs are out of sight in the closed cabinets.
+
+The 516 routing is a guide for this 316 installation. The exposed lengths are shortened to fit the exhibit. The insulation thicknesses, attachment locations, braid, printed tags, wire colors and strain reliefs are illustrative.
+
 ## Write a record and read it back
 
 Mount **a blank, writable reel** for this exercise. Writing before the end replaces everything from that position onward. Save an image of any reel you want to keep first.

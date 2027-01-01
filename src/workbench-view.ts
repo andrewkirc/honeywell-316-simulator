@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { cord, skirtClamp, type Wiring } from './wiring'
 import { shadeHardware, studio } from './studio'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { makeTeletype } from './teletype'
@@ -17,7 +18,7 @@ export interface Cabinet {
   update(state: PanelState): void
 }
 
-export type Camera = 'cabinet' | 'panel' | 'desk' | 'printer' | 'tape' | 'asrTape' | 'transport'
+export type Camera = 'cabinet' | 'panel' | 'desk' | 'printer' | 'tape' | 'asrTape' | 'transport' | 'cable'
 
 export interface TapeReader {
   group: T.Group
@@ -31,7 +32,7 @@ const floorY = -28 * inch
 const tx = 28 * inch, tz = -7 * inch
 
 /** The serial reader adds a bay on the left of the 30-inch square desk. */
-function installation(extension: number, [portX, portY, portZ]: [number, number, number]) {
+function installation(extension: number, [portX, portY, portZ]: [number, number, number], wiring?: Wiring) {
   const desk = new T.Group()
   function block(w: number, h: number, d: number, x: number, y: number, z: number, color: number, metalness = 0) {
     const mesh = new T.Mesh(new RoundedBoxGeometry(w, h, d, 2, .029),
@@ -77,22 +78,25 @@ function installation(extension: number, [portX, portY, portZ]: [number, number,
   }
   block(5.52 + extension, .38, .18, -extension / 2, -.46, .05, 0x46413c)
   block(5.52 + extension, .38, .18, -extension / 2, -.46, -4.85, 0x46413c)
-  const curve = new T.CatmullRomCurve3([
-    new T.Vector3(portX, portY, portZ), new T.Vector3(portX, portY, portZ - .39),
-    new T.Vector3(portX + .28, portY * .73, -5.44), new T.Vector3(.9, -.53, -5.97),
-    new T.Vector3(1.52, -3.7, -5.86), new T.Vector3(2.2, floorY + .1, -5.52),
-    new T.Vector3(3.9, floorY + .09, -4.7), new T.Vector3(tx, floorY + .55, -4.28),
-    new T.Vector3(tx + 1.397, -.46, tz - 2.16), new T.Vector3(tx + 1.397, -.32, tz - 1.85),
+  const cable = (wiring?.makeHarness ?? cord)('terminal', [
+    [portX, portY, portZ], [portX, portY, portZ - .39],
+    [portX + .28, portY * .73, -5.44], [.9, -.53, -5.97],
+    [1.52, -3.7, -5.86], [2.2, floorY + .1, -5.52],
+    [3.9, floorY + .09, -4.7], [tx, floorY + .55, -4.28],
+    [tx + 1.397, -.46, tz - 2.16], [tx + 1.397, -.32, tz - 1.854],
   ])
-  const cable = new T.Mesh(new T.TubeGeometry(curve, 64, .043, 10),
-    new T.MeshStandardMaterial({ color: 0x34312d }))
-  cable.userData.action = 'printer'
+  cable.userData.action = wiring ? 'cable' : 'printer'
+  if (wiring?.skirt) {
+    const clamp = skirtClamp()
+    clamp.position.add(new T.Vector3(tx, floorY, tz))
+    cable.add(clamp)
+  }
   desk.add(cable)
   return desk
 }
 
 export function workbenchView(
-  canvas: HTMLCanvasElement, model: Cabinet, { panelY, widthInches, depthInches, terminalOutlet, driveInstallation: spec, reader: unit }: Definition,
+  canvas: HTMLCanvasElement, model: Cabinet, { panelY, widthInches, depthInches, terminalOutlet, wiring, driveInstallation: spec, reader: unit }: Definition,
   action: (name: string) => void, hover: (name: string, x: number, y: number) => void,
   drive: RemovableDrive | undefined, selectView: (name: Camera) => void,
 ) {
@@ -105,7 +109,12 @@ export function workbenchView(
   const depth = depthInches * inch
   cabinet.scale.setScalar(scale)
   const extension = unit?.extension ?? 0
-  const desk = installation(extension, terminalOutlet ?? [1.1, .57, -depth + .14])
+  const desk = installation(extension, terminalOutlet ?? [1.1, .57, -depth + .14], wiring)
+  const sample = wiring?.makeSample()
+  if (sample) {
+    scene.add(sample)
+    shadeHardware(sample)
+  }
   const shadow = shadowPlane()
   shadow.position.set(0, .004, -depth / 2)
   shadow.scale.set(1.19 * scale, depth / 7, 1)
@@ -127,7 +136,7 @@ export function workbenchView(
   for (const root of [cabinet, tty.group, desk]) shadeHardware(root)
   const instant = matchMedia('(prefers-reduced-motion: reduce)').matches
   let queued = 0, previous = 0
-  const deck = spec && drive && installDrive(scene, canvas, spec, drive, invalidate,
+  const deck = spec && drive && installDrive(scene, canvas, { ...spec, makeHarness: wiring?.makeHarness }, drive, invalidate,
     () => { selectView('transport'); Object.assign(current, goal) }, orbit, zoom, instant)
   const stack = deck && spec?.stack || 0
   cabinet.position.y = stack
@@ -137,10 +146,9 @@ export function workbenchView(
     shadeHardware(reader.group)
     scene.add(reader.group)
     if (unit.cable) {
-      const cable = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(
-        unit.cable.map(([x, y, z]) => new T.Vector3(x, y, z))), 64, .036, 10),
-        new T.MeshStandardMaterial({ color: 0x4b443b }))
-      cable.userData.action = 'tape'
+      const cable = (wiring?.makeHarness ?? cord)('reader', unit.cable)
+      cable.userData.action = wiring ? 'cable' : 'tape'
+      shadeHardware(cable)
       const contact = shadowPlane()
       contact.position.set(unit.x, .004, unit.z - 1.2)
       contact.scale.set(.63, .36, 1)
@@ -149,7 +157,9 @@ export function workbenchView(
     }
   }
   const asrTape = { yaw: -.32, pitch: .96, x: tx - 1.85, y: floorY + 5.89, z: tz + .85, width: 2, height: 3.12 }
+  let detail = 0
   const poses = {
+    cable: wiring?.views[0].focus ?? asrTape,
     transport: deck?.focus ?? asrTape,
     cabinet: { yaw: -.39, pitch: .32, x: 0, y: scale * (panelY - (panelY > 1.5 ? .49 : .23)) + stack * .5,
       z: -depth * .4, width: 10.65 * scale, height: 7.25 * scale + stack },
@@ -186,20 +196,25 @@ export function workbenchView(
     camera.position.set(x + r * Math.sin(yaw) * Math.cos(pitch), y + r * Math.sin(pitch),
       z + r * Math.cos(yaw) * Math.cos(pitch))
     camera.lookAt(x, y, z)
+    const inspecting = view === 'cable'
+    const isolated = inspecting && !!wiring?.views[detail].sample
+    if (sample) sample.visible = isolated
     const terminal = view === 'printer' || view === 'asrTape' || (view === 'tape' && !reader)
     const stackView = !!stack && view === 'cabinet'
     const deckView = view === 'transport' || (view === 'tape' && !!reader)
-    cabinet.visible = !terminal && !deckView
+    cabinet.visible = !isolated && !terminal && !deckView
     shadow.visible = cabinet.visible && !stack
-    desk.visible = floor.visible = view === 'desk'
-    tty.group.visible = terminal || view === 'desk'
+    desk.visible = floor.visible = view === 'desk' || (inspecting && !isolated)
+    tty.group.visible = terminal || desk.visible
     if (reader) {
-      reader.group.visible = view === 'desk' || view === 'tape' || (!stack && view === 'transport')
+      reader.group.visible = desk.visible || view === 'tape' || (!stack && view === 'transport')
       if (reader.update(dt)) moving = true
     }
     if (deck?.update(dt, desk.visible || view === 'transport' || (deckView && !stack) || stackView, desk.visible || stackView)) moving = true
+    // A six-foot disk cable would hang in mid-air in the desk-free portrait.
+    if (deck && stackView) deck.cable.visible = false
     const area = view === 'desk' ? 13 : view === 'panel' ? 3.3 : Math.max(3.6, poses[view].width * .81)
-    lighting(view, poses[view], area, view === 'desk')
+    lighting(inspecting ? 'cable' + detail : view, poses[view], inspecting ? poses.cable.width * .81 : area, desk.visible)
     render()
     deck?.copyFrame(camera)
     if (moving) invalidate()
@@ -219,6 +234,7 @@ export function workbenchView(
   resize()
   const ray = new T.Raycaster()
   function hit(e: PointerEvent) {
+    if (view === 'cable') return ''
     const b = canvas.getBoundingClientRect()
     ray.setFromCamera(new T.Vector2(2 * (e.clientX - b.x) / b.width - 1, 1 - 2 * (e.clientY - b.y) / b.height), camera)
     const targets: T.Object3D[] = [cabinet, tty.group, desk].filter(o => o.visible)
@@ -241,9 +257,14 @@ export function workbenchView(
     }
     return ''
   }
-  function look(name: Camera) {
+  function look(name: Camera, index = 0) {
+    const switching = view === 'cable' || name === 'cable'
     view = name
+    detail = index
+    if (name === 'cable' && wiring) poses.cable = wiring.views[detail].focus
     goal = { ...poses[view] }
+    // Cut to the isolated specimen or to the next port, never through a cabinet.
+    if (switching) Object.assign(current, goal)
     current.yaw = Math.atan2(Math.sin(current.yaw - goal.yaw), Math.cos(current.yaw - goal.yaw)) + goal.yaw
     invalidate()
   }
@@ -257,7 +278,7 @@ export function workbenchView(
   }
   function orbit(dx: number, dy: number) {
     goal.yaw -= dx * .008
-    goal.pitch = T.MathUtils.clamp(goal.pitch + dy * .006, -.02, 1.53)
+    goal.pitch = T.MathUtils.clamp(goal.pitch + dy * .006, view === 'cable' ? -1.53 : -.02, 1.53)
     invalidate()
   }
   cameraGestures(canvas, hit, hover, action, zoom, orbit)

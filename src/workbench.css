@@ -79,6 +79,13 @@ dialog.workbench {
 .wb-zoom button { padding: 0 }
 .wb-views [aria-pressed=true], .wb-views [aria-pressed=true]:hover { background: var(--accent); color: white }
 .wb-hint { width: 100%; justify-content: space-between; padding: 0 3.2% 23px; font-size: 13px; color: #605f5a }
+.wb-hint [data-cmd=cable] { position: relative; font-size: 13px; height: 34px; padding: 0 12px }
+.wb-hint .cable-picker { position: relative; border: 1px solid #21180924 }
+.wb-hint .wb-zoom { margin-left: auto }
+.wb-hint [data-el=hint] { margin: 0 auto 0 16px }
+@media (max-width: 540px), (min-width: 801px) and (max-width: 953px) {
+  .wb-hint:has([data-cmd=cable]:not([hidden])) [data-el=hint] { display: none }
+}
 .workbench [data-el=tip], .workbench [data-el=notice] {
   position: fixed; color: white; background: #242421; padding: 9px 13px; border-radius: 7px;
   font-size: 13px; pointer-events: none; z-index: 5;

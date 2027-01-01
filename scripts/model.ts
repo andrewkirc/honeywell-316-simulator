@@ -1,4 +1,6 @@
 import * as THREE from 'three'
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
+import { applyFinishes, compactFinishes } from '../src/finishes'
 import { cabinetScale } from '../src/model-parts'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
 import { makeCabinet, panelCenter, panelScale, panelTilt, counterHeight } from '../src/cabinet'
@@ -6,13 +8,38 @@ import { makePanel } from '../src/panel'
 import { makeCookbook, type CoverId } from '../src/cookbook'
 
 import { makeTeletype } from '../src/teletype'
-import { makeConnection, placeTeletype } from '../src/connection'
+import { honeywellWiring, makeConnection, placeTeletype } from '../src/connection'
 import { definition } from '../src/builtins'
 import { makeDECtape } from '../machines/pdp8e/drive-model'
 import { makeReader } from '../machines/pdp8e/reader-model'
 import { makeFloppy } from '../machines/altair-8800/drive-model'
 import { makeReader as serialReader } from '../machines/altair-8800/reader-model'
 import { makeReel } from '../machines/h316/drive-model'
+
+// Export an explicit tangent frame so other glTF viewers sample the same
+// normal maps. A rounded fitting sometimes ends in a zero-area triangle.
+function tangentFrame(geo: THREE.BufferGeometry) {
+  const g = geo.index ? geo : mergeVertices(geo, 1e-6)
+  g.clearGroups()
+  g.computeTangents()
+  const { normal, tangent } = g.attributes
+  const n = new THREE.Vector3(), t = new THREE.Vector3()
+  for (let i = 0; i < tangent.count; i++) {
+    n.fromBufferAttribute(normal, i)
+    if (n.lengthSq() < 1e-12) {
+      n.set(0, 0, 1)
+      normal.setXYZ(i, n.x, n.y, n.z)
+    } else {
+      t.fromBufferAttribute(tangent, i)
+      if (t.lengthSq() > .99) continue
+    }
+    t.set(0, 0, 1)
+    if (Math.abs(n.z) > .9) t.set(1, 0, 0)
+    t.cross(n).normalize()
+    tangent.setXYZW(i, t.x, t.y, t.z, 1)
+  }
+  return g
+}
 
 function checkPanel(group: THREE.Group) {
   // Probe the dark lamp surround and the light label strip in panel space.
@@ -58,7 +85,6 @@ function prepareSurface(node: THREE.Mesh) {
     mat.emissive.multiplyScalar(mat.emissiveIntensity)
     mat.emissiveIntensity = 1
   }
-  if (mat instanceof THREE.MeshStandardMaterial && !mat.map && !mat.emissiveMap) node.geometry.deleteAttribute('uv')
 }
 
 function checkWidth(root: THREE.Group, id: string, inches: number) {
@@ -133,10 +159,21 @@ function tabletop(id: Tabletop) {
   return model.group
 }
 
-export async function generate(model: CoverId | null | 'tty' | 'system' | 'serial' | Tabletop | keyof typeof devices) {
+const plugs = {
+  coupling: honeywellWiring.makeSample,
+  mate: definition('pdp8e')!.wiring!.makeSample,
+  db25: definition('altair-8800')!.wiring!.makeSample,
+}
+
+export async function generate(model: keyof typeof plugs | CoverId | null | 'tty' | 'system' | 'serial' | Tabletop | keyof typeof devices) {
+  compactFinishes()
   const root = new THREE.Group()
   root.scale.setScalar(0.127)
-  if (model === 'serial') {
+  if (model === 'coupling' || model === 'mate' || model === 'db25') {
+    const sample = plugs[model]()
+    root.name = sample.name
+    root.add(sample)
+  } else if (model === 'serial') {
     const reader = serialReader()
     root.name = reader.group.name
     root.add(reader.group)
@@ -263,5 +300,16 @@ export async function generate(model: CoverId | null | 'tty' | 'system' | 'seria
       })
     }
   })
+  applyFinishes(root, root.scale.x)
+  const prepared = new Map<THREE.BufferGeometry, THREE.BufferGeometry>()
+  let surfaces = 0
+  root.traverseVisible(node => {
+    if (!(node instanceof THREE.Mesh) || !node.material.normalMap) return
+    if (!node.material.roughnessMap || !node.geometry.attributes.uv) throw Error(root.name + ' has incomplete surface maps')
+    if (!prepared.has(node.geometry)) prepared.set(node.geometry, tangentFrame(node.geometry))
+    node.geometry = prepared.get(node.geometry)!
+    surfaces++
+  })
+  if (!surfaces) throw Error(root.name + ' is missing its surface textures')
   return new GLTFExporter().parseAsync(root, { binary: true, onlyVisible: true })
 }

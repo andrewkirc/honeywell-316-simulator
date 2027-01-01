@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { applyFinishes } from './finishes'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 
 // One environment, one shadow map. Switch its coverage when moving from a
@@ -49,6 +50,7 @@ export function studio(renderer: T.WebGLRenderer, scene: T.Scene, floorY: number
 }
 
 export function shadeHardware(root: T.Object3D) {
+  applyFinishes(root)
   root.traverse(o => {
     if (o instanceof T.Mesh && o.material.visible && !o.material.transparent) {
       o.receiveShadow = true

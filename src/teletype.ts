@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
+import { surface, swatch } from './finishes'
 import { makeKeys } from './tty-keys'
 import { makeTape } from './tape'
 import { Paper } from './paper'
@@ -67,6 +68,7 @@ function liveSheet() {
   })
   mat.side = T.FrontSide
   mat.roughness = 0.94
+  const fibres = ctx.createPattern(swatch('paper').map.image, 'repeat')!
   const ink = mat.map!
   ink.anisotropy = 4
   const mesh = new T.Mesh(new T.PlaneGeometry(width, length, cols, rows), mat)
@@ -121,6 +123,10 @@ function liveSheet() {
     tone.addColorStop(1, '#eee7d7')
     ctx.fillStyle = tone
     ctx.fillRect(0, 0, w, h)
+    ctx.fillStyle = fibres
+    ctx.globalCompositeOperation = 'multiply'
+    ctx.fillRect(0, 0, w, h)
+    ctx.globalCompositeOperation = 'source-over'
     ctx.font = 'bold 26px "Courier New", monospace'
     ctx.textAlign = 'center'
     ctx.fillStyle = '#292637'
@@ -162,8 +168,8 @@ export function makeTeletype() {
   function paint(color: number, roughness = 0.46, metalness = 0) {
     return new T.MeshStandardMaterial({ color, roughness, metalness })
   }
-  const khaki = paint(0xbca383, .39),
-    beige = paint(0xb69e7d, .41),
+  const khaki = surface(paint(0xbca383, .39), 'resin'),
+    beige = surface(paint(0xb69e7d, .41), 'resin'),
     ivory = paint(0xe6d7b4, 0.34)
   const steel = paint(0xbdb9aa, 0.28, 0.76),
     dark = paint(0x3a3530, 0.52, 0.33),
@@ -505,7 +511,7 @@ export function makeTeletype() {
 
   // The 8.44 by 4½ inch roll drops into the recess behind the platen.
   // The paper leaves from underneath and bends around the lower quadrant.
-  const stock = paint(0xf7eedc, .91)
+  const stock = surface(paint(0xf7eedc, .91), 'paper')
   stock.side = T.DoubleSide
   const rollY = 6.531, rollZ = -1.086
   const roll = new T.Group()

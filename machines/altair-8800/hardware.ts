@@ -3,7 +3,7 @@ import { artwork, block, disc, finish, place, plate } from '../../src/model-part
 
 // Small fittings are shared by the full-size computer, disk unit and serial
 // peripheral. Their local drawing units differ, so size everything by radius
-// or by the 0.109 inch pin pitch of the connector.
+// or pass the number of local units per inch.
 const steel = finish(0xb1b2ab, .4, .56), nickel = finish(0xe0e1dd, .28, .65)
 const voids = finish(0x15161a, .68), contact = finish(0xeac483, .28, .62)
 
@@ -18,38 +18,67 @@ export function screw(g: T.Group, x: number, y: number, z: number, r: number, cr
   if (cross) block(head, voids, 0, 0, .46 * r, .18 * r, 1.25 * r, .11 * r)
 }
 
-export function dSub(g: T.Group, x: number, y: number, z: number, pitch: number,
-  count: 25 | 37, insert: T.Material, pins = false) {
+// Both halves are drawn in inches. The mating face looks along positive Z,
+// with pin 1 at upper left on a plug and upper right on a receptacle.
+export function dSub(g: T.Group, x: number, y: number, z: number, units: number,
+  count: 25 | 37, insert: T.Material, pins = false, keyed = false, cable = false) {
   const part = place(g, new T.Group(), x, y, z)
-  part.scale.setScalar(pitch)
-  const n = (count + 1) / 2
-  const half = n / 2 + .62
-  block(part, steel, 0, 0, .14, 2 * half + 3.59, 4.64, .28)
-  function shell(size: number, depth: number, m: T.Material) {
-    const h = half + size, v = 1.71 + size, outline = new T.Shape()
-    outline.moveTo(-h + .47, v)
-    outline.lineTo(h - .47, v)
-    outline.quadraticCurveTo(h, v, h - .04, v - .54)
-    outline.lineTo(h - .56, -v + .48)
-    outline.quadraticCurveTo(h - .63, -v, h - 1.12, -v)
-    outline.lineTo(-h + 1.12, -v)
-    outline.quadraticCurveTo(-h + .63, -v, -h + .56, -v + .48)
-    outline.lineTo(-h + .04, v - .54)
-    outline.quadraticCurveTo(-h, v, -h + .47, v)
-    part.add(new T.Mesh(new T.ExtrudeGeometry(outline, {
-      depth, bevelThickness: .07, bevelSize: .07, bevelSegments: 1, curveSegments: 3,
-    }), m))
+  part.scale.setScalar(units)
+  const n = (count + 1) / 2, extend = count === 37 ? .325 : 0
+  block(part, steel, 0, 0, .022, 2.09 + 2 * extend, .494, .044, .019)
+  // Deep-drawn shield with a rolled rim. The smaller socket nestles inside
+  // the pin shroud. Keep this open so the gold contacts are visible.
+  function outline<P extends T.Path>(p: P, d: number) {
+    const w = .765 + extend + d, h = .163 + d
+    p.moveTo(-w + .054, h)
+    p.lineTo(w - .054, h)
+    p.quadraticCurveTo(w, h, w - .008, h - .063)
+    p.lineTo(w - .048, -h + .05)
+    p.quadraticCurveTo(w - .055, -h, w - .105, -h)
+    p.lineTo(-w + .105, -h)
+    p.quadraticCurveTo(-w + .055, -h, -w + .048, -h + .05)
+    p.lineTo(-w + .008, h - .063)
+    p.quadraticCurveTo(-w, h, -w + .054, h)
+    return p
   }
-  shell(0, 1.46, nickel)
-  shell(-.2, 1.56, insert)
+  function mould(d: number, from: number, depth: number, m: T.Material, wall?: number) {
+    const shape = outline(new T.Shape(), d)
+    // ExtrudeGeometry expects the wall's inner loop to run counterclockwise.
+    if (wall) shape.holes.push(new T.Path(outline(new T.Path(), d - wall).getPoints(3).reverse()))
+    const geo = new T.ExtrudeGeometry(shape, {
+      depth, bevelThickness: .002, bevelSize: .002, bevelSegments: 1, curveSegments: 3,
+    })
+    place(part, new T.Mesh(geo, m), 0, 0, from)
+  }
+  const fit = pins ? 0 : -.019
+  mould(fit, .041, .222, steel, .008)
+  mould(fit + .004, .261, .012, nickel, .013)
+  mould(fit - .009, .042, pins ? .031 : .23, insert)
+  const pin = new T.LatheGeometry([[.019, 0], [.019, .024], [.015, .031], [.015, .16],
+    [.013, .168], [.008, .174], [0, .176]].map(([r, z]) => new T.Vector2(r, z)), 10)
+    .rotateX(Math.PI / 2)
   for (let i = 0; i < count; i++) {
-    const px = i % n - (n - 1) / 2 + (i >= n ? .5 : 0)
-    disc(part, pins ? contact : voids, px, i >= n ? -.51 : .51, pins ? 2.05 : 1.65,
-      pins ? .133 : .273, pins ? 1.03 : .1, 8)
+    const px = (i % n - (n - 1) / 2 + (i >= n ? .5 : 0)) * (pins ? .1087 : -.1087)
+    const py = i < n ? .056 : -.056
+    if (pins) {
+      disc(part, voids, px, py, .075, .024, .004, 12)
+      if (keyed && !i) disc(part, contact, px, py, .078, .015, .004, 12)
+      else place(part, new T.Mesh(pin, contact), px, py, .076)
+    } else {
+      disc(part, steel, px, py, .274, .028, .003, 12)
+      disc(part, keyed && !i ? nickel : voids, px, py, .276, .023, .003, 12)
+    }
   }
   for (const side of [-1, 1]) {
-    disc(part, nickel, (half + .94) * side, 0, .93, .82, 1.32, 6)
-    disc(part, voids, (half + .94) * side, 0, 1.599, .29, .04, 10)
+    const post = (.925 + extend) * side
+    if (cable) {
+      disc(part, nickel, post, 0, .043, .085, .009, 24)
+    } else if (count === 37) {
+      screw(part, post, 0, .044, .083)
+    } else {
+      disc(part, nickel, post, 0, .159, .098, .23, 6)
+      disc(part, voids, post, 0, .275, .043, .004, 14)
+    }
   }
 }
 
@@ -142,40 +171,6 @@ export function fuse(g: T.Group, x: number, y: number, z: number, r: number) {
     }
   })
   place(part, new T.Mesh(new T.CircleGeometry(.98, 32), mat), 0, 0, 1.04)
-}
-
-// A single tile of orange peel on the painted covers, shared by the three
-// assemblies. Bake physical scale into the UVs of the merged static meshes
-// so the grain survives export without KHR_texture_transform.
-let grain: T.CanvasTexture | undefined
-export function enamelGrain(group: T.Group, units: number, ...paint: T.MeshStandardMaterial[]) {
-  if (!grain) {
-    grain = artwork(192, 192, 1, c => {
-      const image = c.createImageData(192, 192)
-      let seed = 711
-      for (let i = 0; i < image.data.length; i += 4) {
-        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
-        const shade = 239 + (seed >>> 28)
-        image.data.set([shade, shade, shade, 255], i)
-      }
-      c.putImageData(image, 0, 0)
-    })
-    grain.wrapS = grain.wrapT = T.RepeatWrapping
-  }
-  const tile = units * 3.9
-  for (const part of group.children) {
-    if (!(part instanceof T.Mesh) || !paint.includes(part.material)) continue
-    const { position: p, normal: n, uv } = part.geometry.attributes
-    for (let i = 0; i < p.count; i += 3) {
-      const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i))
-      const side = ax > ay && ax > az, top = ay >= ax && ay > az
-      for (let j = i; j < i + 3; j++) {
-        uv.setXY(j, (side ? p.getZ(j) : p.getX(j)) / tile, (top ? p.getZ(j) : p.getY(j)) / tile)
-      }
-    }
-    part.material.map = part.material.bumpMap = grain
-    part.material.bumpScale = .27
-  }
 }
 
 // Rolled side walls and four mitre joints on the Optima enclosure.

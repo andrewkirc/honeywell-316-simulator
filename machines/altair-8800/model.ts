@@ -1,7 +1,8 @@
 import * as T from 'three'
+import { printedSurface } from '../../src/finishes'
 import type { PanelState } from '../../src/computer'
 import { artwork, batch, bezel, block, cabinet, disc, finish, lamps, place, plate, target } from '../../src/model-parts'
-import { dSub, enamelGrain, fuse, optima, perforatedPanel, screw, serialPlate, toggleMount } from './hardware'
+import { dSub, fuse, optima, perforatedPanel, screw, serialPlate, toggleMount } from './hardware'
 
 // Original 8800, before the 8800b revision. The dashed guides, spacing
 // between octal groups and the split sense/data bus share the same grid
@@ -183,13 +184,11 @@ function chassis(frame: T.Group) {
   const rear = place(frame, new T.Group(), 0, 265, -1318)
   rear.rotation.y = Math.PI
   perforatedPanel(rear, granite, 1235, 488, 54, 53, 13, 2, 22, 111, 3.9, 9.4, 26)
-  block(rear, dark, 54, 53, -18, 293, 260, 4)
+  block(rear, dark, 54, 53, -18, 392, 332, 4)
   for (const x of [-591, -362, -159, 240, 589]) for (const y of [-224, 224]) screw(rear, x, y, .12, 6.8)
-  for (const x of [332, 496]) for (const y of [-120, -41, 38, 117]) {
+  for (const x of [332, 496]) for (const y of [-41, 38, 117]) {
     if (x === 496 && (y === -41 || y === 38)) {
-      dSub(rear, x, y, .13, 8, 25, enamel)
-    } else if (x === 332 && y === -120) {
-      dSub(rear, x, y, .13, 8, 37, blue)
+      dSub(rear, x, y, .13, unit, 25, enamel, false, y === 38)
     } else {
       // Spare apertures, recessed with a contrasting inner rolled edge.
       block(rear, dark, x, y, .32, 122, 31, .56)
@@ -199,6 +198,14 @@ function chassis(frame: T.Group) {
       }
     }
   }
+  // MITS supplied a bracket spanning two of the original I/O apertures.
+  const bracket = finish(0xa4a49c, .42, .61)
+  block(rear, bracket, 414, -120, 11.6, 323, 53, 3, 1.2)
+  for (const side of [-1, 1]) {
+    block(rear, bracket, 414, -120 + side * 25, 5.1, 323, 3, 10.4)
+    screw(rear, 414 + side * 150, -120, 13.1, 6.2)
+  }
+  dSub(rear, 414, -120, 13.1, unit, 37, finish(0x437ba7))
   // Separate mains inlet, slotted fuse cap and an unnumbered period
   // identification tag. No serial number from a surviving kit is copied.
   serialPlate(rear, -350, -162, .58, 190)
@@ -207,7 +214,6 @@ function chassis(frame: T.Group) {
   disc(rear, granite, -478, 156, 14, 12.5, 13)
   for (const y of [97, 199]) screw(rear, -210, y, .15, 8.7)
   for (const x of [-532, -421]) for (const y of [-3, 64]) screw(rear, x, y, .15, 7.5)
-  return { blue, enamel, granite }
 }
 
 function switchHandle() {
@@ -218,7 +224,7 @@ function switchHandle() {
 export function makeModel() {
   const { group, body } = cabinet('MITS Altair 8800')
   const fixed = place(body, new T.Group(), 0, 0, 0)
-  const paint = chassis(fixed)
+  chassis(fixed)
   const front = plate(body, width + 10, height + 10, face(), mid)
   // Keep legends on the switch grid even under the front extrusion.
   const frontUV = front.geometry.getAttribute('uv')
@@ -228,6 +234,7 @@ export function makeModel() {
   front.material.metalness = .12
   front.material.roughness = .39
   front.material.emissiveIntensity = .215
+  printedSurface(front.material, 'enamel', 16.2, 6.2)
   // The nameplate has its own edge bevel and brushed aluminium response.
   block(fixed, finish(0xafb3b5, .33, .48), 0, 55, .51, 1209, 61, 1.8, .76)
   const strip = plate(body, width + 9, 60, front.material.map!, 55)
@@ -235,6 +242,7 @@ export function makeModel() {
   strip.material.metalness = .53
   strip.material.roughness = .36
   strip.material.emissiveIntensity = .12
+  printedSurface(strip.material, 'brushed', 16.2, 6.2)
   const uv = strip.geometry.getAttribute('uv')
   for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * 60 / height - 5 / height)
   strip.name = 'MITS brushed aluminium badge'
@@ -276,7 +284,6 @@ export function makeModel() {
     return { toggle, up, down, latching }
   })
   batch(fixed)
-  enamelGrain(fixed, 1260 / 17, paint.blue, paint.enamel, paint.granite)
   function update(state: PanelState) {
     illuminate(state)
     for (const { bit, toggle } of data) toggle.rotation.x = state.switches & (1 << bit) ? -0.48 : 0.48
