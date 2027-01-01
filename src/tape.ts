@@ -80,6 +80,12 @@ function punchedPaper() {
       [0.001, 0.171, 2.545],
     ].map(([x, y, z]) => new T.Vector3(x, y, z)),
   )
+  return paperStrip(path)
+}
+
+// The PC04 routes its tape across the front of the rack. Both devices use
+// the same eight-channel perforations and physical pitch.
+export function paperStrip(path: T.CatmullRomCurve3, readOffset = 17, horizontal = false) {
   // One model unit is five inches. Sample an edge every 0.1" of arc
   // length so the ten rows per inch keep their pitch around the lip.
   path.arcLengthDivisions = 1000
@@ -92,7 +98,8 @@ function punchedPaper() {
       center = path.getPointAt(u),
       axis = path.getTangentAt(u)
     const twist = T.MathUtils.smoothstep(u, 0.18, 0.45) * Math.sin(7 * u) * 0.62
-    const across = new T.Vector3(1, 0, 0).projectOnPlane(axis).normalize().applyAxisAngle(axis, twist)
+    const across = (horizontal ? new T.Vector3(0, 0, 1) : new T.Vector3(1, 0, 0))
+      .projectOnPlane(axis).normalize().applyAxisAngle(axis, horizontal ? .12 * Math.sin(4 * Math.PI * u) : twist)
     const normal = axis.cross(across).toArray()
     const left = center.clone().addScaledVector(across, -0.1)
     const right = center.clone().addScaledVector(across, 0.1)
@@ -131,10 +138,10 @@ function punchedPaper() {
       running === last.running
     )
       return false
-    // The reader's sensing pins sit 17 pitches in front of the punch.
+    // Offset from the start of this path to the reading station.
     // Extend the visible end with a blank threading leader.
-    const cursor = position + (mode === 'read' ? 17 : 0)
-    const length = Math.min(rows, cursor + 65)
+    const cursor = position + (mode === 'read' ? readOffset : 0)
+    const length = horizontal ? rows : Math.min(rows, cursor + 65)
     for (let i = 0; i < length; i++) {
       const byte = bytes[cursor - 1 - i] ?? 0
       const v = 1 - byte / 256

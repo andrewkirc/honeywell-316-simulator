@@ -11,6 +11,29 @@ function drain(s: Session) {
   assert.ok(!s.awake, 'machine should settle')
 }
 
+test('manual reader, leader and punch use the CPU channels without consuming each other’s bytes', () => {
+  for (const create of [pdp8, altair]) {
+    const s = new Session(create())
+    s.addReel({ bytes: Uint8Array.of(44, 62), name: 'Data', description: 'Manual feed' })
+    s.readerEnabled = false
+    assert.equal(s.cpu.reader!(), undefined)
+    assert.equal(s.position, 0)
+    s.feedReader()
+    s.readerEnabled = true
+    assert.equal(s.cpu.reader!(), 62)
+    assert.throws(() => s.feedReader(), /End of tape/)
+    assert.throws(() => s.punchLeader(), /record/)
+    s.record('device')
+    s.punchLeader()
+    s.cpu.punch!(67)
+    s.stopTransfer()
+    assert.deepEqual(s.tape.bytes, Uint8Array.of(0,0,0,0,0,0,0,0,0,0,67))
+    s.mount(s.reel)
+    s.start('print')
+    assert.throws(() => s.feedReader(), /Stop/)
+  }
+})
+
 for (const [name, create] of [['PDP-8/E', pdp8], ['Altair', altair]] as const) {
   test(name + ' stops before a breakpoint, steps, resumes, traces and restarts', () => {
     const s = new Session(create())

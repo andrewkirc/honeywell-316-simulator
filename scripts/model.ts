@@ -8,6 +8,11 @@ import { makeCookbook, type CoverId } from '../src/cookbook'
 import { makeTeletype } from '../src/teletype'
 import { makeConnection, placeTeletype } from '../src/connection'
 import { definition } from '../src/builtins'
+import { makeDECtape } from '../machines/pdp8e/drive-model'
+import { makeReader } from '../machines/pdp8e/reader-model'
+import { makeFloppy } from '../machines/altair-8800/drive-model'
+import { makeReader as serialReader } from '../machines/altair-8800/reader-model'
+import { makeReel } from '../machines/h316/drive-model'
 
 function checkPanel(group: THREE.Group) {
   // Probe the dark lamp surround and the light label strip in panel space.
@@ -39,6 +44,31 @@ function checkSpine(group: THREE.Group) {
 
 type Tabletop = 'pdp8e' | 'altair-8800'
 
+const devices = {
+  dectape: { make: makeDECtape, widthInches: 21.5 },
+  floppy: { make: makeFloppy, widthInches: 17 },
+  reel: { make: makeReel, widthInches: 27 },
+}
+
+function prepareSurface(node: THREE.Mesh) {
+  // Bake dim legends into the emissive factor for viewers without
+  // KHR_materials_emissive_strength. Leave textured surfaces' UVs intact.
+  const mat = node.material
+  if (mat instanceof THREE.MeshStandardMaterial && mat.emissiveIntensity < 1) {
+    mat.emissive.multiplyScalar(mat.emissiveIntensity)
+    mat.emissiveIntensity = 1
+  }
+  if (mat instanceof THREE.MeshStandardMaterial && !mat.map && !mat.emissiveMap) node.geometry.deleteAttribute('uv')
+}
+
+function checkWidth(root: THREE.Group, id: string, inches: number) {
+  const bounds = new THREE.Box3().setFromObject(root)
+  const width = bounds.max.x - bounds.min.x
+  // The nominal cabinet width excludes the Altair's side screw heads.
+  if (Math.abs(width - inches * .0254) > .002)
+    throw Error(id + ': cabinet width is out of scale (' + width + ' m)')
+}
+
 function tabletop(id: Tabletop) {
   const def = definition(id)!
   const cpu = def.createMachine()
@@ -59,14 +89,7 @@ function tabletop(id: Tabletop) {
   model.group.traverse(node => {
     if (node instanceof THREE.InstancedMesh) banks.push(node)
     if (!(node instanceof THREE.Mesh)) return
-    // The backlit legend's low intensity fits in glTF's emissive factor.
-    // Keep it readable even in viewers without emissive-strength support.
-    const mat = node.material
-    if (mat instanceof THREE.MeshStandardMaterial && mat.emissiveIntensity < 1) {
-      mat.emissive.multiplyScalar(mat.emissiveIntensity)
-      mat.emissiveIntensity = 1
-    }
-    if (!mat.map && !mat.emissiveMap) node.geometry.deleteAttribute('uv')
+    prepareSurface(node)
     // Bake tiled ventilation holes into the UVs for readers that ignore
     // KHR_texture_transform. No other part shares this static geometry.
     const map = node.material.map
@@ -98,18 +121,39 @@ function tabletop(id: Tabletop) {
   return model.group
 }
 
-export async function generate(model: CoverId | null | 'tty' | 'system' | Tabletop) {
+export async function generate(model: CoverId | null | 'tty' | 'system' | 'serial' | Tabletop | keyof typeof devices) {
   const root = new THREE.Group()
   root.scale.setScalar(0.127)
-  if (model === 'pdp8e' || model === 'altair-8800') {
+  if (model === 'serial') {
+    const reader = serialReader()
+    root.name = reader.group.name
+    root.add(reader.group)
+    root.traverse(node => {
+      if (node instanceof THREE.Mesh) prepareSurface(node)
+    })
+  } else if (model === 'dectape' || model === 'floppy' || model === 'reel') {
+    const spec = devices[model]
+    const drive = spec.make()
+    // Seat the disk, thread both reels and stop with a third of the tape
+    // on the take-up spool. No render loop or running CPU needed.
+    drive.update({ mounted: true, protected: false, position: 491, fraction: 1 / 3,
+      selected: true, headLoaded: true, active: false, writing: false, motion: 0, instant: true }, 0)
+    root.name = drive.group.name
+    root.add(drive.group)
+    checkWidth(root, model, spec.widthInches)
+    if (model === 'dectape') {
+      root.name = 'DEC TU56H and PC04'
+      // The reader has its own inch conversion and rack-relative origin.
+      root.add(makeReader().group)
+    }
+    root.traverse(node => {
+      if (node instanceof THREE.Mesh) prepareSurface(node)
+    })
+  } else if (model === 'pdp8e' || model === 'altair-8800') {
     const machine = tabletop(model)
     root.name = machine.name
     root.add(machine)
-    const bounds = new THREE.Box3().setFromObject(root)
-    const width = bounds.max.x - bounds.min.x
-    // The nominal cabinet width excludes the Altair's side screw heads.
-    if (Math.abs(width - definition(model)!.widthInches * 0.0254) > 0.002)
-      throw Error(model + ': cabinet width is out of scale (' + width + ' m)')
+    checkWidth(root, model, definition(model)!.widthInches)
   } else if (model !== 'tty') {
     const cover = model === 'system' ? null : model
     root.name = cover ? 'Kitchen Computer' : 'Honeywell 316'
@@ -156,7 +200,8 @@ export async function generate(model: CoverId | null | 'tty' | 'system' | Tablet
   const counts = new Map<string, number>()
   root.traverse((node) => {
     if (!(node instanceof THREE.Mesh)) return
-    if (!node.material.visible || node.name.startsWith('Glow ')) node.visible = false
+    if (!node.material.visible || node.material.blending === THREE.AdditiveBlending || node.name.startsWith('Glow '))
+      node.visible = false
     if (
       node.userData.action &&
       node.visible &&

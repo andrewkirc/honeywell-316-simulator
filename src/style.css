@@ -1593,7 +1593,7 @@ kbd {
     font-size: 12px;
   }
 }
-@media (min-width: 801px) and (max-width: 970px), (max-width: 560px) {
+@media (min-width: 801px) and (max-width: 1050px), (max-width: 605px) {
   .camera .switchbar button {
     font-size: 0;
     gap: 0;

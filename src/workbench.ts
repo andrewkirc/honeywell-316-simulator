@@ -11,6 +11,8 @@ import { debuggerUI } from './bench-debug'
 import { benchLibrary, programIcon } from './bench-library'
 import type { setupLibrary } from './library-ui'
 import { tapeDeck } from './bench-tape'
+import { driveControl, driveLabels, type DriveInstallation, type DrivePreview } from './drive-model'
+import type { TapeReader } from './workbench-view'
 
 export type Page = 'console' | 'tapes' | 'debug' | 'editor'
 export interface BenchUI {
@@ -20,6 +22,8 @@ export interface BenchUI {
   notice(message: string): void
   showPage(page: Page): void
   sync(): void
+  preview(): DrivePreview | undefined
+  focusTape(asr: boolean): void
 }
 export interface Museum {
   icon: (key: string) => SVGElement
@@ -32,6 +36,15 @@ export interface Museum {
 export interface Definition {
   createMachine(): Computer
   makeModel?(): Cabinet
+  driveInstallation?: DriveInstallation
+  reader?: {
+    make(): TapeReader
+    name: string
+    x: number; y: number; z: number
+    focus: DriveInstallation['focus']
+    extension?: number
+    cable?: number[][]
+  }
   panelY: number
   widthInches: number
   depthInches: number
@@ -81,12 +94,21 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
       attempt(fn)
     }
   }
-  const ui = { el, on, cmd, notice, showPage, sync }
+  function focusTape(asr: boolean) {
+    if (viewer && def.reader && view !== 'desk') look(asr ? 'asrTape' : 'tape')
+  }
+  const ui = { el, on, cmd, notice, showPage, sync, focusTape, preview: () => viewer?.preview }
   const debug = debuggerUI(ui, s)
   const library = benchLibrary(ui, s, entry, app)
   const tape = tapeDeck(ui, s, entry.name, library.draft)
   const pages: Page[] = ['console', 'debug', 'editor', 'tapes']
-  const cameras: Camera[] = ['cabinet', 'panel', 'desk', 'printer', 'tape']
+  const cameras: Camera[] = ['cabinet', 'panel', 'desk', 'printer', 'tape', 'transport', 'asrTape']
+  cmd('transport').hidden = !(def.driveInstallation && cpu.drive)
+  cmd('asrTape').hidden = !def.reader
+  el('readerTools').hidden = !def.reader
+  if (def.reader) cmd('tape').title = def.reader.name + ' · Paper tape reader and punch'
+  el('driveName').textContent = def.driveInstallation?.name ?? ''
+  on('media', () => cmd('drive').click())
   function mark(key: string, value: boolean) {
     cmd(key).setAttribute('aria-pressed', String(value))
   }
@@ -94,11 +116,14 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
     view = camera
     viewer?.look(view)
     for (const key of cameras) mark(key, key === view)
+    cmd('media').hidden = view !== 'transport'
+    el('hint').hidden = view === 'transport'
     el('tip').hidden = true
     if (viewer) el('hint').textContent = view === 'desk' ?
       entry.name + ' ' + def.widthInches + '″ wide · ASR-33 22″ wide' :
       view === 'panel' ? 'Select a switch to operate it' :
-      view === 'printer' ? 'Tap a key or type on your keyboard' : 'Drag to rotate · Scroll or pinch to zoom'
+      view === 'printer' ? 'Tap a key or type on your keyboard' :
+      view === 'tape' && def.reader ? def.reader.name + ' · Select a switch to operate it' : 'Drag to rotate · Scroll or pinch to zoom'
   }
   function showPage(next: Page) {
     library.closeList()
@@ -108,14 +133,14 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
       get('[data-page="' + p + '"]').hidden = p !== page
     }
     if (next === 'tapes') look('tape')
-    else if (view === 'tape') look('cabinet')
+    else if (view === 'tape' || view === 'asrTape') look('cabinet')
     get('.wb-controls').scrollTop = 0
     if (matchMedia('(max-width: 800px)').matches) root.scrollTop = 0
     sync()
   }
   for (const tab of pages) on(tab, () => showPage(tab))
   for (const name of cameras) on(name, () => {
-    if (name === 'tape') showPage('tapes')
+    if ((name === 'tape' || name === 'asrTape') && page !== 'tapes') showPage('tapes')
     if (name === 'printer' || name === 'panel') showPage('console')
     look(name)
   })
@@ -151,6 +176,9 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
   el('numbering').textContent = 'Switches · ' + (cpu.radix === 8 ? 'Octal' : 'Hex')
   const actions = [...cpu.controls, { id: 'reset', label: def.reset, help: 'Reset the processor without reloading memory.' }]
   const labels: Record<string, string> = {
+    ...driveLabels, 'tape-free': 'Rewind paper tape', asrTape: 'ASR-33 paper tape',
+    'reader-toggle': 'Reader on / off', 'reader-feed': 'Feed one row',
+    'punch-toggle': 'Start / stop device recording', 'punch-feed': 'Punch blank leader',
     power: 'Power', printer: 'Inspect ASR-33', paper: 'Read paper', tape: 'Inspect tape',
     panel: 'Front panel', line: 'Line / Local / Off', 'tape-start': 'Feed tape', 'tape-stop': 'Stop tape',
     'tape-on': 'Record ASR', 'tape-off': 'Stop punch', run: 'Run', stop: 'Stop', step: 'Single step',
@@ -232,6 +260,11 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
 
   function physical(name: string) {
     attempt(() => {
+      if (name === 'transport' || name === 'asrTape') return cmd(name).click()
+      if (name.startsWith('drive-') && cpu.drive) {
+        if (driveControl(cpu.drive, name, () => s.pause())) return mechanics.click()
+        return cmd('drive').click()
+      }
       if (name.startsWith('ttykey:')) return type(name.slice(7))
       if (['panel', 'printer', 'tape', 'paper', 'programs', 'tapes', 'debug', 'guide'].includes(name))
         return cmd(name).click()
@@ -243,6 +276,15 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
       held = name
       clearTimeout(release)
       release = window.setTimeout(() => { held = ''; sync() }, 130)
+      if (name === 'tape-free') return cmd('rewind').click()
+      if (name === 'reader-toggle') {
+        s.readerEnabled = !s.readerEnabled
+        notice(s.readerEnabled ? 'Device reader on' : 'Device reader off')
+        return
+      }
+      if (name === 'reader-feed') return s.feedReader()
+      if (name === 'punch-toggle') return s.recording === 'device' ? s.stopTransfer() : s.record('device')
+      if (name === 'punch-feed') return s.punchLeader()
       if (name === 'tape-start') return s.start('input')
       if (name === 'tape-stop' || name === 'tape-off') return s.stopTransfer()
       if (name === 'tape-on') return s.record('asr')
@@ -251,6 +293,10 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
     })
   }
   on('power', () => physical('power'))
+  for (const key of ['reader-toggle','reader-feed','punch-feed']) on(key, () => {
+    if (view !== 'tape') focusTape(false)
+    physical(key)
+  })
   on('go', () => physical(cpu.running ? 'stop' : 'run'))
   on('step', () => physical('step'))
   on('restart', () => { mechanics.click(); s.restart() })
@@ -344,12 +390,13 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
     audio()
     if (!viewer && !canvas.hidden) {
       try {
-        if (def.makeModel) viewer = workbenchView(canvas, def.makeModel(), def, physical, hover)
+        if (def.makeModel) viewer = workbenchView(canvas, def.makeModel(), def, physical, hover, cpu.drive, look)
       } catch (error) {
         console.warn('3D viewer unavailable', error)
       }
       if (!viewer) {
         canvas.hidden = true
+        cmd('asrTape').hidden = true
         get('.wb-views').hidden = get('.wb-zoom').hidden = true
         const poster = el<HTMLImageElement>('poster')
         setPoster(poster, entry)

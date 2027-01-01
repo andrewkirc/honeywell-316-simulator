@@ -38,6 +38,8 @@ The [MITS operator's manual, pp. 29–32](https://vtda.org/docs/computing/MITS/M
 
 ### 88-DCDD floppy disk
 
+The [3D drive](drive-model.ts) sits below the computer in **Computer** and **Setup**. The case follows the [MITS specifications](https://vtda.org/docs/computing/MITS/MITS_AltairFloppyDisk88-DCDD_Specs.pdf) and [88-DCDD photographs](https://www.vintagecomputer.net/MITS/88-DCDD_rev0/). Select the door to open media controls. The small write-protection tag is a museum addition. The controller drives the disk-enable and head-load lamps. The separate supply is shown on.
+
 The [floppy controller](floppy.ts) and the museum’s storage tools use the same disk. Drive 0 takes a [raw Altair disk image](https://retrocmp.de/hardware/altair-8800/altair-floppy.htm) of exactly 337,568 bytes. Each of the 77 tracks holds 32 sectors of 137 bytes. Track and sector numbers start at zero. For instance, sector 31 on track 1 is block 63. Software chooses the meaning of each byte. The museum stores its own source listings on disk. Other file systems require their own software, and a disk image alone cannot boot the machine.
 
 The port assignments follow the [MITS controller I/O instructions](https://deramp.com/downloads/mfe_archive/010-S100%20Computers%20and%20Boards/00-MITS/30-Disk%20Storage%20Devices/20-88-DCDD%208%20inch%20Floppy%20System/Other%20Manual%20Scans/Altair%2088-DCDD%20Disk%20Drive%20System.pdf#page=11). Addresses and control masks below are hexadecimal.
@@ -82,6 +84,8 @@ WAIT:   IN 09H
 For single-stepping, head motion and byte readiness are instantaneous. Consecutive sector polls alternate between the sector pulse and the gap. With disk interrupts enabled, the controller can also advance after about 10,417 CPU clocks per sector, based on the [MITS disk specifications](https://vtda.org/docs/computing/MITS/MITS_AltairFloppyDisk88-DCDD_Specs.pdf#page=2). It shares the museum’s RST 7 vector with the serial devices. The model omits analog head current, sync-bit detection, lost bytes, automatic erase and write timing. Partial writes change only bytes actually sent.
 
 ### Serial and tape I/O
+
+Choose **Tape** for the [tabletop reader and punch](reader-model.ts). This is a museum design for the second serial channel. It does not represent a particular MITS product. The left controls enable CPU reads and feed a row by hand. The right controls start or stop recording and punch ten rows of leader. **ASR tape** inspects the separate teletype mechanism.
 
 The two channels follow the port layout in the [MITS 88-2SIO manual](https://altairclone.com/downloads/manuals/Altair%202SIO%20Serial%20I-O.pdf), with address selection set to octal 020–023. The museum connects the first channel to the ASR-33 and the second to the reader and punch.
 

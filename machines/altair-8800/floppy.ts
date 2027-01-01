@@ -43,6 +43,10 @@ DONE:   HLT`,
   private interruptEnabled = false
   private elapsed = 0
   interrupt = false
+  transfers = 0
+  mounts = 0
+  get enabled() { return this.selected }
+  get headLoaded() { return this.head }
 
   get mounted() { return !!this.image }
   get revision() { return this.changed }
@@ -57,6 +61,7 @@ DONE:   HLT`,
     const size = this.capacity * this.blockSize
     if (image && image.length !== size) throw Error('Choose a raw 337,568-byte Altair disk image.')
     this.image = image ? new Uint8Array(image) : new Uint8Array(size)
+    this.mounts++
     this.replace()
   }
 
@@ -142,6 +147,7 @@ DONE:   HLT`,
       return ((this.block % sectors) << 1) | this.phase++
     }
     if (this.writing || this.offset >= this.blockSize) return 0xff
+    this.transfers++
     this.phase ||= 1
     return this.image[this.block * this.blockSize + this.offset++]
   }

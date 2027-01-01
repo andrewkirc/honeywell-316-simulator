@@ -27,6 +27,9 @@ EMPTY:  CRA
   protected = false
   position = 0
   revision = 0
+  transfers = 0
+  mounts = 0
+  reverse = false
   private records: TapeRecord[] = []
   private explicitEnd = false
   private size = 0
@@ -62,6 +65,7 @@ EMPTY:  CRA
     this.size = size
     this.explicitEnd = size !== image.length
     this.mounted = true
+    this.mounts++
     this.protected = false
     this.seek(0)
     this.revision++
@@ -136,6 +140,8 @@ EMPTY:  CRA
   }
 
   private space(reverse: boolean, file: boolean) {
+    this.reverse = reverse
+    this.transfers++
     do {
       if (reverse ? this.position === 0 : this.position === this.length) {
         this.end = !reverse
@@ -173,6 +179,8 @@ EMPTY:  CRA
       case 0: case 1: case 2:
         if (this.position === this.length) this.end = true
         else {
+          this.reverse = false
+          this.transfers++
           const bytes = this.records[this.position++].bytes
           if (!bytes.length) this.fileMark = true
           else this.input = bytes
@@ -191,7 +199,7 @@ EMPTY:  CRA
       case 6: this.commit(new Uint8Array()); break
       case 7: break // Select programmed I/O
       case 0o11: case 0o12: this.space(false, fn === 0o12); break
-      case 0o14: this.position = 0; break
+      case 0o14: this.position = 0; this.transfers++; this.reverse = true; break
       case 0o15: case 0o16: this.space(true, fn === 0o16); break
       default: throw Error('Unsupported magnetic tape control')
     }

@@ -226,6 +226,11 @@ try {
   assert.equal(await fallback.locator('.workbench [data-el=title]').textContent(), 'Dock 9')
   await fallback.locator('.workbench [data-cmd=step]').click()
   await fallback.locator('.workbench [data-el=status]').filter({ hasText: 'Stepped' }).waitFor()
+  await fallback.locator('.workbench [data-cmd=drive]').click()
+  await fallback.locator('#drive-fallback svg').waitFor()
+  assert.equal(await fallback.isVisible('#drive-canvas'), false)
+  await fallback.click('#drive-new')
+  assert.equal(await fallback.textContent('#drive-state'), 'Mounted')
   assert.deepEqual(errors, [])
   console.log('Both direct links, shared source review, 320 px and no-WebGL checks passed')
 } finally { await browser.close() }

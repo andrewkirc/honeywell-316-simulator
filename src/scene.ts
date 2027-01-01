@@ -9,21 +9,25 @@ import { makeTeletype } from './teletype'
 import type { TapeState } from './tape'
 import type { Paper } from './paper'
 import { makeConnection, placeTeletype, placement, cableShadow } from './connection'
+import { installDrive, visiblePart } from './drive-model'
+import type { RemovableDrive } from './storage'
+import { makeReel } from '../machines/h316/drive-model'
 
-export type View = 'overview' | 'panel' | 'book' | 'printer' | 'cable' | 'tape'
+export type View = 'overview' | 'panel' | 'book' | 'printer' | 'cable' | 'tape' | 'transport'
 
 export function createViewer(
   canvas: HTMLCanvasElement,
   click: (action: string) => void,
   hover: (action: string, x: number, y: number) => void,
   changed: (view: View) => void,
+  drive: RemovableDrive,
 ) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' })
   const camera = new T.PerspectiveCamera(26)
   // Both machines and the cable fit within this distance of any orbit
   // target. Move the clipping planes with the camera to retain depth
   // precision on small details even at maximum zoom-out on narrow screens.
-  const sceneRadius = 16
+  const sceneRadius = 21
   const scene = new T.Scene()
   const cabinet = makeCabinet(),
     panel = makePanel(),
@@ -86,8 +90,17 @@ export function createViewer(
   highlight.position.set(4.2, 9.4, -4)
   scene.add(highlight)
 
+  let dirty = true, pending = 0
+  const instant = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const deck = installDrive(scene, canvas, {
+    name: 'Magnetic tape', make: makeReel, x: -6.65, y: 0, z: .4, width: 5.4, depth: 5.6,
+    focus: { x: 0, y: 9.53, z: -.24, yaw: -.13, pitch: .09, width: 6.7, height: 6.57 },
+    cable: [[-6.65, .66, -5.18], [-6.65, .62, -5.64], [-6.51, .12, -6.14],
+      [-5.3, .07, -6.25], [-3, .07, -5.7], [-1.24, .07, -4.35], [-.9, .76, -3], [-.9, 1.37, -2.3]],
+  }, drive, invalidate, () => { lookAt('transport'); Object.assign(state, goal) }, orbit, zoom, instant)
   const presets = {
-    overview: { yaw: -0.299, pitch: 0.38, x: 2.55, y: 3.46, z: 0.22, height: 11.57, width: 13.75 },
+    transport: deck.focus,
+    overview: { yaw: -.17, pitch: .245, x: -.35, y: 5.67, z: -.42, height: 16.8, width: 21.15 },
     panel: { x: 0, yaw: 0, pitch: 0.883, y: panelCenter.y, z: panelCenter.z, height: 2.7, width: 4.7 },
     cable: { x: 4.14, yaw: Math.PI - 0.115, pitch: 0.31, y: 2.71, z: -2.82, height: 9.25, width: 11.3 },
     tape: {
@@ -113,11 +126,8 @@ export function createViewer(
   let view: View = 'overview'
   let state = { ...presets.overview },
     goal = { ...state }
-  let dirty = true,
-    pending = 0,
-    kitchen = false,
+  let kitchen = false,
     lastMenu: Menu | undefined
-  const instant = matchMedia('(prefers-reduced-motion: reduce)').matches
   let lastFrame = 0
   function draw(time: number) {
     pending = 0
@@ -134,9 +144,11 @@ export function createViewer(
     const { yaw, pitch, x, y, z, height, width } = state
     const between = Math.abs(goal.x - x) > 0.1
     const terminal = view === 'printer' || view === 'tape'
-    computer.visible = !terminal || between
+    const wide = view === 'overview' || view === 'cable'
+    computer.visible = (!terminal && view !== 'transport') || between
     tty.group.visible = view === 'overview' || terminal || view === 'cable' || between
     cable.visible = tty.group.visible && computer.visible
+    if (deck.update(dt, wide || view === 'transport', wide)) moving = true
     if (dirty || moving) {
       const radius = (0.5 * Math.max(height, width / camera.aspect)) / Math.tan((camera.fov * Math.PI) / 360)
       if (camera.far !== radius + sceneRadius) {
@@ -148,6 +160,7 @@ export function createViewer(
       camera.position.set(x + Math.sin(yaw) * xz, y + Math.sin(pitch) * radius, z + Math.cos(yaw) * xz)
       camera.lookAt(x, y, z)
       renderer.render(scene, camera)
+      deck.copyFrame(camera)
       dirty = false
     }
     if (moving) invalidate()
@@ -190,7 +203,7 @@ export function createViewer(
     if (view === 'overview') {
       const closeness = T.MathUtils.clamp((1 - scale) * 2.16, 0, 1)
       goal.x = presets.overview.x * (1 - closeness)
-      goal.y = presets.overview.y + 2.65 * closeness
+      goal.y = presets.overview.y + .76 * closeness
       goal.z = presets.overview.z + 0.45 * closeness
     } else if (view === 'printer') {
       const closeness = T.MathUtils.clamp((1 - scale) * 2.2, 0, 1)
@@ -217,9 +230,12 @@ export function createViewer(
     }
     if (tty.group.visible) targets.push(tty.group)
     if (cable.visible) targets.push(cable)
+    if (deck.group.visible) targets.push(deck.group)
+    if (deck.cable.visible) targets.push(deck.cable)
     const object = ray
       .intersectObjects(targets, true)
-      .find((v) => v.object.visible && v.object !== standShadow)?.object
+      .find((v) => visiblePart(v) && v.object !== standShadow)?.object
+    if (object && view !== 'transport' && deck.group.getObjectById(object.id)) return 'transport'
     if (view !== 'printer' && view !== 'tape' && object && tty.group.getObjectById(object.id))
       return 'printer'
     let obj: T.Object3D | null | undefined = object
@@ -233,14 +249,15 @@ export function createViewer(
     }
     return ''
   }
-  cameraGestures(canvas, hit, hover, action => action === 'panel' ? lookAt('panel') : click(action),
-    zoom, (dx, dy) => {
-      goal.yaw -= dx * 0.008
-      goal.pitch = T.MathUtils.clamp(goal.pitch + dy * 0.006, 0.055, 1.53)
-      invalidate()
-    })
+  function orbit(dx: number, dy: number) {
+    goal.yaw -= dx * 0.008
+    goal.pitch = T.MathUtils.clamp(goal.pitch + dy * 0.006, 0.025, 1.53)
+    invalidate()
+  }
+  cameraGestures(canvas, hit, hover, action => action === 'panel' ? lookAt('panel') : click(action), zoom, orbit)
   let previous = ''
   function update(panelState: PanelState, isKitchen: boolean, menu?: Menu) {
+    deck.sync()
     const key = JSON.stringify(panelState)
     if (previous !== key) {
       previous = key
@@ -274,5 +291,5 @@ export function createViewer(
     tty.selector(mode)
     invalidate()
   }
-  return { lookAt, zoom, update, setCover, paper, tape, press, selector, reset: () => lookAt(view) }
+  return { lookAt, zoom, update, setCover, paper, tape, press, selector, reset: () => lookAt(view), preview: deck.preview }
 }

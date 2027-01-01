@@ -118,6 +118,8 @@ dialog.workbench {
 .workbench [data-bit]:hover::after { outline: 1px solid white }
 .workbench [data-el=values] { font: 500 12px var(--mono); white-space: pre; text-align: center; color: #fff1d4 }
 .wb-buttons { flex-wrap: wrap; gap: 6px }
+.wb-buttons[data-el=readerTools] { margin-bottom: 6px }
+.wb-buttons [data-cmd=reader-toggle][aria-pressed=false] { color: var(--red); background: #faece2 }
 .workbench .wb-buttons button, .wb-page .outline {
   min-height: 34px; height: auto; padding: 7px 10px; font-size: 13px; gap: 5px; border-radius: 6px;
 }
@@ -165,7 +167,7 @@ dialog.workbench {
 .wb-modal { width: min(590px,94vw) }
 .wb-modal .modal-title { position: sticky; top: 0; background: #fffdf8; z-index: 2 }
 .wb-modal .modal-title button { width: 36px; height: 36px }
-@media (max-width: 1050px) {
+@media (max-width: 1130px) {
   .wb-views button { padding-inline: 9px }
   .wb-views button svg, .wb-brand span { display: none }
   .wb-hint { font-size: 12px }
@@ -208,6 +210,10 @@ dialog.workbench {
   .workbench .wb-links button span { display: none }
   .wb-views button { padding-inline: 5px; font-size: 11px }
   .wb-hint span { max-width: 56% }
+  .wb-hint .scene-media span { white-space: normal; max-width: none }
+  .wb-views button { min-width: 0; padding-inline: 4px }
+  .wb-views { max-width: 100% }
+  .workbench [data-page=tapes] .wb-row { flex-wrap: wrap }
   .workbench [data-el=values] { font-size: 11px }
   .wb-row { gap: 5px }
   .workbench .wb-page .outline { padding-inline: 7px }

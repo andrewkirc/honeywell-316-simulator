@@ -67,6 +67,20 @@ Open **Programs** in Gallery or **Program library** in Console on the [Honeywell
 
 The boxes, magazine covers and labels are original museum illustrations. The printed sheets show lines from each program. The media reflect the [Honeywell's tape options](https://www.series16.adrianwise.co.uk/documentation/download/bitsavers/h316/130071585C_H316PRM_May69.pdf#page=15), [DECtape reels](https://www.pdp8online.com/tu56/pics/dectapes.shtml), [Altair disk system](https://altairclone.com/downloads/computer_notes/1976_01_10.pdf#page=11) and [hobbyist magazines](https://www.computerhistory.org/revolution/personal-computers/17/312/1141). You can mount a copy from the package itself. Paper tape remains available separately.
 
+## Inspect the equipment in 3D
+
+Choose **Overview** on the Honeywell or **Setup** on the PDP-8/E and Altair. Tap a device to move closer. Drag to rotate and pinch or scroll to zoom. The camera's **Drive** button lets you watch the drive while a program runs. Tap the mechanism to pause and open the media controls. **Full view** returns to the same model.
+
+| Computer | What to try |
+| --- | --- |
+| [Honeywell 316](machines/h316/DRIVE.md) | Tap the seven-track cabinet, mount a reel, seek to a record and use the physical Rewind or Protect key. |
+| [PDP-8/E](machines/pdp8e/README.md) | Select the upper TU56H for DECtape or the PC04 below it for punched paper. Zoom in on the upper unit to see the tape pack change as you seek. |
+| [Altair 8800](machines/altair-8800/README.md) | Mount an eight-inch disk in the 88-DCDD under the CPU. Try the read example to light the disk-enable and head-load lamps. Select the tabletop reader for serial paper tape. |
+
+On the PDP-8/E and Altair, **Tape** focuses the separate paper-tape reader and punch. Try **Feed row** with the CPU stopped. For a blank leader, choose **Record device**, **Punch leader**, then **Stop tape**. This creates a ten-row strip you can save. **ASR tape** shows the teletype's own mechanism. The operator controls and image tools remain available without WebGL. Devices use a common scale. The installations, cable routes and animation speeds are illustrative.
+
+![Altair setup with serial reader and punch, 88-DCDD drive and ASR-33](docs/altair-setup.png)
+
 ## Floppies and magnetic reels
 
 Open **Program library**, choose **Dock 9** on the Altair, **Vault 8** on the PDP-8/E or **Lunar landing** on the Honeywell, and select **Mount disk** or **Mount reel**. Other listings offer **Make disk** or **Make reel**. This creates a fresh medium containing that program. Choose **Load program** in the drive window and press **Run**. To read the device with actual CPU instructions, open **Inspect data & try CPU input**, load the read example and press **Run**.
@@ -79,7 +93,7 @@ Open **Program library**, choose **Dock 9** on the Altair, **Vault 8** on the PD
 
 ![The drive window with Lunar landing on a mounted Honeywell reel](docs/drive.png)
 
-- **Drive** pauses the processor. **Blank** mounts an empty medium. **Write editor** appends the current listing, including unassembled edits. Select a listing to view its source or assemble and load it. Opening the gallery preserves mounted media for this session.
+- **Drive** in Console pauses the processor. **Blank** mounts an empty medium. **Write editor** appends the current listing, including unassembled edits. Select a listing to view its source or assemble and load it. Opening the gallery preserves mounted media for this session.
 - **Save image** downloads the entire medium, including changes made by a program. Save before reloading or leaving the page. **Open image** mounts a file with **Write protect** enabled. Clear the checkbox to edit the in-memory copy. On Honeywell, use **Drive** for magnetic images and **Tape** for raw paper-tape files, even though both can end in `.tap`.
 - **Inspect data** shows the same bytes or words the controller reads. Seek by decimal sector, block or record number from zero. Honeywell tape writes from the CPU replace the rest of the reel from the current position. Use a blank medium for experiments.
 
@@ -163,6 +177,8 @@ On iPhone, leave the speaker button on, turn up **media volume** and tap **Step*
 
 ## Reuse the model
 
+Download the [Honeywell magnetic tape cabinet](models/Honeywell-7-Track.glb), [TU56H and PC04 rack](models/DEC-TU56H-PC04.glb), [88-DCDD disk drive](models/Altair-88-DCDD.glb) or [serial reader and punch](models/Serial-Reader-Punch.glb). These static snapshots include mounted media. Run `npm run model -- reel dectape floppy serial` to generate and validate just the peripheral exports. The interactive simulator builds its geometry locally and needs no GLB downloads.
+
 Download the [DEC PDP-8/E](models/DEC-PDP-8E.glb) or [Altair 8800](models/Altair-8800.glb) at the same physical scale as the ASR-33. Each snapshot shows the lamps after the greeting halts. Run `npm run model -- pdp8e altair-8800` to regenerate those two files and check their widths.
 
 The [connected H316 and ASR-33](models/H316-with-ASR33.glb) includes the signal cable. The [standalone ASR-33](models/Teletype-ASR33.glb) has a separate print carriage, paper surface and line selector.
@@ -183,7 +199,7 @@ For a working integration, see [src/scene.ts](src/scene.ts), [src/machine.ts](sr
 | Paper tape | [H316 reels and loaders](machines/h316/tapes), [transport](src/paper-tape.ts), [3D feed](src/tape.ts) and [audio](src/mechanics.ts) | Boot from tape, capture live output, verify frame patterns and test playback and mute |
 | PDP-8/E and Altair | [Machine interface](src/computer.ts), [sessions](src/session.ts) and [3D view](src/workbench-view.ts) | Test CPU instructions, panel entry, assembly, games, transfer interruption, sharing, fallback display and mobile layouts |
 | Removable drives | [Controllers and image format](src/storage.ts), [operator controls](src/drive-ui.ts) | Test CPU reads and writes, protection, damaged images, rewind, seek, offline downloads and remounting |
-| Delivery | Single HTML and seven GLBs | Launch from disk without network requests, exercise the UI and validate the models |
+| Delivery | Single HTML and eleven GLBs | Launch from disk without network requests, exercise the UI and validate the models |
 
 For source development use Node.js 20.14 or newer and npm. Run these commands from the project directory.
 

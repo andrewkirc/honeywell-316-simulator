@@ -98,6 +98,9 @@
             <i data-i="paper"></i><span>Read paper</span>
           </button>
         </div>
+        <button id="reel-tools" class="scene-media" aria-haspopup="dialog" hidden>
+          <i data-i="drive"></i>Magnetic tape<span data-drive-status></span><i data-i="launch"></i>
+        </button>
         <div class="camera">
           <div class="switchbar">
             <button id="overview" aria-pressed="true"><i data-i="box"></i>Overview</button>
@@ -107,6 +110,9 @@
             </button>
             <button id="printer" title="Teletype" aria-pressed="false">
               <i data-i="printer"></i>Teletype
+            </button>
+            <button id="transport" title="Magnetic tape drive" aria-pressed="false">
+              <i data-i="drive"></i>Drive
             </button>
           </div>
           <span class="separator"></span>
@@ -443,7 +449,14 @@
       </div>
       <div class="drive-layout">
         <div class="drive-left">
-          <div id="drive-model" aria-hidden="true"></div>
+          <div id="drive-model">
+            <div id="drive-fallback" aria-hidden="true"></div>
+            <canvas id="drive-canvas" aria-label="3D drive. Drag to rotate and pinch or scroll to zoom." hidden></canvas>
+            <div id="drive-camera" hidden>
+              <button id="drive-reset" title="Reset drive view" aria-label="Reset drive view"><i data-i="focus"></i></button>
+              <button id="drive-expand" title="Inspect in the 3D scene"><i data-i="maximize"></i>Full view</button>
+            </div>
+          </div>
           <div class="row drive-transport">
             <button id="drive-home" class="plain"><i data-i="reset"></i><span>Rewind</span></button>
             <output id="drive-position"></output>
@@ -552,6 +565,13 @@
           print or replace the roll. The last 400 lines stay on the roll across resets and program changes.
           The simulator also prints a readable copy of each menu, guess and Fibonacci result. These are
           teaching aids. The Light chaser uses only the lamps.
+        </p>
+        <h4>Magnetic tape drive</h4>
+        <p>
+          Select the tall cabinet in Overview or choose Drive below the model. Click a reel to open the
+          media controls. Mount a listing from the program library, open an image or start with a blank reel.
+          Rewind and Protect on the cabinet pause the CPU before moving the tape or changing write protection.
+          Save image to keep your work. The ASR-33 uses a separate paper tape.
         </p>
         <h4>Connecting the teletype</h4>
         <p>

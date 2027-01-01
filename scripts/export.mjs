@@ -4,7 +4,7 @@ import { openBrowser } from './browser.mjs'
 import validator from 'gltf-validator'
 
 // Pass one or more IDs to regenerate only the selected models, e.g.
-// npm run model -- pdp8e altair-8800. No arguments exports the full set.
+// npm run model -- dectape floppy reel. No arguments exports the full set.
 const models = [
   [null, 'models/Honeywell-316.glb'],
   ['tty', 'models/Teletype-ASR33.glb'],
@@ -13,6 +13,10 @@ const models = [
   ['harvest', 'models/Kitchen-Computer-Harvest.glb'],
   ['pdp8e', 'models/DEC-PDP-8E.glb'],
   ['altair-8800', 'models/Altair-8800.glb'],
+  ['dectape', 'models/DEC-TU56H-PC04.glb'],
+  ['floppy', 'models/Altair-88-DCDD.glb'],
+  ['serial', 'models/Serial-Reader-Punch.glb'],
+  ['reel', 'models/Honeywell-7-Track.glb'],
 ]
 const selected = new Set(process.argv.slice(2))
 for (const id of selected) {

@@ -59,7 +59,7 @@ export function benchLibrary(ui: BenchUI, s: Session, entry: Exhibit, app: Museu
   const library: Library = {
     id: entry.id, name: entry.name, catalog: s.cpu.programs.map(listing),
     storage: s.cpu.drive && {
-      drive: s.cpu.drive, button: cmd('drive'), draft: () => listing(draft()),
+      drive: s.cpu.drive, button: cmd('drive'), draft: () => listing(draft()), preview: ui.preview,
       pause() { s.pause(); ui.sync() },
     },
     tape: source => s.cpu.encodeTape(s.cpu.assemble(source)),

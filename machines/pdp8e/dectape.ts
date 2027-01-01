@@ -43,6 +43,9 @@ $ 0200`,
   }
   position = 0
   revision = 0
+  transfers = 0
+  mounts = 0
+  reverse = false
   protected = false
   private tape?: Uint16Array
   private a = 0
@@ -67,6 +70,7 @@ $ 0200`,
       }
     }
     this.replace(words)
+    this.mounts++
   }
   eject() { this.replace(undefined) }
   private replace(words?: Uint16Array) {
@@ -152,6 +156,8 @@ $ 0200`,
     const fn = (this.a >>> 3) & 7
     const reverse = !!(this.a & REVERSE)
     if (fn === 0) {
+      this.transfers++
+      this.reverse = reverse
       this.boundary = reverse ? 0 : this.capacity
       this.position = reverse ? 0 : this.capacity - 1
       this.found = undefined
@@ -163,6 +169,8 @@ $ 0200`,
     const next = reverse ? this.boundary - 1 : this.boundary
     const block = fn !== 1 && this.found !== undefined ? this.found : next
     if (block < 0 || block >= this.capacity) return this.fault(END)
+    this.transfers++
+    this.reverse = reverse
     this.position = block
     this.boundary = block + (reverse ? 0 : 1)
     this.found = fn === 1 ? block : undefined

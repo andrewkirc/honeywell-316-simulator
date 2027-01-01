@@ -50,21 +50,25 @@ export function tapeDeck(ui: BenchUI, s: Session, name: string, draft: () => Pro
     for (const key of ['read', 'feed', 'printReel', 'punch', 'asr', 'device', 'mount', 'export', 'svg', 'printStrips', 'rewind'])
       cmd(key).disabled = busy
     cmd('stopTape').disabled = !busy
+    cmd('reader-toggle').textContent = s.readerEnabled ? 'Reader on' : 'Reader off'
+    cmd('reader-toggle').setAttribute('aria-pressed', String(s.readerEnabled))
+    cmd('reader-feed').disabled = !!s.activity || s.cpu.running || s.position >= s.tape.bytes.length
+    cmd('punch-feed').disabled = s.recording !== 'device'
     cmd('pauseTape').disabled = !s.activity
     cmd('pauseTape').textContent = s.paused ? 'Resume' : 'Pause'
     draw()
   }
   reel.onchange = () => { s.mount(Number(reel.value)); ui.sync() }
   on('rewind', () => s.mount(s.reel))
-  on('read', () => s.start('load'))
-  on('printReel', () => s.start('print'))
-  on('feed', () => s.start('input'))
+  on('read', () => { s.start('load'); ui.focusTape(false) })
+  on('printReel', () => { s.start('print'); ui.focusTape(true) })
+  on('feed', () => { s.start('input'); ui.focusTape(true) })
   on('pauseTape', () => { s.paused = !s.paused })
   on('stopTape', () => s.stopTransfer())
-  on('punch', () => s.start('punch', draft()))
+  on('punch', () => { s.start('punch', draft()); ui.focusTape(false) })
   on('encode', () => { s.start('punch', draft()); ui.showPage('tapes') })
-  on('asr', () => s.record('asr'))
-  on('device', () => s.record('device'))
+  on('asr', () => { s.record('asr'); ui.focusTape(true) })
+  on('device', () => { s.record('device'); ui.focusTape(false) })
   on('mount', () => file.click())
   on('export', () => download(s.tape.name + '.tap', s.tape.bytes.slice()))
   on('svg', () => downloadTapeSvg(s.tape.bytes, s.tape.name, name))

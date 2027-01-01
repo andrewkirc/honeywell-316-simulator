@@ -11,6 +11,13 @@ export interface RemovableDrive {
   readonly mounted: boolean
   readonly position: number
   readonly revision: number
+  /** CPU transfers can complete between frames, even at the same address.
+   * Keep activity separate from the revision used for unsaved writes. */
+  readonly transfers?: number
+  readonly mounts?: number
+  readonly reverse?: boolean
+  readonly enabled?: boolean
+  readonly headLoaded?: boolean
   /** Sequential tape only, including file marks. */
   readonly length?: number
   protected: boolean

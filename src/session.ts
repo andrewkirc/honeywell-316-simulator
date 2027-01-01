@@ -22,6 +22,8 @@ export class Session {
   mode: 'line' | 'local' | 'off' = 'line'
   rate = 100000
   fast = true
+  readerEnabled = true
+  private lastASR = false
   executed = 0
   status = 'Ready'
   onNotice?: (s: string) => void
@@ -48,7 +50,8 @@ export class Session {
       this.onStrike?.(byte)
     }
     cpu.reader = () => {
-      if (this.activity || this.position >= this.tape.bytes.length) return
+      if (!this.readerEnabled || this.activity || this.position >= this.tape.bytes.length) return
+      this.lastASR = false
       this.onFrame?.('read')
       return this.tape.bytes[this.position++]
     }
@@ -60,6 +63,8 @@ export class Session {
   get punching() { return this.activity === 'punch' || !!this.recording }
   get frames() { return this.recording ? this.recordingBytes : this.tape.bytes }
   get cursor() { return this.recording ? this.recordingBytes.length : this.position }
+  get readerPosition() { return this.lastASR || this.activity === 'punch' ? 0 : this.position }
+  get asrPosition() { return this.recording === 'asr' ? this.cursor : this.lastASR ? this.position : 0 }
   get awake() { return this.cpu.running || this.busy || !!this.paper.pending }
   format(n: number, bits = this.cpu.wordBits) {
     return n.toString(this.cpu.radix).toUpperCase().padStart(Math.ceil(bits / Math.log2(this.cpu.radix)), '0')
@@ -124,6 +129,7 @@ export class Session {
     if (!this.reels[index]) throw Error('Choose a tape.')
     this.stopTransfer()
     this.reel = index
+    this.lastASR = false
     this.cpu.clearReader?.()
     this.position = 0
   }
@@ -149,6 +155,7 @@ export class Session {
       if (this.position >= this.tape.bytes.length) this.position = 0
     }
     this.activity = kind
+    this.lastASR = kind === 'input' || kind === 'print'
     this.paused = false
     this.deviceTime = 0
   }
@@ -156,6 +163,20 @@ export class Session {
   record(source: 'asr' | 'device') {
     if (this.activity || this.recording) throw Error('Stop the transfer before recording.')
     this.recording = source
+  }
+
+  feedReader() {
+    if (this.activity || this.cpu.running) throw Error('Stop the transfer and processor before manual feed.')
+    if (this.position === this.tape.bytes.length) throw Error('End of tape. Choose Rewind.')
+    this.cpu.clearReader?.()
+    this.lastASR = false
+    this.position++
+    this.onFrame?.('read')
+  }
+
+  punchLeader() {
+    if (this.recording !== 'device') throw Error('Switch the punch on to record a leader.')
+    for (let i = 0; i < 10; i++) this.recordByte(0, 'device')
   }
 
   private recordByte(byte: number, source: 'asr' | 'device') {

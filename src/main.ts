@@ -78,6 +78,7 @@ import { Machine, library, modes, registers, teletypeProgram, type Job } from '.
 import { disassemble, oct } from './cpu'
 import { menus } from '../machines/h316/programs/lessons'
 import { createViewer, type View } from './scene'
+import { driveControl, driveLabels } from './drive-model'
 
 const icons: Record<string, IconNode> = {
   book: BookOpen,
@@ -348,7 +349,8 @@ all('[data-tab]').forEach((el) => (el.onclick = () => showTab(el.dataset.tab!)))
 function changeView(view: View) {
   camera = view
   const close = view === 'printer' || view === 'cable' || view === 'tape'
-  for (const id of ['overview', 'panel', 'book', 'printer'])
+  $('reel-tools').hidden = view !== 'transport' || !viewer
+  for (const id of ['overview', 'panel', 'book', 'printer', 'transport'])
     pressed($(id), id === view || (id === 'printer' && close))
   pressed($('tape-view'), view === 'tape')
   $('tty-tools').hidden = !close
@@ -370,7 +372,8 @@ function look(view: View) {
   if (viewer) viewer.lookAt(view)
   else changeView(view)
 }
-for (const name of ['overview', 'panel', 'book', 'printer'] as View[]) listen(name, () => look(name))
+for (const name of ['overview', 'panel', 'book', 'printer', 'transport'] as View[]) listen(name, () => look(name))
+listen('reel-tools', () => button('open-drive').click())
 listen('expand-panel', () => {
   look(camera === 'panel' ? 'overview' : 'panel')
   if (matchMedia('(max-width:800px)').matches) window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -380,6 +383,7 @@ listen('out', () => viewer?.zoom(1 / 0.82))
 listen('home', () => viewer?.reset())
 const actionNames: Record<string, string> = {
   power: 'Power',
+  ...driveLabels,
   printer: 'Inspect ASR-33',
   cable: 'Inspect rear cable',
   line: 'Line / Off / Local',
@@ -473,6 +477,13 @@ function animatePress(name: string) {
   }, 155)
 }
 function physical(name: string) {
+  if (name === 'transport') return look(name)
+  if (name.startsWith('drive-')) {
+    if (!driveControl(cpu.drive, name, () => hostLibrary.storage!.pause())) return button('open-drive').click()
+    clickSound()
+    render()
+    return
+  }
   if (name === 'paper') return transcript.open()
   if (name === 'tape') return showTab('tape')
   if (name.startsWith('tape-')) {
@@ -1245,7 +1256,7 @@ loadProgram('chase')
 function ensureViewer() {
   if (viewer || !$('fallback').hidden) return
   try {
-    viewer = createViewer($<HTMLCanvasElement>('model'), physical, tip, changeView)
+    viewer = createViewer($<HTMLCanvasElement>('model'), physical, tip, changeView, cpu.drive)
     void chooseCover(coverId, false)
     refreshPrinter()
     sync3d()
@@ -1298,6 +1309,7 @@ const hostLibrary: Library = {
   catalog,
   storage: {
     drive: cpu.drive,
+    preview: () => viewer?.preview,
     button: button('open-drive'),
     draft: () => lastSource === m.source ? draftEntry() : loadedEntry(),
     pause() {

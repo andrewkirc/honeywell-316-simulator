@@ -1,5 +1,7 @@
 # Honeywell magnetic reel
 
+The [3D cabinet](drive-model.ts) follows the magnetic transport envelope and front layout in the related [Honeywell DDP-516 installation manual, table 1-4 and figure 1-8](https://archive.computerhistory.org/resources/access/text/2024/06/102776804-05-0001-acc.pdf#page=22). The finishes, key legends, reel details and cable placement are interpretations. Rewind returns to record zero. Protect changes write protection. Both pause the simulator. Tape pack area follows the fraction of recorded positions traversed, so a short museum reel is easy to inspect.
+
 The H316 has one magnetic tape transport at octal address `10`. Programs and the museum drive controls see the same records. A position counts records and file marks from zero and points at the **next** record. Rewind sets it to zero. Loading another program or clearing the processor cancels an unfinished transfer and leaves the reel mounted at its current position.
 
 ## Write a record and read it back

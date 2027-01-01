@@ -3,6 +3,8 @@ import { personal, type LibraryEntry } from './catalog'
 import type { Library } from './library-ui'
 import { Volume, type RemovableDrive } from './storage'
 import { drawTransport } from './transport'
+import { drivePosition, type DrivePreview } from './drive-model'
+import { cameraGestures } from './camera-gestures'
 
 const formats = {
   floppy: { label: '8-inch floppy drive', unit: 'Sector', ext: '.dsk', format: 'Raw 88-DCDD · 77 tracks × 32 sectors × 137 bytes' },
@@ -24,7 +26,22 @@ export function setupDrive(browse: (app: Library) => void) {
   const file = input('file')
   const address = input('address')
   const inspector = el<HTMLDetailsElement>('inspect')
-  const model = el('model')
+  const model = el('fallback')
+  const canvas = el<HTMLCanvasElement>('canvas')
+  let preview: DrivePreview | undefined
+  cameraGestures(canvas, () => '', () => {}, () => {}, f => preview?.zoom(f), (x, y) => preview?.orbit(x, y))
+  button('expand').onclick = () => {
+    modal.close()
+    preview?.reveal()
+  }
+  button('reset').onclick = () => preview?.reset()
+  modal.addEventListener('close', () => {
+    if (!modal.open) { preview?.hide(); preview = undefined }
+  })
+  function draw(d: RemovableDrive, motion: Parameters<typeof drawTransport>[2]) {
+    if (preview) preview.refresh()
+    else drawTransport(model, d, motion)
+  }
   const volumes = new WeakMap<RemovableDrive, Volume>()
   let library: Library, volume: Volume
   let changes = 0
@@ -51,8 +68,7 @@ export function setupDrive(browse: (app: Library) => void) {
     const atEnd = n === d.length
     address.max = String(d.length ?? d.capacity - 1)
     address.value = String(n)
-    el('position').textContent = d.kind === 'floppy' ? 'Track ' + Math.floor(n / 32) + ' · Sector ' + n % 32 :
-      atEnd ? 'End · ' + n : formats[d.kind].unit + ' ' + n
+    el('position').textContent = drivePosition(d)
     const bytes = el('bytes')
     bytes.scrollTop = 0
     if (atEnd) {
@@ -73,7 +89,7 @@ export function setupDrive(browse: (app: Library) => void) {
   function move(reverse = false) {
     const d = volume.drive
     inspect()
-    drawTransport(model, d, reverse ? 'reverse' : 'forward')
+    draw(d, reverse ? 'reverse' : 'forward')
   }
   function render(selected = 0, note = '') {
     const d = volume.drive, fmt = formats[d.kind], medium = driveLabel(d)
@@ -92,7 +108,7 @@ export function setupDrive(browse: (app: Library) => void) {
     if (!d.mounted) inspector.open = false
     el('position').textContent = 'Offline'
     inspect()
-    drawTransport(model, d, 'still')
+    draw(d, 'still')
     const trigger = library.storage!.button
     trigger.classList.toggle('has-medium', d.mounted)
     trigger.title = d.mounted ? fmt.label + ' · ' + volume.name : fmt.label
@@ -121,13 +137,18 @@ export function setupDrive(browse: (app: Library) => void) {
     el('result').textContent = 'Read the first ' + (d.kind === 'floppy' ? 'byte' : 'word') + ' by running a short program. ' + d.example.result
     inspector.open = false
     modal.dataset.medium = d.kind
+    preview?.hide()
+    preview = app.storage.preview?.()
+    model.hidden = !!preview
+    canvas.hidden = el('camera').hidden = !preview
     render()
     if (entry) {
       for (const id of ['package-dialog','library-dialog']) (document.getElementById(id) as HTMLDialogElement).close()
     }
     modal.showModal()
     modal.scrollTop = 0
-    if (entry) drawTransport(model, d, 'mount')
+    preview?.show(canvas)
+    if (entry) draw(d, 'mount')
   }
 
   action('home', () => {
@@ -151,7 +172,7 @@ export function setupDrive(browse: (app: Library) => void) {
     volume.mount('Blank ' + driveLabel(volume.drive))
     changes++
     render()
-    drawTransport(model, volume.drive, 'mount')
+    draw(volume.drive, 'mount')
   })
   action('eject', () => {
     if (!replaceable(volume)) return
@@ -171,7 +192,7 @@ export function setupDrive(browse: (app: Library) => void) {
       if (!modal.open || changes !== token || !replaceable(volume)) return
       volume.mount(f.name, data)
       render()
-      drawTransport(model, volume.drive, 'mount')
+      draw(volume.drive, 'mount')
     } catch (error) { if (modal.open && changes === token) fail(error) }
   }
   action('save', () => {

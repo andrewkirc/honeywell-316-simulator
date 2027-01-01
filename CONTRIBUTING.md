@@ -70,6 +70,10 @@ The [package view](src/packaging.ts) prints the title and source excerpt automat
 
 Wire the device to the CPU's I/O instructions and expose the same object as `drive`. Mounting must validate an image before replacing any existing data. Keep the medium across CPU resets. Use zero-based positions, non-destructive block inspection, a revision counter for all writes and a small read example that works after a rewind. A new type of controller also needs an image description in [drive-ui.ts](src/drive-ui.ts) and a transport illustration in [transport.ts](src/transport.ts). Existing controller kinds already include these.
 
+The [3D drive model](src/drive-model.ts) is optional. Add a factory inside the machine directory and place it with `driveInstallation` in [builtins.ts](src/builtins.ts). Without a model, the drive window keeps its fallback illustration. Use one scene unit per five inches, positive Z toward the operator, and the front base at the origin. Define the camera, cable and optional stack height alongside the factory. A separate `reader` can supply a paper tape reader and punch using [paperStrip](src/tape.ts) for the perforations.
+
+Keep rendering independent from the CPU. A model receives a read-only view of device state and elapsed seconds. Return true while parts are moving and settle immediately for reduced motion. Use `mounts` for media replacements and `transfers` for CPU reads that can finish between frames. Tag physical targets with `drive-open`, `drive-home` or `drive-protect` and keep equivalent controls available without WebGL. Run [the peripheral smoke test](tests/peripherals-smoke.mjs) against the gallery build.
+
 Each museum file begins with `MC01`, a little-endian 32-bit payload length and a little-endian 16-bit Fletcher check of the UTF-8 payload. JSON holds the machine ID, title, author, operating notes and assembly source. Each file starts on a fresh block and ends with zero padding. See [storage tests](tests/storage.test.ts) for round trips and CPU reads.
 
 ### Guest shortcuts

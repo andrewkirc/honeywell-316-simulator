@@ -5,6 +5,7 @@ import { createMachine as pdp8 } from '../machines/pdp8e'
 import { catalog, type Listing } from '../src/catalog'
 import { H316, assemble } from '../src/cpu'
 import { Volume } from '../src/storage'
+import { driveMotion, driveControl, drivePosition } from '../src/drive-model'
 
 const computers = { h316: () => new H316(), pdp8e: pdp8, 'altair-8800': altair }
 
@@ -65,6 +66,40 @@ for (const [id, create] of Object.entries(computers)) {
     assert.deepEqual(restored.catalog().files, [])
   })
 
+  test(id + ' · 3D controls and movement follow media without altering it', () => {
+    const { drive, volume, listing } = fixture()
+    const motion = driveMotion(drive, false)
+    let pauses = 0
+    const operate = (name: string) => driveControl(drive, name, () => pauses++)
+    assert.equal(operate('drive-protect'), false)
+    assert.equal(drivePosition(drive), 'Empty')
+    volume.write(listing, true)
+    const saved = drive.exportImage()
+    assert.ok(motion.sample())
+    assert.ok(motion.advance(.03).mounted)
+    assert.equal(motion.advance(1).active, false)
+    drive.seek(drive.length ?? drive.capacity - 1)
+    assert.ok(motion.sample())
+    assert.equal(motion.advance(.05).fraction, 1)
+    assert.ok(operate('drive-home'))
+    assert.ok(motion.sample())
+    assert.equal(motion.advance(.05).motion, -1)
+    assert.equal(drive.position, 0)
+    assert.ok(operate('drive-protect'))
+    assert.ok(motion.sample())
+    assert.ok(motion.advance(1).protected)
+    assert.equal(pauses, 2)
+    assert.equal(motion.sample(), false)
+    assert.deepEqual(drive.exportImage(), saved)
+    assert.equal(volume.dirty, false)
+    const reduced = driveMotion(drive, true)
+    reduced.sample()
+    assert.equal(reduced.advance(0).active, false)
+    drive.eject()
+    motion.sample()
+    assert.equal(motion.advance(.1).mounted, false)
+  })
+
   test(id + ' · the processor reads the MC01 header on the actual mounted device', () => {
     const { cpu, drive, volume, listing } = fixture()
     volume.write(listing, true)
@@ -74,6 +109,10 @@ for (const [id, create] of Object.entries(computers)) {
     assert.deepEqual([...drive.readBlock(0).slice(0, 4)], [0x4d, 0x43, 0x30, 0x31])
     drive.seek(1)
     drive.protected = true
+    const motion = driveMotion(drive, false)
+    motion.sample()
+    motion.advance(1)
+    const before = drive.transfers!
     if (cpu instanceof H316) {
       cpu.load(assemble(drive.example.source))
       for (let i = 0; i < 100; i++) {
@@ -90,6 +129,9 @@ for (const [id, create] of Object.entries(computers)) {
       assert.equal(cpu.running, false)
       assert.equal(cpu.registers()[id === 'pdp8e' ? 'AC' : 'A'], 0x4d)
     }
+    assert.ok(drive.transfers! > before)
+    assert.ok(motion.sample())
+    assert.ok(motion.advance(.03).active)
     assert.equal(volume.dirty, false)
     assert.equal(volume.read(0).source, listing.source)
   })

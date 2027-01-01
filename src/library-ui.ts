@@ -10,6 +10,7 @@ import {
 import { showPackage, thumbnail, mediumName } from './packaging'
 import { setupDrive, driveLabel } from './drive-ui'
 import type { RemovableDrive } from './storage'
+import type { DrivePreview } from './drive-model'
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const input = (id: string) => el<HTMLInputElement>(id)
@@ -76,7 +77,7 @@ export function quickPicker<T>(
 }
 
 export interface Library {
-  storage?: { drive: RemovableDrive; button: HTMLButtonElement; pause(): void; draft(): Listing }
+  storage?: { drive: RemovableDrive; button: HTMLButtonElement; pause(): void; draft(): Listing; preview?(): DrivePreview | undefined }
   id: string
   name: string
   catalog: Entry[]

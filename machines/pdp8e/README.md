@@ -63,6 +63,10 @@ The keyboard sets the high bit and queues up to 4,096 frames. Use `AND (177` aft
 
 ## DECtape
 
+Choose **Setup** to see the [TU56H](drive-model.ts) above the [PC04](reader-model.ts). The TU56H left rocker changes write protection and the reverse arrow rewinds the museum reel. The other controls open the drive window. On the PC04 the upper rockers record device output and feed blank leader. The lower pair enable CPU reads and advance the reader by one row. The museum uses a single selected paper tape and captures output to a new strip when recording stops.
+
+The rack and threading card are museum fittings. The equipment follows [DEC's TU56 maintenance manual](https://bitsavers.org/pdf/dec/dectape/tu56/DEC-00-HRTC-D_TU56_Mantenance_Manual_Jan73.pdf), [TU56H photographs](https://so-much-stuff.com/pdp8/tu56/tu56.php), the [PC04 maintenance manual](https://decdoc.itsx.net/bitsavers/pdf/dec/papertape/DEC-00-PC0A-D_PC04_Manual.pdf) and [David Gesswein's PC04 photographs and dimensions](https://www.pdp8online.com/pc04/pc04.shtml).
+
 The [TC08 controller](dectape.ts) and the museum program library share one mounted reel on unit 8 (select code 0). **Clear** and loading another program leave the reel mounted. The [SIMH PDP-8 image format](https://opensimh.org/simdocs/simh_doc.html) uses 1,474 blocks of 129 words. Each 12-bit word occupies a little-endian 16-bit slot, giving a full image of 380,292 bytes. Use a full PDP-8 image with the upper four bits of each slot clear. The museum library stores one byte per word. A PDP-8 program can use all twelve bits.
 
 To read the first word, rewind a museum program reel and run this in Editor. The accumulator should show `0115`, the letter M at the start of the museum header. A missing reel reports `4400`.

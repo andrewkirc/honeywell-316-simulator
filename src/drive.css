@@ -9,24 +9,51 @@
   box-shadow: 0 0 0 2px #4386571a;
 }
 .package-foot p { flex: 1 }
+.scene-media {
+  color: var(--ink); border: 1px solid #21180921; background: #fffdf8f5; box-shadow: 0 2px 5px #31261112;
+  min-height: 39px; padding: 5px 12px; gap: 9px; font-size: 13px; border-radius: 9px;
+}
+.scene-media [data-drive-status] { color: #5d5446; font: 500 12px var(--mono) }
+.scene-media:hover { background: white }
+.scene-media svg:last-child { width: 15px }
+#reel-tools { position: absolute; top: clamp(14px,3.75vh,42px); left: 50%; transform: translateX(-50%) }
+.stage:has(#reel-tools:not([hidden])) .configuration { display: none }
+@media (max-width: 740px), (min-width: 801px) and (max-width: 1050px) {
+  .scene-media { gap: 5px; padding: 4px 7px; min-height: 31px; font-size: 12px }
+  .scene-media [data-drive-status] { font-size: 11px; max-width: none }
+  .scene-media b, .scene-media svg:first-child { display: none }
+}
+@media (max-width: 375px) {
+  .scene-media [data-drive-status] { font-size: 10px }
+  .scene-media svg:last-child { display: none }
+}
 #drive-dialog { width: min(882px, 95vw); max-height: 94dvh; overscroll-behavior: contain }
 #drive-dialog .modal-title { padding-block: 12px }
 .drive-layout { display: grid; grid-template-columns: 51% 49%; font-size: 14px }
 .drive-left, .drive-right { padding: 23px; min-width: 0 }
 .drive-left { background: #f3efe6; border-right: 1px solid var(--rule) }
 #drive-model {
+  position: relative;
+  overflow: hidden;
   background: radial-gradient(ellipse at 40% 15%, #f6f1e6, #ddd3bf);
   border: 1px solid #dcd4c4;
   border-radius: 8px;
-  padding: 0 12px;
 }
-#drive-model svg {
+#drive-fallback { padding-inline: 12px }
+#drive-fallback svg {
   width: 100%;
   height: auto;
   display: block;
   font-family: Arial, sans-serif;
   filter: drop-shadow(0 5px 3px #402d1955);
 }
+#drive-canvas { display: block; width: 100%; aspect-ratio: 1.47; max-height: 32dvh; touch-action: none; cursor: grab }
+#drive-camera {
+  display: flex; align-items: center; position: absolute; right: 6px; bottom: 6px;
+  background: #fffdf4f0; box-shadow: 0 1px 5px #20181030; border-radius: 7px; padding: 2px;
+}
+#drive-camera button { height: 30px; min-width: 32px; font-size: 12px; padding-inline: 7px; gap: 5px }
+#drive-camera svg { width: 15px; height: 15px }
 .turntable { transform-origin: center; transform-box: fill-box }
 .inserting { opacity: 0 }
 .drive-transport { gap: 8px; margin: 6px 0 14px }
@@ -69,7 +96,7 @@
   .drive-layout { display: block }
   .drive-left, .drive-right { padding: 14px }
   .drive-left { border-right: 0; border-bottom: 1px solid var(--rule) }
-  #drive-model svg { max-height: 22dvh }
+  #drive-fallback svg, #drive-canvas { max-height: 22dvh }
   .drive-transport { margin: 3px 0 7px }
   #drive-dialog #drive-format { margin: 9px 0 0; font-size: 12px }
   #drive-dialog #drive-message { margin: 0 0 10px }
