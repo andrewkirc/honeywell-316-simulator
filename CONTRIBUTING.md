@@ -22,7 +22,7 @@ For a label alone, skip `--console` and follow the steps below. You can add your
 1. Run `npm run new:machine -- my-computer`. This creates `machines/my-computer/machine.json` and refuses to replace an existing directory. Use a stable, lowercase ID starting with a letter. Digits and single hyphens are allowed, up to 48 characters.
 2. Replace the example text. The five fields below are sufficient for a display exhibit.
 3. Optionally add one `poster.svg`, `poster.png`, `poster.webp` or `poster.jpg` up to 1 MiB. Transparent artwork with space around the machine works well. The museum displays a stock card with the computer’s initials if the poster is absent or fails to load.
-4. For a working machine, add a self-contained `index.html` in the same folder. The card automatically switches from **View exhibit** to **Open console**.
+4. For a working machine, add a self-contained `index.html` in the same folder. **View exhibit** opens the history first when you supply one. Otherwise **Open console** launches the simulator directly.
 5. Run `npm test` and `npm run build`. Open `dist/index.html#gallery` in a browser. Check both layout modes, the 320 px phone layout and disconnected operation. Run `npm run smoke` for the browser suite. See [browser requirements](README.md#build-plan-and-checks).
 
 ```json

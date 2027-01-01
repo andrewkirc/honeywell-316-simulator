@@ -33,6 +33,7 @@ export function setupGallery(app: Museum & {
   pause: () => void
   returnToHost: () => void
   console: () => void
+  history: () => void
   programs: () => void
   tapes: () => void
 }) {
@@ -94,6 +95,12 @@ export function setupGallery(app: Museum & {
     el('exhibit-summary').textContent = entry.summary
     renderHistory(el('exhibit-history'), entry, app.icon)
     el('exhibit-display').hidden = !!entry.html
+    const play = el('exhibit-console')
+    play.hidden = !entry.html || guest.open
+    play.onclick = () => {
+      details.close()
+      openGuest(entry)
+    }
     el('exhibit-credit').textContent = entry.author + ' · ' + entry.license
     const source = el('exhibit-source') as HTMLAnchorElement
     source.hidden = !entry.source
@@ -121,6 +128,7 @@ export function setupGallery(app: Museum & {
 
   function card(entry: Exhibit) {
     const host = entry.id === 'h316'
+    const native = host || !!definition(entry.id)
     const item = document.createElement('article')
     item.className = 'machine-card'
     item.dataset.machine = entry.id
@@ -133,16 +141,21 @@ export function setupGallery(app: Museum & {
     const actions = span('gallery-actions')
     const action = document.createElement('button')
     action.className = 'gallery-action'
-    action.textContent = host || definition(entry.id) || entry.html ? 'Open console' : 'View exhibit'
+    action.textContent = !entry.history && (native || entry.html) ? 'Open console' : 'View exhibit'
     action.setAttribute('aria-label', action.textContent + ' · ' + entry.name)
     action.append(app.icon('launch'))
     actions.append(action)
     item.append(art, info, actions)
     action.onclick = () => {
-      if (host) leave(app.console)
-      else if (definition(entry.id)) openMachine(entry)
-      else if (entry.html) openGuest(entry)
-      else inspect(entry)
+      if (!native) {
+        if (entry.history || !entry.html) inspect(entry)
+        else openGuest(entry)
+        return
+      }
+      // Selecting a card opens the story. Bare machine links still open the console.
+      if (entry.history) replace('#' + entry.id + '/history')
+      if (host) leave(entry.history ? app.history : app.console)
+      else openMachine(entry, undefined, entry.history ? 'history' : undefined)
     }
     for (const tool of entry.tools ?? []) {
       const shortcut = document.createElement('button')

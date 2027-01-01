@@ -20,6 +20,7 @@ try {
   }
   scaffold('h316')
   scaffold('workshop-4', '--console')
+  scaffold('no-history', '--console')
   scaffold('broken-photo')
   const manifest = join(folder, 'workshop-4', 'machine.json')
   const section = {
@@ -46,6 +47,9 @@ try {
     assert.ok(await img.evaluate(el => el.naturalWidth > 0))
   }
   await page.click('[data-machine=workshop-4] .gallery-action')
+  await page.locator('#exhibit-history h2').waitFor()
+  assert.equal(await page.locator('#guest-console iframe').count(), 0)
+  await page.click('#exhibit-console')
   const guest = page.frameLocator('#guest-console iframe')
   await guest.locator('#step').click()
   assert.equal(await guest.locator('#binary').textContent(), '0001')
@@ -53,8 +57,13 @@ try {
   assert.equal(await page.textContent('#exhibit-history h2'), section.title)
   assert.equal(await page.textContent('#exhibit-history p'), section.text)
   assert.ok(await page.isHidden('#exhibit-display'))
+  assert.ok(await page.isHidden('#exhibit-console'))
   await page.click('#exhibit-dialog .close')
   assert.equal(await guest.locator('#binary').textContent(), '0001')
+  await page.click('#guest-console .close')
+  await page.getByRole('button', { name: 'Open console · NO HISTORY' }).click()
+  await guest.locator('#step').waitFor()
+  assert.ok(await page.isHidden('#guest-history'))
   await page.click('#guest-console .close')
   await page.click('[data-machine=broken-photo] .gallery-action')
   await page.locator('#exhibit-preview img[data-placeholder]').waitFor()

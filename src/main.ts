@@ -1312,6 +1312,10 @@ const honeywell = setupGallery({
     refreshPrinter()
   },
   console: () => showTab('console'),
+  history: () => {
+    showTab('history')
+    window.scrollTo(0, 0)
+  },
   programs: () => button('browse').click(),
   tapes: () => showTab('tape'),
 })

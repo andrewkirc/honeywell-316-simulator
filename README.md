@@ -12,9 +12,9 @@ Explore the Honeywell 316, [DEC PDP-8/E](https://andrewkirc.github.io/honeywell-
 
 Choose **Gallery** in the simulator header or add `#gallery` to the simulator URL. Switch between model portraits and a compact list. The selected layout persists when browser storage is available.
 
-Select **History** in the [Honeywell 316](https://andrewkirc.github.io/honeywell-316-simulator/#h316/history), [PDP-8/E](https://andrewkirc.github.io/honeywell-316-simulator/#pdp8e/history) or [Altair 8800](https://andrewkirc.github.io/honeywell-316-simulator/#altair-8800/history) console. Each story includes the computer’s accessories. Choose **View in 3D** to inspect one without loading a program. Expand **Sources** beneath a passage to see its references. The stories and citations are available offline. The linked documents open online in a new tab.
+Choose a computer in either gallery layout to open its **History** tab. Each story covers the computer and its accessories. Choose **View in 3D** to inspect one without loading a program. Expand **Sources** beneath a passage to see its references. The stories and citations are available offline. The linked documents open online in a new tab.
 
-Choose **Open console** on a computer or use **Programs** or **Tapes** on its card. Each computer has its own listings, saved programs and tape formats. Opening the gallery pauses the processor and active transfers. The built-in computers keep registers, memory, paper, mounted tape and editor draft until you close or reload the page. Choose **Resume** to continue a suspended transfer.
+Switch to **Console** to operate the computer, or use **Programs** or **Tapes** on its card. Each computer has its own listings, saved programs and tape formats. Opening the gallery pauses the processor and active transfers. The built-in computers keep registers, memory, paper, mounted tape and editor draft until you close or reload the page. Choose **Resume** to continue a suspended transfer.
 
 | Simulator | Try it | Programs and tape |
 | --- | --- | --- |

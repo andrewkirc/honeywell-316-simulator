@@ -53,6 +53,8 @@ try {
     await page.locator('[data-machine="' + id + '"] .gallery-action').click()
     await el('canvas').waitFor()
     assert.equal(await root.getAttribute('data-computer'), id)
+    assert.equal(await button('history').getAttribute('aria-pressed'), 'true')
+    await click('console')
     const initial = await el('title').textContent()
     await click('choose')
     await el('quick-list').getByText(game, { exact: true }).click()
