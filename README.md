@@ -202,6 +202,10 @@ The browser tests and model exporters use Edge on Windows or Chrome elsewhere. S
 
 GitHub Pages serves the root of the `gh-pages` branch. Build and test both editions on `main` in the order above. Publish **`dist/gallery/index.html`** at the root of `gh-pages` as `index.html`. Keep the empty `.nojekyll` alongside it. The root URL opens the gallery. Links ending in `#h316`, `#library`, `#games`, `#program=…` and `#asm=1.…` open the corresponding Honeywell view.
 
+The hosted gallery checks for a newer build when you open or resume it, when the connection returns, and every five minutes while visible. An untouched tab automatically opens the newer build at the same address, keeping links to programs and machines intact. Once you interact with the tab, **Update ready** offers to open the new build in another tab. The old one retains its running machines, editor drafts and mounted media. Save your work before closing it.
+
+The gallery build stamps the start of the HTML with a build time. Publish the complete file without removing that stamp. The [update check](src/updates.ts) requests only the first 512 bytes of the same site's `index.html`. If the check fails or the host ignores byte ranges, the museum keeps working. A local HTML file makes no update requests. Download a new copy for offline use. The [update smoke test](tests/update-smoke.mjs) simulates old and new deployments without contacting a live site.
+
 The museum uses the original Honeywell 316 Pages address, so existing program links still work. When sharing from GitHub Pages, the app uses the current project path. Offline files use the public address in [src/catalog.ts](src/catalog.ts). If you move the site, update that fallback, the GitHub links and this guide, then rebuild both editions.
 
 ## Historical references

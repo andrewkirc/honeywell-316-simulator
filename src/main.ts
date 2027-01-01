@@ -1,5 +1,6 @@
 import './style.css'
 import { setupGallery, startsInGallery } from './gallery'
+import { setupUpdates } from './updates'
 import { Mechanics } from './mechanics'
 import { catalog, personal, readLink, type Entry, type LibraryEntry } from './catalog'
 import { sourceFrames } from '../machines/h316/tapes'
@@ -1353,3 +1354,4 @@ function visitHost(firstVisit: boolean) {
 }
 visitHost(true)
 window.addEventListener('hashchange', () => visitHost(false))
+if (import.meta.env.MODE === 'gallery') setupUpdates(icon)

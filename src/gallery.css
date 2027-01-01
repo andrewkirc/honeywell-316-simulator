@@ -1,4 +1,19 @@
 /* The gallery uses the same fonts and paper palette as the operator console. */
+.museum-update {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 3px 8px;
+  font: 550 13px/1.35 Inter, sans-serif;
+  background: #f6ead6;
+  color: #413222;
+  border-bottom: 1px solid #ddceba;
+}
+.museum-update a { display: inline-flex; align-items: center; gap: 3px; color: #932e18 }
+.museum-update svg { width: 15px; height: 15px }
+.museum-update button { width: 32px; height: 32px; flex: none }
 #gallery-open { margin-right: 6px }
 @media (max-width: 915px) {
   #gallery-open { width: 35px; margin: 0 }
