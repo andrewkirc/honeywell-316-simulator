@@ -1,4 +1,7 @@
 import './style.css'
+import { setupWorkTools } from './work-tools'
+import { setupPeripherals, runTools, programArt } from './exhibit-ui'
+import type { HistoryView } from './exhibits-registry'
 import { setupGallery, startsInGallery } from './gallery'
 import { renderHistory } from './history'
 import { setupUpdates } from './updates'
@@ -335,11 +338,36 @@ document.addEventListener('fullscreenchange', () => {
   keyName('fullscreen', active ? 'Exit full screen' : 'Full screen')
 })
 
-function showTab(name: string) {
+const workTools = setupWorkTools(document.body, showTab, m)
+const execution = runTools(document.querySelector('aside')!, icon, button('run'), () => {
+  m.pause()
+  render()
+})
+const peripherals = setupPeripherals(icon, {
+  id: 'h316', drive: cpu.drive, cable: honeywellWiring.views.find(v => v.sample)?.label,
+  camera: document.querySelector('.camera .switchbar')!, panel: $('peripherals'), tape: $('tape'),
+  media: () => button('open-drive').click(),
+  controls: { printer: button('printer'), transport: button('transport') },
+  select: view => showTab(view === 'tape' ? 'tape' : 'peripherals', view),
+  inspect: () => {
+    cableMenu.selectSample()
+    viewer?.lookAt('cable', cableMenu.selectedIndex)
+    window.scrollTo(0, 0)
+  },
+})
+function showTab(name: string, device?: HistoryView) {
   tab = name
   closeList()
   all('.page').forEach((el) => (el.hidden = el.id !== name))
-  all('[data-tab]').forEach((el) => pressed(el, el.dataset.tab === name))
+  const primary = name === 'tape' ? 'peripherals' :
+    ['memory', 'editor', 'debugger'].includes(name) ? 'workbench' : name
+  all('[data-tab]').forEach((el) => pressed(el, el.dataset.tab === primary))
+  execution.show(name)
+  if (name === 'peripherals') {
+    peripherals.show(device)
+    look(device ?? 'overview')
+  }
+  if (primary !== 'workbench' && matchMedia('(max-width: 800px)').matches) window.scrollTo(0, 0)
   $('content').scrollTop = 0
   if (name === 'history' && !$('history').childElementCount) {
     renderHistory($('history'), honeywell, icon, viewer && (view => {
@@ -347,17 +375,18 @@ function showTab(name: string) {
         cableMenu.selectSample()
         viewer?.lookAt('cable', cableMenu.selectedIndex)
       } else look(view)
-    }))
+    }), () => showTab('console'))
   }
   if (name === 'memory') selectAddress(cpu.pc)
   if (name === 'tape') {
     threaded = true
     look('tape')
   }
+  if (name === 'console' && ['tape', 'cable', 'transport'].includes(camera)) look('overview')
   if (name === 'editor' && lastSource !== m.source) edit(loadedEntry())
   render()
 }
-all('[data-tab]').forEach((el) => (el.onclick = () => showTab(el.dataset.tab!)))
+all('[data-tab]').forEach((el) => (el.onclick = () => showTab(el.dataset.tab === 'workbench' ? 'editor' : el.dataset.tab!)))
 
 const cableMenu = cablePicker($('line-info'), honeywellWiring.views, icon, i => viewer?.lookAt('cable', i))
 function changeView(view: View) {
@@ -366,8 +395,9 @@ function changeView(view: View) {
   $('reel-tools').hidden = view !== 'transport' || !viewer
   for (const id of ['overview', 'pedestal', 'panel', 'book', 'printer', 'transport'])
     pressed($(id), id === view || (id === 'printer' && close))
+  peripherals.cameraChanged(view)
   pressed($('tape-view'), view === 'tape')
-  $('tty-tools').hidden = !close
+  $('tty-tools').hidden = !close || !viewer
   document.querySelector('.stage')!.classList.toggle('tty', close)
   pressed($('line-view'), view === 'cable')
   $('line-view').querySelector('span')!.textContent = view === 'cable' ? 'Keys' : 'Cable'
@@ -375,7 +405,7 @@ function changeView(view: View) {
   $('line-info').hidden = view !== 'cable'
   if (view !== 'cable') cableMenu.reset()
   updatePrinterStatus()
-  $('mechanics').hidden = view !== 'panel'
+  $('mechanics').hidden = !!viewer && view !== 'panel'
   $('expand-panel').replaceChildren(
     icon(view === 'panel' ? 'box' : 'scan'),
     view === 'panel' ? 'Overview' : 'Inspect',
@@ -387,7 +417,7 @@ function look(view: View) {
   if (viewer) viewer.lookAt(view)
   else changeView(view)
 }
-for (const name of ['overview', 'pedestal', 'panel', 'book', 'printer', 'transport'] as View[]) listen(name, () => look(name))
+for (const name of ['overview', 'pedestal', 'panel', 'book'] as View[]) listen(name, () => look(name))
 listen('reel-tools', () => button('open-drive').click())
 listen('expand-panel', () => {
   look(camera === 'panel' ? 'overview' : 'panel')
@@ -493,7 +523,8 @@ function animatePress(name: string) {
   }, 155)
 }
 function physical(name: string) {
-  if (name === 'transport' || name === 'pedestal') return look(name)
+  if (name === 'pedestal') return look(name)
+  if (name === 'transport') return showTab('peripherals', name)
   if (name.startsWith('drive-')) {
     if (!driveControl(cpu.drive, name, () => hostLibrary.storage!.pause())) return button('open-drive').click()
     clickSound()
@@ -506,7 +537,7 @@ function physical(name: string) {
     if (tab !== 'tape') showTab('tape')
     return tapeUI.physical(name)
   }
-  if (name === 'printer' || name === 'cable') return look(name)
+  if (name === 'printer' || name === 'cable') return showTab('peripherals', name)
   if (name === 'line') return setMode(m.ttyMode === 'line' ? 'off' : m.ttyMode === 'off' ? 'local' : 'line')
   if (name.startsWith('ttykey:')) return typeKey(name.slice(7))
   if (name === 'cover') {
@@ -545,7 +576,8 @@ function programUI() {
   const job = m.program
   lastResult = ''
   $('title').textContent = title(job)
-  $('glyph').replaceChildren(icon(job))
+  programArt($('glyph'), 'H316', loadedEntry())
+  $('echo-keys').hidden = job !== 'echo' && job !== 'custom'
   $('desc').textContent =
     job === 'custom'
       ? customEntry?.instructions ||
@@ -558,8 +590,10 @@ function programUI() {
   pressed($('standard'), !isKitchen())
   const extra = $('extra')
   extra.replaceChildren()
+  const prompt = $('try-prompt')
+  prompt.replaceChildren()
   if (job === 'game') {
-    extra.innerHTML =
+    prompt.innerHTML =
       '<div class="row"><label for="guess">Your guess</label><input type="number" inputmode="numeric" id="guess" min="1" max="63"></div>'
     field('guess').value = String(m.input)
     field('guess').oninput = () => {
@@ -574,7 +608,7 @@ function programUI() {
     }
   }
   if (isKitchen()) {
-    extra.innerHTML =
+    prompt.innerHTML =
       '<select id="meal" aria-label="Entrée">' +
       menus
         .map(
@@ -730,7 +764,7 @@ function typeKey(key: string) {
     (!m.running || !cpu.receiving || cpu.input)
   )
     return
-  $('model').focus({ preventScroll: true })
+  if (!(document.activeElement instanceof HTMLInputElement)) $('model').focus({ preventScroll: true })
   viewer?.press(key)
   m.ttyKey(key)
   clickSound()
@@ -755,7 +789,11 @@ function setMode(mode: Machine['ttyMode']) {
   )
 }
 modeSelect.onchange = () => setMode(modeSelect.value as Machine['ttyMode'])
-listen('line-view', () => look(camera === 'cable' ? 'printer' : 'cable'))
+listen('line-view', () => {
+  const view = camera === 'cable' ? 'printer' : 'cable'
+  if (tab === 'peripherals') showTab('peripherals', view)
+  else look(view)
+})
 function setFast(value: boolean) {
   fast = value
   printTime = performance.now()
@@ -769,6 +807,36 @@ listen('fast', () => {
   notify(fast ? 'Fast · 80 characters per second' : 'Normal · 10 characters per second')
 })
 listen('read-paper', transcript.open)
+// Keep the physical and on-screen ASR-33 controls on one line, including without WebGL.
+peripherals.tty.innerHTML = `<div class="row wb-device">
+  <button id="read-asr">Read paper</button>
+  <select id="asr-mode" aria-label="ASR-33 mode"><option value="line">Line</option><option value="local">Local</option><option value="off">Off</option></select>
+  <button id="asr-speed"></button></div>
+  <pre class="paper-roll" id="asr-roll" aria-label="Teletype paper" tabindex="0"></pre>`
+$('read-asr').prepend(icon('paper'))
+listen('read-asr', transcript.open)
+listen('asr-speed', () => button('fast').click())
+const asrMode = $<HTMLSelectElement>('asr-mode')
+asrMode.onchange = () => setMode(asrMode.value as Machine['ttyMode'])
+for (const parent of [peripherals.tty, $('echo-keys')]) {
+  const form = document.createElement('form')
+  form.className = 'row asr-input'
+  form.innerHTML = '<input aria-label="ASR-33 keyboard" autocomplete="off" autocorrect="off" placeholder="Type to the ASR-33"><button class="outline">Return</button>'
+  const input = form.querySelector('input')!
+  input.oninput = e => {
+    if ((e as InputEvent).isComposing) return
+    for (const key of input.value.toUpperCase()) typeKey(key)
+    input.value = ''
+    input.focus({ preventScroll: true })
+  }
+  form.onsubmit = event => {
+    event.preventDefault()
+    typeKey('\\r')
+    input.focus({ preventScroll: true })
+  }
+  parent.append(form)
+}
+let paperRevision = -1
 listen('print-status', () => {
   if (!viewer || camera === 'printer' || camera === 'tape' || camera === 'cable') transcript.open()
   else look('printer')
@@ -822,6 +890,16 @@ function interleaved() {
   )
 }
 function refreshPrinter() {
+  if (tab === 'peripherals') {
+    peripherals.refresh(m.ttyMode === 'line' ? 'Online' : m.ttyMode, m.tape.reel.name, !!viewer)
+    asrMode.value = m.ttyMode
+    setText('asr-speed', fast ? 'Fast' : '10 cps')
+    if (paperRevision !== m.paper.revision) {
+      paperRevision = m.paper.revision
+      setText('asr-roll', m.paper.text)
+      $('asr-roll').scrollTop = $('asr-roll').scrollHeight
+    }
+  }
   viewer?.paper(m.paper)
   transcript.update()
   updatePrinterStatus()
@@ -1029,7 +1107,7 @@ function play(time: number) {
         const batch = Math.min(remaining, 60 - (cpu.steps % 60))
         m.tick(batch)
         remaining -= batch
-        if (cpu.steps % 60 === 0) m.paper.advance(1)
+        if (!m.atBreakpoint && cpu.steps % 60 === 0) m.paper.advance(1)
       }
     } else m.tick(whole)
     render()
@@ -1040,7 +1118,9 @@ function sync3d() {
   viewer?.update(m.panel, isKitchen(), m.menu)
 }
 function render() {
-  const status = !m.power ? 'off' : cpu.error ? 'error' : m.running ? 'running' : m.phase
+  const status = !m.power ? 'off' : cpu.error ? 'error' : m.running ? 'running' : m.atBreakpoint ? 'breakpoint' : m.phase
+  workTools(tab)
+  execution.update(tab, m.running, status === 'halted' ? 'Finished' : status[0].toUpperCase() + status.slice(1))
   $('status').dataset.status = status
   setText('status', status)
   const text = m.running
@@ -1051,7 +1131,8 @@ function render() {
         ? 'Guess'
         : m.phase === 'halted' && teletypeProgram(m.program)
           ? 'Replay'
-          : 'Run'
+          : tab === 'console' && status === 'ready' ? 'Run program'
+          : status === 'paused' || status === 'breakpoint' ? 'Resume' : 'Run'
   if (currentRun !== text) {
     currentRun = text
     button('run').replaceChildren(icon(m.running ? 'pause' : m.won ? 'reset' : 'play'), text)
@@ -1139,7 +1220,7 @@ function memoryUI() {
       'P = ' +
       oct(cpu.pc, 4) +
       ' · ' +
-      (m.running ? 'Pause in Console to edit.' : cpu.memory[cursor] + ' decimal'),
+      (m.running ? 'Pause to edit.' : cpu.memory[cursor] + ' decimal'),
   )
   button('write').disabled = button('set-p').disabled = m.running || !m.power
 }
@@ -1317,7 +1398,7 @@ const honeywell = setupGallery({
     window.scrollTo(0, 0)
   },
   programs: () => button('browse').click(),
-  tapes: () => showTab('tape'),
+  tapes: () => showTab('peripherals'),
 })
 document.querySelector<HTMLButtonElement>('[data-tab="history"]')!.hidden = !honeywell.history
 // The legacy Honeywell console uses its own Job union and unprefixed links.
@@ -1368,6 +1449,7 @@ function openDetails() {
 }
 listen('browse', () => programs.open(hostLibrary))
 listen('open-drive', () => programs.drive(hostLibrary))
+$('drive-dialog').addEventListener('close', () => { if (tab === 'peripherals') refreshPrinter() })
 listen('tape-drive', () => programs.drive(hostLibrary))
 listen('browse-saved', () => programs.open(hostLibrary, 'Saved'))
 listen('keep', () => programs.keep(hostLibrary, draftEntry()))

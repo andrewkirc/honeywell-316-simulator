@@ -39,7 +39,10 @@ try {
     await click(id)
     return readFile(await (await done).path())
   }
-  const tape = () => click('[data-tab="tape"]')
+  async function tape() {
+    await click('[data-tab=peripherals]')
+    await click('aside [data-peripheral=tape]')
+  }
   const select = (label) => page.selectOption('#tape-reel', { label })
   await page.goto(process.env.H316_SITE || pathToFileURL('dist/index.html').href)
   await tape()
@@ -92,7 +95,7 @@ try {
   await click('#tape-read')
   await wait('#tape-message', '316 decimal')
   assert.equal(await text('#r0'), '000474')
-  await click('[data-tab="editor"]')
+  await click('[data-tab=workbench]')
   await page.fill('#source', 'ORG 100\nLDA VALUE\nHLT\nVALUE: DEC 42')
   await tape()
   await page.selectOption('#tape-from', 'editor')
@@ -124,6 +127,8 @@ try {
   await click('[data-tab="console"]')
   await click('#pick')
   await page.locator('#list').getByText('Teletype echo').click()
+  await click('[data-tab=workbench]')
+  await click('aside [data-work-tool=debugger]')
   await page.locator('#speed').press('End')
   await tape()
   await select('Line test · HELLO 316')

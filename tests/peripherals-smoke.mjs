@@ -27,6 +27,8 @@ try {
     ['altair-8800', [254, 426], [[580, 545], [580, 585], [623, 543], [622, 582]]],
   ]) {
     const h = id === 'h316'
+    const controls = h ? page.locator('.camera') : bench.locator('.wb-views')
+    const menuButton = controls.locator('.peripheral-toggle')
     const status = page.locator((h ? '.stage' : '.workbench[open]') + ' [data-drive-status]')
     await page.goto(base + (h ? '#drive' : '#' + id + '/drive'))
     await dialog.waitFor()
@@ -57,7 +59,9 @@ try {
     await page.keyboard.press('Escape')
     await status.filter({ hasText: 'Empty' }).waitFor()
     if (reader) {
+      await menuButton.click()
       await cmd('tape').click()
+      assert.equal(await cmd('peripherals').getAttribute('aria-pressed'), 'true')
       await ready()
       const [enable, feed, punch, leader] = reader
       await page.mouse.click(...enable)
@@ -73,16 +77,16 @@ try {
       await page.mouse.click(...punch)
       assert.equal(await counter.textContent(), '10 / 10')
       await cmd('asrTape').click()
+      await menuButton.click()
       await cmd('transport').click()
     }
     await page.setViewportSize({ width: 320, height: 740 })
-    const controls = h ? page.locator('.camera') : bench.locator('.wb-views')
     assert.ok(await controls.evaluate(e => e.getBoundingClientRect().left >= 0 && e.getBoundingClientRect().right <= innerWidth))
     await status.click()
     await preview.waitFor()
     await page.keyboard.press('Escape')
     const media = h ? page.locator('#open-drive') : cmd('drive')
-    if (!h) await cmd('console').click()
+    await (h ? page.locator('[data-tab=console]') : cmd('console')).click()
     await media.evaluate(el => el.scrollIntoView({ block: 'start' }))
     await media.click()
     await page.click('#drive-expand')
@@ -90,6 +94,7 @@ try {
     assert.ok(await stage.evaluate(el => el.getBoundingClientRect().top >= -1), 'Full view must reveal the device')
     // Inspection is independent of the emulated drive and TTY. Check the
     // specimen is fitted on small touchscreens, then reset that exact view.
+    await menuButton.click()
     await (h ? page.locator('#printer') : cmd('printer')).click()
     await (h ? page.locator('#line-view') : cmd('cable')).click()
     const picker = h ? page.locator('#line-info') : bench.locator('.cable-picker')

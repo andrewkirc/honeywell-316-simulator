@@ -14,7 +14,9 @@ Select **3D Museum of Computing** in the top bar to return to the [computer list
 
 Choose a computer in either gallery layout to open its **History** tab. Each story covers the computer and its accessories. Choose **View in 3D** to inspect one without loading a program. Expand **Sources** beneath a passage to see its references. The stories and citations are available offline. The linked documents open online in a new tab.
 
-Switch to **Console** to operate the computer, or use **Programs** or **Tapes** on its card. Each computer has its own listings, saved programs and tape formats. Opening the gallery pauses the processor and active transfers. The built-in computers keep registers, memory, paper, mounted tape and editor draft until you close or reload the page. Choose **Resume** to continue a suspended transfer.
+**Try it** opens a program with a short introduction, illustrated sleeve and Run button. Choose **Peripherals** to inspect and operate the attached equipment or **Workbench** for the editor, memory and debugger. While a program runs, you can pause it from any tab.
+
+The gallery’s **Programs** and **Peripherals** shortcuts open those tools directly. Each computer has its own listings, saved programs and tape formats. Opening the gallery pauses the processor and active transfers. The built-in computers keep registers, memory, paper, mounted tape and editor draft until you close or reload the page. Choose **Resume** to continue a suspended transfer.
 
 | Simulator | Try it | Programs and tape |
 | --- | --- | --- |
@@ -28,14 +30,14 @@ To [contribute a computer](CONTRIBUTING.md), run `npm run new:machine -- my-comp
 
 ## Operate the PDP-8/E and Altair 8800
 
-Press **Run** for the greeting, then **Setup** to see the computer alongside the ASR-33. **Panel** moves the camera in for hand entry, **ASR-33** shows the keys and paper, and **Tape** opens the reader and punch. Drag to orbit, pinch or scroll to zoom, and use the center target to restore the current view. The side controls also work without WebGL.
+Press **Run program** for the greeting, then **Setup** to see the computer alongside the ASR-33. **Panel** moves the camera in for hand entry, and **Peripherals** lists the ASR-33, paper tape, storage drive and cables. The camera menu and sidebar both select the equipment. Drag to orbit, pinch or scroll to zoom, and use the center target to restore the current view. The side controls also work without WebGL.
 
 ![PDP-8/E with its greeting on the ASR-33](docs/pdp8e.png)
 
-1. Select **Program library**, choose a listing and press **Load program**. Press **Run** or **Step**. Use **Restart** to restore the loaded image and clear the paper. The physical **Clear** or **Reset** follows that computer's hardware behavior.
-2. Open **Memory**. Select an address and choose **Break** to stop before execution reaches it. Choose **Trace** to record the most recent instructions. **Set PC** changes the next address and **Deposit** changes one word or byte while stopped. The PDP-8/E shows octal and the Altair shows hexadecimal.
+1. Select **Browse programs**, choose a listing and press **Load program**. Choose **Run program** in Try it or **Step** in Workbench → Debugger. Use **Restart** to restore the loaded image and clear the paper. The physical **Clear** or **Reset** follows that computer's hardware behavior.
+2. In **Workbench → Debugger**, enter an address and choose **Set breakpoint** to stop before execution reaches it. Choose **Trace** to record the most recent instructions. In **Memory**, select an address. **Set PC** changes the next address and **Deposit** changes one word or byte while stopped. The PDP-8/E shows octal and the Altair shows hexadecimal.
 3. Use **Editor** to edit the listing. **Assemble & load** replaces memory only after a successful assembly. Save a local copy, download source or share a link. Custom links open for review. **Punch tape** makes an object tape from the draft.
-4. In **Tapes**, choose a reel and **Load program**, then **Run**. Use **Print listing** for text. **Record ASR** captures the teletype. **Record device** captures dedicated punch instructions. Choose **Stop tape** to keep the recording and **Save tape** to export it. Print strips or save an SVG to make a physical copy.
+4. In **Peripherals → Paper tape**, choose a reel and **Load program**, then **Run**. Use **Print listing** for text. **Record ASR** captures the teletype. **Record device** captures dedicated punch instructions. Choose **Stop tape** to keep the recording and **Save tape** to export it. Print strips or save an SVG to make a physical copy.
 
 ![Altair 8800 console and teletype](docs/altair-8800.png)
 
@@ -49,13 +51,13 @@ Use the 16 switches, step through assembly in core memory, or plan dinner on the
 
 ### First two minutes
 
-1. Press **Run** on the loaded Light chaser. The yellow lights display A. Press sense switch **1** to reverse the pattern. Pause and use **Step** to follow the machine one instruction at a time.
-2. Click **Front panel** to move the camera to the controls. Select a register, then press any of the 16 data keys. The leftmost key toggles bit 1. Use the black lamp bank in the sidebar for the same operation. **Reset** restores the original program and data.
+1. In **Try it**, press **Run program** on the loaded Light chaser. The yellow lights display A. Press sense switch **1** to reverse the pattern. Pause and use **Workbench → Debugger → Step** to follow the machine one instruction at a time.
+2. Click **Panel** to move the camera to the controls. Select a register, then press any of the 16 data keys. The leftmost key toggles bit 1. Use the black lamp bank in the sidebar for the same operation. **Restart** restores the original program and data.
 3. Click the program title to load another example. Run **Fibonacci sequence** repeatedly for the next term or try **Guess the number**. The game chooses a secret from 1 to 63. Enter decimal guesses or key them into A. With each reply, cut the remaining range in half to win in at most six guesses.
 4. Switch to **Kitchen Computer**. Pick an entrée and press **Run**. Choose **View menu & recipe** for a readable recipe or **Cookbook** to see the index card on the counter. The eight recipes each serve four.
 5. Try **Teletype greeting**. Press **Run** and watch the printer. To change the greeting, edit the TEXT line in **Editor**, choose **Assemble & load** and press **Run**.
 6. For a two-way test, choose **Teletype echo** and press **Run**. Type on the model or your own keyboard. The processor reads the keys and sends each character back to the printer. Return ends the line.
-7. Open **Tape** and click **Print listing**. The ASR-33 reads the Bell & printer test tape, types two lines and rings its bell. Choose **Read paper** to see the result.
+7. Open **Peripherals → Paper tape** and click **Print listing**. The ASR-33 reads the Bell & printer test tape, types two lines and rings its bell. Choose **Read paper** to see the result.
 
 Run and Step set the corresponding mode for you. The physical START key follows the mode lever. In MA it performs a FETCH or STORE at P, incrementing first if P+1 is selected. **Memory** provides an octal view of the same core. Its disassembler interprets all words, including data, as potential instructions. Select a row, change the word and click **Deposit**. **Set P** sets the next instruction address.
 
@@ -65,7 +67,7 @@ The in-app **Operator guide** covers the switches and keyboard shortcuts. [CPU.m
 
 ![The Honeywell library with a Lunar landing box, magnetic tape reel and operating instructions](docs/library.png)
 
-Open **Programs** in Gallery or **Program library** in Console on the [Honeywell](https://andrewkirc.github.io/honeywell-316-simulator/#library), [PDP-8/E](https://andrewkirc.github.io/honeywell-316-simulator/#pdp8e/library) or [Altair](https://andrewkirc.github.io/honeywell-316-simulator/#altair-8800/library). Search by title, medium, author or instructions. Filter by **Games**, **Demos** or **Saved**. Select the artwork to inspect a package, or click the program name in Console to switch quickly. **View source** opens the listing in Editor without changing memory. **Load program** loads it and waits for you to press **Run**.
+Open **Programs** in Gallery or **Browse programs** in **Try it** on the [Honeywell](https://andrewkirc.github.io/honeywell-316-simulator/#library), [PDP-8/E](https://andrewkirc.github.io/honeywell-316-simulator/#pdp8e/library) or [Altair](https://andrewkirc.github.io/honeywell-316-simulator/#altair-8800/library). Search by title, medium, author or instructions. Filter by **Games**, **Demos** or **Saved**. Select the artwork to inspect a package, or click the program name in **Try it** to switch quickly. **View source** opens the listing in Editor without changing memory. **Load program** loads it and waits for you to press **Run**.
 
 The boxes, magazine covers and labels are original museum illustrations. The printed sheets show lines from each program. The media reflect the [Honeywell's tape options](https://www.series16.adrianwise.co.uk/documentation/download/bitsavers/h316/130071585C_H316PRM_May69.pdf#page=15), [DECtape reels](https://www.pdp8online.com/tu56/pics/dectapes.shtml), [Altair disk system](https://altairclone.com/downloads/computer_notes/1976_01_10.pdf#page=11) and [hobbyist magazines](https://www.computerhistory.org/revolution/personal-computers/17/312/1141). You can mount a copy from the package itself. Paper tape remains available separately.
 
@@ -73,7 +75,7 @@ The boxes, magazine covers and labels are original museum illustrations. The pri
 
 See the [model references and reconstruction limits](docs/MODELS.md) for the dimensions, photographs, hardware variants and later additions in each exhibit. The gallery cards frame each computer separately. Equipment in the same installation shares a scale of five inches per scene unit.
 
-Choose **Overview** on the Honeywell or **Setup** on the PDP-8/E and Altair. Tap a device to move closer. On the Honeywell, choose **316** or press **4** to inspect the pedestal on its own. Drag to rotate and pinch or scroll to zoom. The camera's **Drive** button lets you watch the drive while a program runs. Tap the mechanism to pause and open the media controls. **Full view** returns to the same model.
+Choose **Setup** on any computer. Tap a device to move closer. On the Honeywell, choose **Computer** or press **4** to inspect the pedestal on its own. Drag to rotate and pinch or scroll to zoom. Choosing the drive in **Peripherals** lets you watch the drive while a program runs. Tap the mechanism to pause and open the media controls. **Full view** returns to the same model.
 
 | Computer | What to try |
 | --- | --- |
@@ -83,13 +85,13 @@ Choose **Overview** on the Honeywell or **Setup** on the PDP-8/E and Altair. Tap
 
 Choose **Cables** on the PDP-8/E or Altair, or **Teletype → Cable** on the Honeywell. Use the arrows or list to move from the installed wiring to a loose connector. Drag to turn it over. These views leave your program and all connected devices running. See [how the cables and surfaces were reconstructed](docs/MODELS.md#cables-and-surface-finishes).
 
-On the PDP-8/E and Altair, **Tape** focuses the separate paper-tape reader and punch. Try **Feed row** with the CPU stopped. For a blank leader, choose **Record device**, **Punch leader**, then **Stop tape**. This creates a ten-row strip you can save. **ASR tape** shows the teletype's own mechanism. The operator controls and image tools remain available without WebGL. Devices use a common scale. The installations, cable routes and animation speeds are illustrative.
+On the PDP-8/E and Altair, **Peripherals → Paper tape** focuses the separate paper-tape reader and punch. Try **Feed row** with the CPU stopped. For a blank leader, choose **Record device**, **Punch leader**, then **Stop tape**. This creates a ten-row strip you can save. **ASR tape** shows the teletype's own mechanism. The operator controls and image tools remain available without WebGL. Devices use a common scale. The installations, cable routes and animation speeds are illustrative.
 
 ![Altair setup with serial reader and punch, 88-DCDD drive and ASR-33](docs/altair-setup.png)
 
 ## Floppies and magnetic reels
 
-Open **Program library**, choose **Dock 9** on the Altair, **Vault 8** on the PDP-8/E or **Lunar landing** on the Honeywell, and select **Mount disk** or **Mount reel**. Other listings offer **Make disk** or **Make reel**. This creates a fresh medium containing that program. Choose **Load program** in the drive window and press **Run**. To read the device with actual CPU instructions, open **Inspect data & try CPU input**, load the read example and press **Run**.
+Open **Browse programs**, choose **Dock 9** on the Altair, **Vault 8** on the PDP-8/E or **Lunar landing** on the Honeywell, and select **Mount disk** or **Mount reel**. Other listings offer **Make disk** or **Make reel**. This creates a fresh medium containing that program. Choose **Load program** in the drive window and press **Run**. To read the device with actual CPU instructions, open **Inspect data & try CPU input**, load the read example and press **Run**.
 
 | Drive | Image | Read example result |
 | --- | --- | --- |
@@ -99,8 +101,8 @@ Open **Program library**, choose **Dock 9** on the Altair, **Vault 8** on the PD
 
 ![The drive window with Lunar landing on a mounted Honeywell reel](docs/drive.png)
 
-- **Drive** in Console pauses the processor. **Blank** mounts an empty medium. **Write editor** appends the current listing, including unassembled edits. Select a listing to view its source or assemble and load it. Opening the gallery preserves mounted media for this session.
-- **Save image** downloads the entire medium, including changes made by a program. Save before reloading or leaving the page. **Open image** mounts a file with **Write protect** enabled. Clear the checkbox to edit the in-memory copy. On Honeywell, use **Drive** for magnetic images and **Tape** for raw paper-tape files, even though both can end in `.tap`.
+- **Drive** in **Try it** pauses the processor. **Blank** mounts an empty medium. **Write editor** appends the current listing, including unassembled edits. Select a listing to view its source or assemble and load it. Opening the gallery preserves mounted media for this session.
+- **Save image** downloads the entire medium, including changes made by a program. Save before reloading or leaving the page. **Open image** mounts a file with **Write protect** enabled. Clear the checkbox to edit the in-memory copy. On Honeywell, use **Drive** for magnetic images and **Peripherals → Paper tape** for raw paper-tape files, even though both can end in `.tap`.
 - **Inspect data** shows the same bytes or words the controller reads. Seek by decimal sector, block or record number from zero. Honeywell tape writes from the CPU replace the rest of the reel from the current position. Use a blank medium for experiments.
 
 The [museum directory](src/storage.ts) stores assembly listings with an MC01 header. **Load program** assembles a listing from this format. Other disk or tape images can contain raw CPU data or a different filesystem. The simulator can expose those blocks to the CPU, but has no boot ROM, CP/M or OS/8 filesystem reader. Drive movement and timing are illustrative.
@@ -121,9 +123,9 @@ These listings start at 4,800 instructions per second and 8× paper speed. Use t
 ### Save and share
 
 - In **Editor**, choose **Save to library** and enter a title, optional author and operating instructions. The **Saved** filter lists this browser’s copies. Reusing a title asks before replacing it. On the Honeywell, **Restore previous draft** recovers the last unsaved edit replaced in the current session. Download an **.asm** copy for long-term storage, particularly if you use private browsing or open the offline file.
-- **Share** in Console links to the loaded program. **Share** in Editor includes the current draft. A built-in link opens the original listing ready to run. Custom links open for review. You can inspect the source, save a local copy or load it. Opening a link never starts the CPU.
+- **Share** in **Try it** links to the loaded program. **Share** in Editor includes the current draft. A built-in link opens the original listing ready to run. Custom links open for review. You can inspect the source, save a local copy or load it. Opening a link never starts the CPU.
 - Links point to the public simulator even when you copy them from the offline version. A custom link carries the source, author and notes in the URL fragment. Anyone with the link can read them. Current register values, memory changes, printer output and game progress stay on your machine. The limit is 24 KiB of UTF-8 JSON before encoding. If a messaging app cuts off a link, share the file instead.
-- **Save .tap** uses the selected computer’s paper tape format. The PDP-8/E assembles a RIM tape and the Altair assembles Intel HEX. The Honeywell exports a marked ASR source tape. To run one, choose **Tape → Open**, select the file and choose **Load program**. Press **Finish** to skip the rest of the feed. A source tape contains the listing alone. The simulator recognizes exact copies of the built-ins and restores their controls.
+- **Save .tap** uses the selected computer’s paper tape format. The PDP-8/E assembles a RIM tape and the Altair assembles Intel HEX. The Honeywell exports a marked ASR source tape. To run one, choose **Peripherals → Paper tape → Open**, select the file and choose **Load program**. Press **Finish** to skip the rest of the feed. A source tape contains the listing alone. The simulator recognizes exact copies of the built-ins and restores their controls.
 
 To contribute a listing on GitHub, include the assembly, your preferred author credit, operating instructions and an example input and expected output in a pull request. Include permission to redistribute the code. You can also share a link directly without submitting anything to the project.
 
@@ -137,7 +139,7 @@ The pedestal has no built-in screen. Operators read numbers from the register la
 
 ![Teletype with a printed menu above the carriage](docs/teletype.png)
 
-Select **Teletype** at the bottom or click the printer in Overview. Select **Cable** to inspect the twisted signal pair behind the two cabinets. Use **Keys** to return. The selector knob and the menu at the top control the same switch.
+Select **Peripherals → ASR-33 Teletype** or click the printer in Setup. Select **Cable** to inspect the twisted signal pair behind the two cabinets. Use **Keys** to return. The selector knob and the menu at the top control the same switch.
 
 | Selector | Behavior |
 | --- | --- |
@@ -147,7 +149,7 @@ Select **Teletype** at the bottom or click the printer in Overview. Select **Cab
 
 The normal **1×** setting allows ten characters per second. **8×** accelerates the mechanism. The CPU speed slider sets a separate instruction rate. Click the roll or **Read paper** to read the last 400 lines. **Finish** advances the queued impressions, **Save text** downloads a plain text file and **Print** opens the browser's print dialog. Saving and printing include the pending queue. **New roll** clears the paper and pending characters. Reset keeps the paper. Loading another program finishes the previous job when the printer is on. Reloading the page starts a new session.
 
-The greeting and echo listings execute device instructions, as can your own programs. The console and editor show raw processor output for the current listing. The roll also records local typing and guided results. When a program has not requested input, typing in the Teletype or Tape view prints locally. The Editor's input field lets you queue data for a later read. Modifier and service keys are visual details.
+The greeting and echo listings execute device instructions, as can your own programs. Try it and the editor show raw processor output for the current listing. The roll also records local typing and guided results. When a program has not requested input, typing in the Teletype or Tape view prints locally. The Editor's input field lets you queue data for a later read. Modifier and service keys are visual details.
 
 The installation represents a two-wire current loop at 110 baud. Eleven bit times make a character. The simulator models the resulting delay and the processor's ready and busy tests at the character level. It does not model electrical signals. The exposed cable length, slack and cabinet entries are illustrative. The physical routing follows the related 516 installation manual, since the exact exits on a 316 pedestal could not be established. [See the rear connection](docs/connection.png).
 
@@ -155,11 +157,11 @@ The installation represents a two-wire current loop at 110 baud. Eleven bit time
 
 ![The ASR-33 reading a test tape, with one frame highlighted in the magnified strip](docs/tape.png)
 
-Choose **Tape** in the sidebar or click the ASR-33 reader in the Teletype view. The red window shows a frame in binary, octal and ASCII. Each channel corresponds to one bit. The smaller holes drive the feed wheel. The tape moves at 10 frames per second, or 80 at 8×.
+Choose **Peripherals → Paper tape** in the sidebar or click the ASR-33 reader in the Teletype view. The red window shows a frame in binary, octal and ASCII. Each channel corresponds to one bit. The smaller holes drive the feed wheel. The tape moves at 10 frames per second, or 80 at 8×.
 
-- **Load a program.** Set the selector to Line. Choose a program tape and click **Load program**. At the end of the tape, the simulator assembles its source into core. Run it in Console. The ten supplied listings retain their guided controls when read back unchanged.
+- **Load a program.** Set the selector to Line. Choose a program tape and click **Load program**. At the end of the tape, the simulator assembles its source into core. Run it in **Try it**. The ten supplied listings retain their guided controls when read back unchanged.
 - **Try a binary boot.** Choose **Key-in loader · 316** and click **Boot from tape**. The simulator installs the 15-word ASR routine from Honeywell's [programmer’s reference, figure 2-15](https://walden-family.com/impcode/70130072156_316_516_PgmrRef_Nov70.pdf#page=29). The processor then reads the tape through device 04 and executes the new program. It halts with decimal 316 in A, shown as octal 000474.
-- **Send input.** Select Teletype echo in Console. In Tape, choose **Line test · HELLO 316**, then **Send to computer** and **Run CPU**. The reader waits between input requests. Select raw bytes to preserve channel eight for your own programs.
+- **Send input.** Select Teletype echo in **Try it**. In Peripherals → Paper tape, choose **Line test · HELLO 316**, then **Send to computer** and **Run CPU**. The reader waits between input requests. Select raw bytes to preserve channel eight for your own programs.
 - **Punch source.** Choose the loaded program or the current Editor draft, then **Punch**. This copies the listing, including comments. Edits made directly to core are separate. The tape stays in the selector for this session.
 - **Record output.** Press the 3D punch ON key or choose **Live printout** and **Punch**. Type in Local or run a printing program in Line. Wait for the last strike, then press OFF or **Stop**. The new tape contains each printed frame, including controls. Choose **Print listing** to replay it.
 - **Operate the reader.** START begins or resumes reading. STOP pauses it. FREE rewinds the strip in this simulation. **Simulate jam** deliberately stalls a reader or source punch. **Clear jam** resumes at the same frame. **Finish** skips the remaining wait for a listing, source load or source punch.
@@ -171,7 +173,7 @@ The reader and punch share one simulated path. Software threads the strip and ad
 
 The sound button controls the entire mechanism. Printer strikes, keys, spacing, carriage return, platen, bell and motor use modern recordings of a working ASR-33 by [Hugh Pyle](https://github.com/hughpyle/ASR33/tree/master/sounds). The punch layers a spacing cycle and a key strike. The reader uses a [Lorenz Lo 133 reading punched tape](https://www.soundsofchanges.eu/sound/konrad-gutkowski-63/) recorded by Konrad Gutkowski for Sounds of Changes. Panel buttons also use the ASR key samples. All clips play locally. The simulator works silently when Web Audio is unavailable.
 
-On iPhone, leave the speaker button on, turn up **media volume** and tap **Step** to hear a key click. Safari on iOS 17 and later supports [media playback in Silent Mode](https://bugs.webkit.org/show_bug.cgi?id=237322#c6). This can pause music from other apps. Muting the simulator or leaving the page releases the playback request. If a call interrupts the sound, tap a control to resume it. Older versions of Safari may require turning Silent Mode off.
+On iPhone, leave the speaker button on, turn up **media volume** and tap **Workbench → Debugger → Step** to hear a key click. Safari on iOS 17 and later supports [media playback in Silent Mode](https://bugs.webkit.org/show_bug.cgi?id=237322#c6). This can pause music from other apps. Muting the simulator or leaving the page releases the playback request. If a call interrupts the sound, tap a control to resume it. Older versions of Safari may require turning Silent Mode off.
 
 ## What is simulated
 

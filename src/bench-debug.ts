@@ -1,5 +1,6 @@
 import type { Session } from './session'
 import type { BenchUI } from './workbench'
+import { mountDebugger } from './work-tools'
 
 export function debuggerUI(ui: BenchUI, s: Session) {
   const { el, on, cmd } = ui
@@ -10,6 +11,11 @@ export function debuggerUI(ui: BenchUI, s: Session) {
   const follow = cmd('follow')
   const numberSystem = cpu.radix === 8 ? 'Octal' : 'Hexadecimal'
   el('radix').textContent = numberSystem + ' registers'
+  const page = el('memory').closest<HTMLElement>('[data-page=debug]')!
+  const renderDebug = mountDebugger(page, s, {
+    radix: cpu.radix, counter: 'PC', address: n => s.address(n),
+    instruction: n => cpu.disassemble(n), count: () => s.executed, stopped: () => s.status === 'Breakpoint',
+  })
   let selected = cpu.pc, tracking = true
   const format = (n: number) => s.format(n)
   function parse(value: string, limit: number) {
@@ -52,16 +58,6 @@ export function debuggerUI(ui: BenchUI, s: Session) {
     choose(at)
     ui.notice('Deposited at ' + s.address(at) + '.')
   })
-  on('breakpoint', () => {
-    const at = target()
-    if (!s.breakpoints.delete(at)) s.breakpoints.add(at)
-    choose(at)
-  })
-  on('trace', () => {
-    s.tracing = !s.tracing
-    cmd('trace').textContent = s.tracing ? 'Stop trace' : 'Trace'
-    if (s.tracing) s.trace.length = 0
-  })
   const rows = Array.from({ length: 9 }, () => {
     const row = document.createElement('button')
     el('memory').append(row)
@@ -83,6 +79,7 @@ export function debuggerUI(ui: BenchUI, s: Session) {
       const text = name === 'PC' || name === 'SP' ? s.address(n) : format(n)
       if (value.textContent !== text) value.textContent = text
     }
+    if (page.dataset.workMode === 'debugger') return renderDebug()
     follow.setAttribute('aria-pressed', String(tracking))
     const start = Math.min(Math.max(selected - 4, 0), max - rows.length + 1)
     rows.forEach((row, i) => {
@@ -94,11 +91,6 @@ export function debuggerUI(ui: BenchUI, s: Session) {
         '  ' + format(cpu.memory[a]) + '   ' + cpu.disassemble(a)
       if (row.textContent !== text) row.textContent = text
     })
-    cmd('breakpoint').textContent = s.breakpoints.has(selected) ? 'Unbreak' : 'Break'
-    el('breaks').textContent = s.breakpoints.size ?
-      'Breakpoints · ' + [...s.breakpoints].map(n => s.address(n)).join(', ') : ''
-    el('count').textContent = s.executed.toLocaleString() + ' instructions'
-    el('trace').textContent = s.trace.join('\n')
   }
   return { reset: () => choose(cpu.pc, true), render }
 }

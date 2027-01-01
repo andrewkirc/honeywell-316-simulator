@@ -15,7 +15,7 @@ try {
   const click = (selector) => page.locator(selector).click()
   const text = (selector) => page.locator(selector).textContent()
   const entry = (name) => page.locator('#entries').getByRole('button', { name, exact: true })
-  const status = (state) => page.locator('#status[data-status="' + state + '"]').waitFor()
+  const status = (state) => page.locator('#status[data-status="' + state + '"]').waitFor({ state: 'attached' })
 
   // Start with a fresh document, including when the simulator is running from disk.
   async function followShare(pattern) {
@@ -92,7 +92,7 @@ try {
 
   const source = 'ORG 100\nLDA VALUE\nHLT\nVALUE: DEC 42'
   const name = 'Bench <42>'
-  await click('[data-tab="editor"]')
+  await click('[data-tab=workbench]')
   await page.fill('#source', source)
   await click('#browse-saved')
   await page.locator('#categories').getByText('All').click()
@@ -126,7 +126,8 @@ try {
   const tape = await downloaded
   assert.match(tape.suggestedFilename(), /\.tap$/)
   await page.keyboard.press('Escape')
-  await click('[data-tab="tape"]')
+  await click('[data-tab=peripherals]')
+  await click('aside [data-peripheral=tape]')
   await page.locator('#tape-file').setInputFiles(await tape.path())
   await page.waitForFunction(() => document.querySelector('#tape-route').value === 'load')
   await click('#tape-speed')

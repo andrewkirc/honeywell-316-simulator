@@ -18,6 +18,11 @@ try {
   const hidden = (s) => page.locator(s).waitFor({ state: 'hidden' })
   const machine = (id) => click(`#gallery [data-machine="${id}"]`)
   const tool = (name) => click(`[data-machine="h316"] [data-tool="${name}"]`)
+  async function galleryReader() {
+    await tool('tapes')
+    assert.equal(await page.getAttribute('[data-tab=peripherals]', 'aria-pressed'), 'true')
+    await click('aside [data-peripheral=tape]')
+  }
 
   async function checkWidth(selector) {
     await visible(selector)
@@ -76,7 +81,8 @@ try {
   }
 
   await page.goto(base)
-  await visible('#status[data-status="ready"]')
+  await visible('#run')
+  assert.equal(await page.getAttribute('#status', 'data-status'), 'ready')
   await hidden('#gallery')
   assert.equal(await page.title(), 'Honeywell 316 Simulator · 3D Museum of Computing')
   // Modify live state and leave an unassembled draft so a reload cannot pass unnoticed.
@@ -84,7 +90,7 @@ try {
   await click('#lamps [data-action="bit0"]')
   const edited = await page.textContent('#r0')
   assert.notEqual(edited, original)
-  await click('[data-tab="editor"]')
+  await click('[data-tab=workbench]')
   const draft = 'ORG 100\nHLT\n; Unsaved gallery test'
   await page.fill('#source', draft)
   await (await homeLink('body > header')).press('Enter')
@@ -110,18 +116,19 @@ try {
   await click('#history [data-inspect=printer]')
   await visible('#history [data-inspect=tape]')
   assert.equal(await page.textContent('#r0'), edited)
-  await click('[data-tab="editor"]')
+  await click('[data-tab=workbench]')
   assert.equal(await page.inputValue('#source'), draft)
 
   // An unfinished source load must never replace the H316 core in the gallery.
-  await click('[data-tab=tape]')
+  await click('[data-tab=peripherals]')
+  await click('aside [data-peripheral=tape]')
   await page.selectOption('#tape-reel', { label: 'Lunar landing' })
   await click('#tape-read')
   await page.waitForFunction(() => parseInt(document.querySelector('#tape-counter').textContent) > 0)
   await click('#gallery-open')
   const at = await page.textContent('#tape-counter')
   await details('pdp8e', /PDP.8\/?E/i)
-  await tool('tapes')
+  await galleryReader()
   assert.equal(await page.textContent('#tape-state'), 'Paused')
   assert.equal(await page.textContent('#tape-counter'), at)
   assert.equal(await page.textContent('#r0'), edited)
@@ -167,7 +174,7 @@ try {
   await layout('grid')
   await layout('list')
   await details('altair-8800', /Altair\s+8800/i)
-  await tool('tapes')
+  await galleryReader()
   await hidden('#gallery')
   await visible('#tape')
 
@@ -182,9 +189,13 @@ try {
     const h = id === 'h316'
     const root = h ? 'aside' : '.workbench[open]'
     const article = page.locator(root + ' .machine-history')
-    const bar = root + (h ? ' nav' : ' .wb-tabs')
+    const bar = root + (h ? ' > nav' : ' .wb-tabs')
     await checkWidth(bar)
-    assert.equal(await page.locator(bar + ' button').first().innerText(), 'History')
+    assert.deepEqual(await page.locator(bar + ' button').allInnerTexts(), ['History', 'Try it', 'Peripherals', 'Workbench'])
+    for (const selector of h ? ['#run', '#step', '#speed', '#count'] :
+      ['[data-cmd=go]', '[data-cmd=step]', '[data-el=rate]', '[data-el=status]']) {
+      await hidden(root + ' ' + selector)
+    }
     await checkWidth(root + ' .machine-history')
     assert.equal(await article.locator('h2').innerText(), title)
     assert.equal(await article.locator('.history-label').first().textContent(), specs)
@@ -219,7 +230,8 @@ try {
     await page.goto('about:blank')
   }
   await page.goto(base + '#program=lunar')
-  await visible('#status[data-status="ready"]')
+  await visible('#run')
+  assert.equal(await page.getAttribute('#status', 'data-status'), 'ready')
   assert.equal(await page.textContent('#title'), 'Lunar landing')
   await hidden('#gallery')
   assert.deepEqual(problems, [])

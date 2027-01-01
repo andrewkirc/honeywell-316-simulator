@@ -58,6 +58,10 @@ Display exhibits show this text in **View exhibit**. Guest consoles get a **Hist
 
 ## Share the 3D workbench
 
+The built-in exhibits use **History**, **Try it**, **Peripherals** and **Workbench**. Keep the shared controls in [exhibit-ui.ts](src/exhibit-ui.ts) and [work-tools.ts](src/work-tools.ts). Supply machine-specific models, wire views and drive types in the machine definition. The Peripherals list and the camera menu share one equipment description. A missing thumbnail gets a stock image. Run `node scripts/peripheral-art.mjs` to regenerate the [peripheral portraits](src/peripheral-art). The build embeds them in each offline edition.
+
+Use a program’s optional `brief` for a first-visit introduction and `keys` for one-character choices such as the digits in Vault 8. Leave full instructions in the library. Check every new control at phone widths, with WebGL disabled and with an existing program running.
+
 For a computer with a front panel and serial devices, see [the Altair](machines/altair-8800) and [the PDP-8/E](machines/pdp8e). The shared workbench supplies camera controls, the ASR-33, audio, paper, program library, editor, memory view, breakpoints, trace, paper-tape transport and machine-specific saves and links. A guest page remains an option for other architectures.
 
 1. Implement [Computer](src/computer.ts) in your machine folder. Use the processor's own addressing units. Provide a working first program, at least one reel, a validating assembler and tape decoder, plus tests for panel entry, I/O and invalid input. Keep listings and encodings in that folder. Register the tests in [package.json](package.json).

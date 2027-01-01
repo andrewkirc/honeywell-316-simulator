@@ -1,0 +1,122 @@
+.work-tools {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+  padding: 3px;
+  margin: 14px var(--inset, var(--gutter)) 0;
+  border-radius: 9px;
+  background: #eeeae2;
+  flex: none;
+}
+.work-tools button {
+  height: 36px;
+  color: #665f56;
+  font-size: 13px;
+  border-radius: 6px;
+}
+.work-tools button:hover:not(:disabled),
+.work-tools button[aria-pressed=true] { color: var(--accent, var(--red)) }
+.work-tools button[aria-pressed=true] {
+  background: #fffefa;
+  box-shadow: 0 1px 3px #45382d26;
+  font-weight: 700;
+}
+#editor.page, #memory.page, #debugger.page { padding-top: 16px }
+
+/* Memory and Debugger share the register bank on the DEC and MITS machines. */
+[data-work-mode=debugger] > :is(.wb-row:has(input), [data-el=memory]),
+[data-work-mode=debugger] [data-cmd=follow],
+[data-page=debug]:not([data-work-mode=debugger]) .debug-tools { display: none }
+.debug-registers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  margin: 10px 0 16px;
+}
+.debug-registers span {
+  display: flex;
+  justify-content: space-between;
+  border-radius: 5px;
+  background: #efede7;
+  padding: 8px 10px;
+  color: var(--sub);
+  font: 500 12px var(--mono);
+}
+.debug-registers b { color: var(--ink) }
+#debugger .debug-run { margin-bottom: 18px }
+.debug-tools {
+  --instrument: #382927;
+  --readout: #ffc894;
+  --edge: #bd4431;
+}
+.workbench[data-computer=pdp8e] .debug-tools {
+  --instrument: #302b28;
+  --readout: #ffe2a0;
+  --edge: #e99731;
+}
+.workbench[data-computer=altair-8800] .debug-tools {
+  --instrument: #17384e;
+  --readout: #ecf8ff;
+  --edge: #8db6ce;
+}
+.debug-line, .debug-current {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.debug-line { min-height: 34px }
+.debug-line input { width: 0 }
+.debug-label, .debug-line [data-el=count] {
+  font: 500 11px/1.45 var(--mono);
+  color: var(--sub);
+}
+.debug-label { text-transform: uppercase; letter-spacing: .075em }
+.debug-line [data-el=count] { text-align: right }
+.debug-line button:not(.outline) {
+  color: var(--accent, var(--red));
+  min-height: 35px;
+  font-size: 13px;
+}
+.debug-line button:not(.outline):hover { text-decoration: underline }
+.debug-line button.outline { height: 38px; font-size: 13px }
+.debug-current {
+  border-left: 5px solid var(--edge);
+  border-radius: 5px;
+  padding: 12px 13px;
+  color: var(--readout);
+  background: var(--instrument);
+  margin: 0 0 12px;
+}
+.debug-current code { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px }
+.debug-current span { font-size: 12px }
+.debug-tools [data-el=breaks] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+.debug-tools [data-el=breaks] button {
+  border-radius: 5px;
+  min-height: 32px;
+  font: 500 13px var(--mono);
+  padding: 2px 10px;
+  background: var(--tint, #f5e5de);
+  color: var(--accent, var(--red));
+}
+.debug-tools [data-el=trace] {
+  padding: 10px 12px;
+  background: #efede7;
+  border-radius: 6px;
+  line-height: 1.7;
+  max-height: 200px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.debug-tools [data-el=trace]:empty { display: none }
+.debug-tools .debug-hint { color: var(--sub); font-size: 12px; line-height: 1.55; margin: 6px 0 }
+@media (max-width: 800px) {
+  .work-tools { margin-top: 10px }
+  .work-tools button { height: 40px }
+  .debug-line input[type=text] { font-size: 16px }
+}

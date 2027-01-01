@@ -102,7 +102,7 @@ try {
   const edited = await fixture({ hold: new Promise(resolve => { release = resolve }) })
   const draft = 'ORG 100\nHLT\n; Unsaved update test'
   await edited.page.goto(base + '#h316', { waitUntil: 'domcontentloaded' })
-  await edited.page.click('[data-tab=editor]')
+  await edited.page.click('[data-tab=workbench]')
   await edited.page.fill('#source', draft)
   release()
   const offer = edited.page.locator('#museum-update')

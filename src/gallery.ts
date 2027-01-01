@@ -187,12 +187,13 @@ export function setupGallery(app: Museum & {
     }
     for (const tool of entry.tools ?? []) {
       const shortcut = document.createElement('button')
-      const name = tool === 'programs' ? 'Programs' : 'Tapes'
+      const native = host || definition(entry.id)
+      const name = tool === 'programs' ? 'Programs' : native ? 'Peripherals' : 'Tapes'
       shortcut.dataset.tool = tool
       shortcut.className = 'machine-tool'
       shortcut.title = entry.name + ' · ' + name
       shortcut.setAttribute('aria-label', entry.name + ' ' + name)
-      shortcut.append(app.icon(tool === 'programs' ? 'library' : 'tape'), name)
+      shortcut.append(app.icon(tool === 'programs' ? 'library' : native ? 'cable' : 'tape'), name)
       shortcut.onclick = () => host ? leave(app[tool]) :
         definition(entry.id) ? openMachine(entry, tool) : openGuest(entry, tool)
       actions.append(shortcut)

@@ -6,6 +6,9 @@ export interface Program {
   id: string
   name: string
   description: string
+  /** Optional short invitation and single-key shortcuts for the Try it view. */
+  brief?: string
+  keys?: string
   source: string
   author?: string
   category?: 'Games' | 'Demos'

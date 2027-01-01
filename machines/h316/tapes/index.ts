@@ -4,7 +4,7 @@ import { library, type BuiltIn } from '../programs'
 export const routes: Record<Destination, [string, string]> = {
   load: [
     'Load program',
-    'Read the source, assemble it and replace the program in core. Press Run in Console to start.',
+    'Read the source, assemble it and replace the program in core. Press Run in Try it to start.',
   ],
   list: ['Print listing', 'Copy the tape to the paper roll. Use Read paper to see the complete listing.'],
   input: [

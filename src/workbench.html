@@ -32,52 +32,82 @@
     <span data-el="tip" hidden></span>
   </div>
   <div class="wb-controls">
-    <div class="wb-tabs" aria-label="Operator tools">
+    <div class="wb-tabs primary-tabs" aria-label="Exhibit">
       <button data-cmd="history">History</button>
-      <button data-cmd="console">Console</button>
-      <button data-cmd="debug">Memory</button>
-      <button data-cmd="editor">Editor</button>
-      <button data-cmd="tapes">Tapes</button>
+      <button data-cmd="console">Try it</button>
+      <button data-cmd="peripherals">Peripherals</button>
+      <button data-cmd="workbench">Workbench</button>
     </div>
-    <div class="wb-page" data-page="console">
+    <div class="wb-page peripherals" data-page="peripherals" hidden aria-label="Peripherals"></div>
+    <div class="wb-page try-page" data-page="console">
       <div class="row program-tools">
-        <h2><button class="program-browse" data-cmd="programs" aria-haspopup="dialog"><i data-icon="library"></i>Program library</button></h2>
+        <span class="try-label">Current program</span>
+        <button class="program-browse" data-cmd="programs" aria-haspopup="dialog"><i data-icon="library"></i>Browse programs</button>
+      </div>
+      <div class="picker try-program">
+        <span data-el="glyph" class="try-cover"></span>
+        <button class="program-pick" data-cmd="choose" aria-expanded="false">
+          <span data-el="title"></span><i data-icon="down"></i>
+        </button>
+        <div class="program-list" data-el="quick-list" hidden></div>
+        <p data-el="instructions"></p>
+      </div>
+      <div class="try-run">
+      <div class="wb-row try-controls">
+        <button class="primary" data-cmd="go"></button>
+        <button class="outline" data-cmd="step"><i data-icon="step"></i>Step</button>
+        <button class="outline" data-cmd="restart" title="Restore the loaded program and clear the paper"><i data-icon="reset"></i>Restart</button>
+      </div>
+      </div>
+      <div class="row try-meta">
+        <span class="try-state" role="status"></span>
         <button class="plain drive-button" data-cmd="drive" aria-haspopup="dialog"><i data-icon="drive"></i>Drive</button>
         <button class="plain program-share" data-cmd="shareLoaded" aria-haspopup="dialog"><i data-icon="share"></i>Share</button>
       </div>
-      <div class="picker">
-        <button class="program-pick" data-cmd="choose" aria-expanded="false">
-          <span data-el="glyph" class="glyph"></span><span data-el="title"></span><i data-icon="down"></i>
-        </button>
-        <div class="program-list" data-el="quick-list" hidden></div>
-      </div>
-      <p data-el="instructions"></p>
-      <div class="wb-panel">
-        <div class="wb-row"><span class="wb-kicker" data-el="numbering"></span>
-          <button data-cmd="power" class="wb-link" title="Toggle power"><i data-icon="power"></i>Power</button></div>
-        <div data-el="bits"></div>
-        <div class="wb-values" data-el="values"></div>
-      </div>
-      <div data-el="actions" class="wb-buttons"></div>
+      <div class="try-printer">
+      <div class="tty-station">
       <div class="wb-row wb-device">
         <button data-cmd="paper" title="Read, save or print the paper"><i data-icon="paper"></i>Read paper</button>
         <select data-el="line" aria-label="Teletype mode"><option value="line">Line</option><option value="local">Local</option><option value="off">Off</option></select>
         <button data-cmd="speed" title="Toggle fast or 10 characters per second"></button>
       </div>
       <pre data-el="roll" tabindex="0" aria-label="ASR-33 output"></pre>
+      <div class="play-keys" data-el="choices" hidden></div>
       <form class="wb-row" data-el="keys">
         <input data-el="key" placeholder="Type to the ASR-33" aria-label="ASR-33 keyboard" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false">
         <button class="outline" title="Send carriage return">Return</button>
       </form>
+      </div>
+      </div>
+      <div class="wb-panel">
+        <div class="wb-row"><span class="wb-kicker" data-el="numbering"></span>
+          <button data-cmd="power" class="wb-link" title="Toggle power"><i data-icon="power"></i>Power</button></div>
+        <div data-el="bits"></div>
+        <div class="wb-values" data-el="values"></div>
+      </div>
+      <details class="panel-more">
+        <summary>Front panel controls</summary>
+        <div data-el="actions" class="wb-buttons"></div>
+      </details>
+
     </div>
     <div class="wb-page" data-page="debug" hidden>
+    <div class="wb-transport debug-run" hidden>
+      <div class="wb-row">
+        <span data-el="status" role="status"></span>
+        <select data-el="rate" aria-label="CPU speed">
+          <option value="5">5 instr/s</option><option value="500">500 instr/s</option>
+          <option value="100000" selected>100k instr/s</option><option value="500000">500k instr/s</option>
+        </select>
+      </div>
+
+    </div>
       <div class="wb-row"><span class="wb-kicker" data-el="radix"></span><button data-cmd="follow" class="wb-link">Follow PC</button></div>
       <div data-el="registers"></div>
       <div class="wb-row">
         <input aria-label="Memory address" data-el="address" placeholder="Address" spellcheck="false">
         <button class="outline" data-cmd="goto">Go</button>
         <button class="outline" data-cmd="setpc">Set PC</button>
-        <button class="outline" data-cmd="breakpoint">Break</button>
       </div>
       <div data-el="memory"></div>
       <div class="wb-row">
@@ -86,9 +116,6 @@
         <input data-el="word" aria-label="Memory word" spellcheck="false">
         <button data-cmd="deposit" class="outline">Deposit</button>
       </div>
-      <p data-el="breaks"></p>
-      <div class="wb-row"><span class="wb-kicker" data-el="count"></span><button class="wb-link" data-cmd="trace">Trace</button></div>
-      <pre data-el="trace"></pre>
     </div>
     <div class="wb-page" data-page="editor" hidden>
       <div class="wb-row"><span class="wb-kicker" data-el="dialect"></span>
@@ -148,20 +175,7 @@
       <input type="file" data-el="tapeFile" hidden>
     </div>
     <article class="wb-page machine-history" data-page="history" aria-label="Computer history" hidden></article>
-    <div class="wb-transport">
-      <div class="wb-row">
-        <span data-el="status" role="status"></span>
-        <select data-el="rate" aria-label="CPU speed">
-          <option value="5">5 instr/s</option><option value="500">500 instr/s</option>
-          <option value="100000" selected>100k instr/s</option><option value="500000">500k instr/s</option>
-        </select>
-      </div>
-      <div class="wb-row">
-        <button class="primary" data-cmd="go"></button>
-        <button class="outline" data-cmd="step"><i data-icon="step"></i>Step</button>
-        <button class="outline" data-cmd="restart" title="Restore the loaded program and clear the paper"><i data-icon="reset"></i>Restart</button>
-      </div>
-    </div>
+
   </div>
 </div>
 <div data-el="notice" role="status" hidden></div>
@@ -170,13 +184,13 @@
   <div class="body">
     <p data-el="intro"></p>
     <h4>Start here</h4>
-    <p>Run the greeting, then choose Read paper. Select Program library to search games, demonstrations and saved listings. Select the program name to switch quickly. Type directly on your keyboard, tap a model key or use the ASR-33 field. Set Local to type on the paper without the CPU.</p>
+    <p>Choose Try it and run the greeting, then choose Read paper. Select Browse programs to search games, demonstrations and saved listings. Select the program name to switch quickly. Type directly on your keyboard, tap a model key or use the ASR-33 field. Set Local to type on the paper without the CPU.</p>
     <p>Drag to orbit and pinch or scroll to zoom. Setup shows the equipment at the same scale. Select a device to inspect it or choose Panel to work the switches. <span data-el="cableGuide"></span></p>
     <h4>Front panel</h4><div data-el="legend"></div>
     <h4>Assembly and memory</h4>
     <p data-el="syntax"></p>
-    <p>Select an address in Memory. Deposit writes one word. Set PC sets the next instruction. Break toggles a stop before that address. Trace shows the last 24 instructions, newest first. Restart reloads the original program and clears the paper.</p>
-    <p data-el="drive-help">Choose Drive above the model to see the mechanism. Select it again on the model or choose Drive in Console for media controls. Program library can mount a copy of any listing. Write editor appends a listing. Inspect data to try a CPU read. Save image before closing the page.</p>
+    <p>In Workbench, select an address in Memory. Deposit writes one word. Set PC sets the next instruction. In Debugger, enter an address and choose Set breakpoint to stop before executing that instruction. Trace shows the last 24 instructions, newest first. Restart reloads the original program and clears the paper.</p>
+    <p data-el="drive-help">Choose Peripherals to inspect the drive, or choose Drive in Try it for media controls. Program library can mount a copy of any listing. Write editor appends a listing. Inspect data to try a CPU read. Save image before closing the page.</p>
     <h4>Tape and teletype</h4>
     <p data-el="devices"></p>
     <p>Load program reads a complete object tape from the start. Print listing sends bytes to paper. To keyboard sends them as keystrokes. Punch editor assembles your draft and makes an object tape. Save your recordings before reloading the page.</p>

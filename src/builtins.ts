@@ -66,7 +66,7 @@ const definitions: Record<Exclude<typeof builtIns[number], 'h316'>, Definition> 
     createMachine: altair, makeModel: altairPanel, panelY: 1.30, widthInches: 17, depthInches: 18,
     dialect: 'Intel 8080 · Hex', switchName: bit => 'A' + bit, reset: 'Reset',
     syntax: 'The panel uses hexadecimal. RAM spans 0000 to 0FFF. In source use H for hexadecimal, for example MVI A,41H then OUT 11H and HLT on separate lines. Plain numbers are decimal. Start comments with a semicolon. The AUX switches open museum tools.',
-    devices: 'Terminal status and data use ports 10H and 11H. The Roytron 1560-AS reader and punch use 12H and 13H in this later expansion. Select Tape to feed rows, enable CPU reads or record device output. Programs can read the upper switches at FFH. The museum loader and punch use Intel HEX object tapes.',
+    devices: 'Terminal status and data use ports 10H and 11H. The Roytron 1560-AS reader and punch use 12H and 13H in this later expansion. Open Peripherals → Paper tape to feed rows, enable CPU reads or record device output. Programs can read the upper switches at FFH. The museum loader and punch use Intel HEX object tapes.',
   },
 }
 

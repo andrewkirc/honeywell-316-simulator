@@ -1,22 +1,24 @@
 import './workbench.css'
+import { setupWorkTools } from './work-tools'
+import { setupPeripherals, runTools, programArt } from './exhibit-ui'
 import { cablePicker, type Wiring } from './wiring'
 import { setPoster } from './placeholder'
 import { renderHistory } from './history'
 import template from './workbench.html?raw'
-import type { Exhibit, MachineTool } from './exhibits-registry'
+import type { Exhibit, HistoryView, MachineTool } from './exhibits-registry'
 import type { Mechanics } from './mechanics'
 import type { setupTranscript } from './printout'
 import type { Computer } from './computer'
 import { workbenchView, type Cabinet, type Camera } from './workbench-view'
 import { Session } from './session'
 import { debuggerUI } from './bench-debug'
-import { benchLibrary, programIcon } from './bench-library'
+import { benchLibrary } from './bench-library'
 import type { setupLibrary } from './library-ui'
 import { tapeDeck } from './bench-tape'
 import { driveControl, driveLabels, type DriveInstallation, type DrivePreview } from './drive-model'
 import type { TapeReader } from './workbench-view'
 
-export type Page = 'console' | 'tapes' | 'debug' | 'editor' | 'history'
+export type Page = 'console' | 'tapes' | 'debug' | 'editor' | 'history' | 'peripherals' | 'debugger'
 export interface BenchUI {
   el<T extends HTMLElement = HTMLElement>(key: string): T
   cmd(key: string): HTMLButtonElement
@@ -107,14 +109,30 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
   const debug = debuggerUI(ui, s)
   const library = benchLibrary(ui, s, entry, app)
   const tape = tapeDeck(ui, s, entry.name, library.draft)
-  const pages: Page[] = ['history', 'console', 'debug', 'editor', 'tapes']
+  const workTools = setupWorkTools(root, tab => showPage(tab === 'memory' ? 'debug' : tab))
+  const execution = runTools(root, icon, cmd('go'), () => physical('stop'))
+  const station = get('.tty-station')
+  const pad = el('choices')
+  document.getElementById('drive-dialog')!.addEventListener('close', () => { if (page === 'peripherals') sync() })
+  const peripherals = setupPeripherals(icon, {
+    id: entry.id, reader: def.reader?.name, drive: cpu.drive, driveModel: def.driveInstallation?.name,
+    cable: def.wiring?.views.find(v => v.sample)?.label,
+    camera: get('.wb-views'), panel: get('[data-page=peripherals]'), tape: get('[data-page=tapes]'),
+    media: () => cmd('drive').click(),
+    controls: { printer: cmd('printer'), tape: cmd('tape'), transport: cmd('transport') },
+    select: view => showPage(view === 'tape' ? 'tapes' : 'peripherals', view),
+    inspect: view => {
+      if (view === 'cable') cableMenu?.selectSample()
+      look(view)
+      root.scrollTop = 0
+    },
+  })
   const historyPage = get('[data-page="history"]')
   cmd('history').hidden = !entry.history
   const cableMenu = def.wiring && cablePicker(el('cables'), def.wiring.views, icon,
     i => viewer?.look('cable', i))
   if (def.wiring) el('cableGuide').textContent = 'Choose Cables and use the arrows to inspect each connection. Drag to rotate the loose plug. ' + def.wiring.guide
   const cameras: Camera[] = ['cable', 'cabinet', 'panel', 'desk', 'printer', 'tape', 'transport', 'asrTape']
-  cmd('transport').hidden = !(def.driveInstallation && cpu.drive)
   cmd('asrTape').hidden = !def.reader
   el('readerTools').hidden = !def.reader
   if (def.reader) cmd('tape').title = def.reader.name + ' · Paper tape reader and punch'
@@ -128,6 +146,7 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
     if (view !== 'cable' && cableMenu) cableMenu.reset()
     viewer?.look(view, cableMenu?.selectedIndex)
     for (const key of cameras) mark(key, key === view)
+    peripherals.cameraChanged(view)
     cmd('media').hidden = view !== 'transport'
     cmd('cable').hidden = !viewer || !cableMenu || view === 'transport' || view === 'cable'
     el('cables').hidden = view !== 'cable'
@@ -139,30 +158,43 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
       view === 'printer' ? 'Tap a key or type on your keyboard' :
       view === 'tape' && def.reader ? def.reader.name + ' · Select a switch to operate it' : 'Drag to rotate · Scroll or pinch to zoom'
   }
-  function showPage(next: Page) {
+  function showPage(next: Page, device?: HistoryView) {
     library.closeList()
     page = next
-    for (const p of pages) {
-      mark(p, p === page)
-      get('[data-page="' + p + '"]').hidden = p !== page
+    const primary = next === 'tapes' ? 'peripherals' :
+      ['debug', 'editor', 'debugger'].includes(next) ? 'workbench' : next
+    for (const tab of ['history', 'console', 'peripherals', 'workbench']) mark(tab, tab === primary)
+    for (const pane of root.querySelectorAll<HTMLElement>('[data-page]')) {
+      pane.hidden = pane.dataset.page !== (next === 'debugger' ? 'debug' : next)
+      if (!pane.hidden) pane.scrollTop = 0
     }
+    workTools(page)
+    execution.show(page)
+    get('.debug-run').hidden = page !== 'debugger'
+    const dest = device === 'printer' ? peripherals.tty : get('.try-printer')
+    if (station.parentElement !== dest) dest.append(station)
     if (next === 'history') {
       if (!historyPage.childElementCount) renderHistory(historyPage, entry, icon, viewer && (view => {
         if (view === 'cable') cableMenu?.selectSample()
         look(view)
-      }))
-      historyPage.scrollTop = 0
+      }), () => showPage('console'))
     } else if (next === 'tapes') look('tape')
-    else if (view === 'tape' || view === 'asrTape') look('cabinet')
+    else if (next === 'peripherals') {
+      peripherals.show(device)
+      look(device ?? 'desk')
+    } else if (['tape', 'asrTape', 'cable', 'transport'].includes(view)) look('cabinet')
     get('.wb-controls').scrollTop = 0
-    if (matchMedia('(max-width: 800px)').matches) root.scrollTop = 0
+    if (primary !== 'workbench' && matchMedia('(max-width: 800px)').matches) root.scrollTop = 0
     sync()
   }
-  for (const tab of pages) on(tab, () => showPage(tab))
-  for (const name of cameras) on(name, () => {
-    if (page !== 'history') {
-      if ((name === 'tape' || name === 'asrTape') && page !== 'tapes') showPage('tapes')
-      if (name === 'printer' || name === 'panel') showPage('console')
+  for (const tab of ['history', 'console', 'peripherals'] as const) on(tab, () => showPage(tab))
+  on('workbench', () => showPage('editor'))
+  for (const name of ['cabinet','desk','panel','cable','asrTape'] as const) on(name, () => {
+    if (name === 'cable') return showPage('peripherals', 'cable')
+    if (name === 'asrTape' && page !== 'tapes') showPage('tapes')
+    if (name === 'panel' && page !== 'history') {
+      showPage('console')
+      get<HTMLDetailsElement>('.panel-more').open = true
     }
     look(name)
   })
@@ -201,7 +233,7 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
     power: 'Power', printer: 'Inspect ASR-33', paper: 'Read paper', tape: 'Inspect tape',
     panel: 'Front panel', line: 'Line / Local / Off', 'tape-start': 'Feed tape', 'tape-stop': 'Stop tape',
     'tape-on': 'Record ASR', 'tape-off': 'Stop punch', run: 'Run', stop: 'Stop', step: 'Single step',
-    programs: 'Programs', tapes: 'Tapes', debug: 'Memory', guide: 'Operator guide',
+    programs: 'Programs', tapes: 'Paper tape', debug: 'Memory', guide: 'Operator guide',
   }
   for (const { id, label, help } of actions) {
     const b = document.createElement('button')
@@ -279,13 +311,15 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
 
   function physical(name: string) {
     attempt(() => {
+      if (name === 'debug') return showPage('debug')
+      if (name === 'tapes') return showPage('tapes')
       if (name === 'transport' || name === 'asrTape' || name === 'cable') return cmd(name).click()
       if (name.startsWith('drive-') && cpu.drive) {
         if (driveControl(cpu.drive, name, () => s.pause())) return mechanics.click()
         return cmd('drive').click()
       }
       if (name.startsWith('ttykey:')) return type(name.slice(7))
-      if (['panel', 'printer', 'tape', 'paper', 'programs', 'tapes', 'debug', 'guide'].includes(name))
+      if (['panel', 'printer', 'tape', 'paper', 'programs', 'guide'].includes(name))
         return cmd(name).click()
       if (name === 'line') {
         mode.selectedIndex = (mode.selectedIndex + 1) % mode.length
@@ -322,7 +356,8 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
   root.onkeydown = event => {
     if (event.ctrlKey || event.altKey || event.metaKey || root.querySelector('dialog[open]')) return
     const target = event.target as HTMLElement
-    if (page === 'history' || target.closest('textarea, input, select, a')) return
+    if (page === 'history' || target.closest('textarea, input, select, a, summary')) return
+    if (event.code === 'Space' && target.closest('button')) return
     if (event.key === 'Escape') return
     if (event.key === 'Enter' && target.closest('button') && !(target === cmd('go') && cpu.running)) return
     if ((view === 'printer' || cpu.running || (page === 'console' && s.mode === 'local')) &&
@@ -360,7 +395,10 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
     cmd('go').disabled = !!noRun
     cmd('step').disabled = !!noRun || cpu.running
     cmd('restart').disabled = !!s.activity || !!s.recording
-    const label = cpu.running ? 'Pause' : 'Run'
+    const label = cpu.running ? 'Pause' : page !== 'console' ? 'Run' :
+      s.status === 'Ready' ? 'Run program' : s.status === 'Halted' ? (s.program.id ? 'Run again' : 'Continue') : 'Resume'
+    execution.update(page, cpu.running, s.status === 'Halted' ? 'Finished' : s.status)
+    if (page === 'peripherals') peripherals.refresh(s.mode === 'line' ? 'Online' : s.mode, s.tape.name, !!viewer)
     if (runLabel !== label) {
       cmd('go').replaceChildren(icon(cpu.running ? 'pause' : 'play'), label)
       runLabel = label
@@ -370,13 +408,21 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
     state.classList.toggle('running', cpu.running)
     if (state.textContent !== status) state.textContent = status
     if (page === 'console') {
+      pad.hidden = !cpu.running || !s.program.keys
       const panel = cpu.panel()
       if (shownProgram !== s.program) {
         shownProgram = s.program
-        el('glyph').replaceChildren(icon(programIcon(s.program)))
+        programArt(el('glyph'), entry.name.split(' ').at(-1)!, s.program)
         el('title').textContent = s.program.name
+        pad.replaceChildren(...Array.from(s.program.keys ?? '', key => {
+          const button = document.createElement('button')
+          button.className = 'outline'
+          button.textContent = key
+          button.onclick = () => attempt(() => type(key))
+          return button
+        }))
         cmd('shareLoaded').hidden = !s.program.source
-        el('instructions').textContent = s.program.instructions || 'Press Run or step through the program in Memory.'
+        el('instructions').textContent = s.program.brief ?? (s.program.instructions || 'Run the program or step through it in Workbench.')
       }
       mark('power', cpu.power)
       for (const bit of bits) {
@@ -388,13 +434,15 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
       const values = 'ADDR ' + s.address(panel.address) + '   DATA ' + s.format(panel.data) +
         '   SW ' + s.address(cpu.switches)
       if (el('values').textContent !== values) el('values').textContent = values
+    } else if (page === 'debug' || page === 'debugger') debug.render()
+    else if (page === 'tapes') tape()
+    if (page === 'console' || page === 'peripherals') {
       if (revision !== s.paper.revision) {
         revision = s.paper.revision
         roll.textContent = s.paper.text
         roll.scrollTop = roll.scrollHeight
       }
-    } else if (page === 'debug') debug.render()
-    else if (page === 'tapes') tape()
+    }
     viewer?.update(s, held)
     transcript.update()
     mechanics.spin(!!(s.paper.pending || s.busy))
@@ -420,11 +468,11 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
         const poster = el<HTMLImageElement>('poster')
         setPoster(poster, entry)
         poster.hidden = false
-        el('hint').textContent = def.makeModel ? 'WebGL unavailable · Use the console controls' : 'Use the console controls'
+        el('hint').textContent = def.makeModel ? 'WebGL unavailable · Use the Try it controls' : 'Use the Try it controls'
       }
     }
     if (!cmd('cabinet').hasAttribute('aria-pressed')) look('cabinet')
-    showPage(link === 'history' && entry.history ? 'history' : tool === 'tapes' ? 'tapes' : 'console')
+    showPage(link === 'history' && entry.history ? 'history' : tool === 'tapes' ? 'peripherals' : 'console')
     if (tool === 'programs') library.open()
     if (link && link !== 'history') attempt(() => library.visit(link))
   }

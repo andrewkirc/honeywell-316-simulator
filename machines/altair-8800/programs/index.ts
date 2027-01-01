@@ -29,6 +29,7 @@ export const programs: Program[] = [
     id: 'hello',
     medium: 'magazine',
     name: 'First transmission',
+    brief: 'Send a greeting over the serial line. Look for 8080 READY on the paper and a checkerboard of red lamps.',
     description: 'Send a greeting over the serial board and leave a checkerboard of red lights.',
     instructions: 'Press Run. Look for ALTAIR 8800 and 8080 READY on the teletype. At halt, data lamps D6, D4, D2 and D0 show 55H.',
     source: `; The stack grows down from the top of 4 KB.
@@ -51,6 +52,7 @@ MSG:    DB "ALTAIR 8800",13,10
     medium: 'floppy',
     art: 'dock',
     name: 'Dock 9',
+    keys: '123',
     description: 'Nine crates, two stevedores and one ship. Outplay the 8080 on the teletype.',
     instructions: 'Run and type 1, 2 or 3 to unload that many crates. The Altair takes a turn after you. Whoever takes the last crate wins. No Enter needed.',
     source: `; C holds the number of crates on the pier.

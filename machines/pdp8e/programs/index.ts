@@ -27,6 +27,7 @@ export const programs: Program[] = [
   {
     id: 'hello',
     name: 'Hello from the 8/E',
+    brief: 'Print a greeting on the Teletype. Watch the front panel light up in an alternating pattern.',
     description: 'Print a greeting on the teletype and leave a pattern on the console.',
     instructions: 'Press Run. The printer says HELLO FROM THE PDP-8/E! and the AC lamps settle on 5252. Edit the message between the quotes to print your own.',
     source: `*0200
@@ -70,6 +71,8 @@ $`,
     category: 'Games',
     medium: 'dectape',
     name: 'Vault 8',
+    keys: '01234567',
+    brief: 'Guess the secret digit from 0 to 7. The Teletype will tell you whether to go higher or lower.',
     description: 'Crack an octal combination with hints from the PDP-8/E.',
     instructions: 'Press Run, then tap any digit from 0 through 7 on the teletype. Use HIGHER and LOWER to find the hidden digit. Your first keystroke freezes a counter that sets the combination.',
     source: `*0200
@@ -207,7 +210,7 @@ $ START`,
     id: 'tape',
     name: 'Paper tape duplicator',
     description: 'Copy a text reel through the PC8-E interface and print it as it passes.',
-    instructions: 'In Tapes choose Observatory, then Record device. Press Run. After the halt choose Stop tape to keep the copy. The program waits for an EOT byte (octal 004).',
+    instructions: 'In Peripherals → Paper tape choose Observatory, then Record device. Run the program in Try it. Return to Paper tape and choose Stop tape to keep the copy. The program waits for an EOT byte (octal 004).',
     source: `*0200
 START,  TFL
 FETCH,  CLA

@@ -25,14 +25,15 @@ export function mediumName(entry: LibraryEntry) {
 
 // Only local vector drawings go into the markup. All listing data, including
 // text printed on the covers, labels and continuous stationery, uses textContent.
-function cover(node: HTMLElement, entry: LibraryEntry) {
+type Cover = Pick<LibraryEntry, 'id' | 'art'>
+function cover(node: HTMLElement, entry: Cover) {
   const [paper, ink, art] = illustration(entry.art ?? entry.id)
   node.style.setProperty('--stock', paper)
   node.style.setProperty('--print-ink', ink)
   node.querySelector('svg')!.innerHTML = art
 }
 
-export function thumbnail(entry: LibraryEntry) {
+export function thumbnail(entry: Cover) {
   const node = document.createElement('span')
   node.className = 'mini-cover'
   node.setAttribute('aria-hidden', 'true')

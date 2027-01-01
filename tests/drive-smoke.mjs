@@ -97,12 +97,14 @@ try {
     await drive.waitFor({ state: 'hidden' })
     if (honeywell) {
       await page.click('#run')
-      await page.locator('#status[data-status=halted]').waitFor()
+      await page.locator('#status[data-status=halted]').waitFor({ state: 'attached' })
       assert.equal(await page.textContent('#r0'), '046503')
     } else {
       await bench.locator('[data-cmd=go]').click()
+      await bench.locator('[data-el=status]').filter({ hasText: 'Halted' }).waitFor({ state: 'attached' })
+      await bench.locator('[data-cmd=workbench]').click()
+      await bench.locator('[data-work-tool=debugger]').click()
       await bench.locator('[data-el=status]').filter({ hasText: 'Halted' }).waitFor()
-      await bench.locator('[data-cmd=debug]').click()
       const expected = extension === '.dt' ? /^AC\s*0115$/ : /^A\s*4D$/
       await bench.locator('[data-el=registers] span').filter({ hasText: expected }).waitFor()
       await bench.locator('[data-cmd=console]').click()

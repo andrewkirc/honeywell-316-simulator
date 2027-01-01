@@ -8,6 +8,7 @@ const symbols = { printer: 'printer', tape: 'tape', transport: 'drive', cable: '
 export function renderHistory(
   host: HTMLElement, entry: Exhibit, icon: (name: string) => SVGElement,
   inspect?: (view: HistoryView) => void,
+  tryIt?: () => void,
 ) {
   host.replaceChildren()
   if (!entry.history) return
@@ -62,6 +63,12 @@ export function renderHistory(
     const actions = document.createElement('div')
     actions.className = 'history-actions'
     actions.append(notes)
+    if (!index && tryIt) {
+      const start = document.createElement('button')
+      start.append('Try it', icon('right'))
+      start.onclick = tryIt
+      actions.append(start)
+    }
     if (view && inspect) {
       const button = document.createElement('button')
       button.type = 'button'

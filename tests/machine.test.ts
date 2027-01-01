@@ -30,6 +30,43 @@ function printed(machine: Machine) {
   return machine.paper.text
 }
 
+test('breakpoints stop before execution and resume or step through the stopped instruction once', () => {
+  const m = new Machine()
+  m.load('custom', 'ORG 100\nJMP 100')
+  m.breakpoints.add(0o100)
+  m.tracing = true
+  m.run()
+  m.tick(100)
+  assert.ok(m.atBreakpoint)
+  assert.equal(m.cpu.steps, 0)
+  assert.deepEqual(m.trace, [])
+  press(m, 'start')
+  m.tick(100)
+  assert.ok(m.atBreakpoint)
+  assert.equal(m.cpu.steps, 1)
+  assert.deepEqual(m.trace, ['0100  JMP 0100'])
+  m.step()
+  assert.equal(m.cpu.steps, 2)
+  assert.equal(m.atBreakpoint, false)
+  m.run()
+  m.tick(100)
+  assert.equal(m.cpu.steps, 2)
+  assert.ok(m.atBreakpoint)
+  m.reset()
+  assert.equal(m.atBreakpoint, false)
+  assert.deepEqual(m.trace, [])
+  assert.ok(m.breakpoints.has(0o100))
+  m.load('custom', 'ORG 100\nJMP 101\nJMP 100')
+  assert.equal(m.breakpoints.size, 0)
+  m.run()
+  m.tick(51)
+  assert.equal(m.trace.length, 24)
+  assert.deepEqual(m.trace.slice(0, 2), ['0100  JMP 0101', '0101  JMP 0100'])
+  m.tracing = false
+  m.tick(1)
+  assert.equal(m.trace[0], '0100  JMP 0101')
+})
+
 test('the live panel and guided controls share a processor, registers and switches', () => {
   const m = new Machine()
   const cpu = m.cpu

@@ -41,7 +41,7 @@ export function benchLibrary(ui: BenchUI, s: Session, entry: Exhibit, app: Museu
     if (title.value === original.name && source.value === original.source) return original
     return { id: '', source: source.value, name: title.value.trim() || 'Untitled',
       description: 'My listing', author: original.id ? '' : original.author,
-      instructions: original.id ? 'Press Run or step through the program in Memory.' : original.instructions }
+      instructions: original.id ? 'Run the program or step through it in Workbench.' : original.instructions }
   }
   function replace(p: Program, load: boolean) {
     if (draft() !== original && (source.value !== p.source || title.value !== p.name) &&

@@ -68,6 +68,8 @@ try {
   assert.equal(await page.evaluate(() => probe.first), undefined)
   await page.tap('#guide')
   await page.tap('#guide-dialog .close')
+  await page.tap('[data-tab=workbench]')
+  await page.tap('aside [data-work-tool=debugger]')
   assert.deepEqual(await page.evaluate(() => [!!probe.ctx, probe.type]), [false, 'auto'])
   await page.tap('#step')
   const event = await page.evaluate(() => probe.first)

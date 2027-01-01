@@ -1,0 +1,214 @@
+/* The four exhibit destinations share sizing, hit targets and focus order. */
+.primary-tabs {
+  display: flex; flex: none; height: 54px; gap: 6px; justify-content: space-between;
+  padding: 0 var(--inset, var(--gutter)); border-bottom: 1px solid var(--rule);
+}
+.primary-tabs button {
+  font-size: 14px; height: 100%; font-weight: 580; letter-spacing: -.22px; padding: 0;
+}
+.primary-tabs button[aria-pressed=true] { font-weight: 710; color: var(--accent, var(--red)) }
+.quick-pause {
+  flex: none; align-self: stretch; height: 38px; border-radius: 0; font-size: 13px;
+  color: var(--accent, var(--red)); background: var(--tint, #f6e9e1);
+}
+.quick-pause svg { width: 14px; fill: currentColor }
+.primary-tabs + .quick-pause:focus-visible { outline-offset: -3px }
+.try-page .program-tools { justify-content: space-between; gap: 4px }
+.try-page .program-browse { min-height: 34px; font-size: 13px }
+.try-label { color: var(--sub); text-transform: uppercase; font: 500 11px var(--mono); letter-spacing: .08em }
+.try-page .try-program {
+  display: grid; align-items: center; grid-template-columns: auto minmax(0,1fr);
+  grid-template-rows: auto auto; column-gap: 17px; margin: 10px 0 19px;
+}
+.try-cover { grid-row: 1 / 3; padding-left: 3px }
+.try-cover .mini-cover {
+  display: block; width: 69px; height: 87px; transform: rotate(-3deg);
+  box-shadow: -2px 1px #aa9c86, -1px 3px 5px #34211038;
+}
+.try-cover .mini-cover:before { display: none }
+.sleeve-code {
+  display: block; color: var(--print-ink); text-align: center; font: 500 9px/22px var(--mono);
+  letter-spacing: 1px;
+}
+.try-program .program-pick {
+  height: auto; min-height: 31px; width: 100%; max-width: 100%; min-width: 0; align-self: end;
+  border: 0; border-radius: 4px; box-shadow: none; padding: 0; background: none;
+  font: 805 clamp(21px,1.74vw,27px)/1.16 Inter, sans-serif; gap: 8px; letter-spacing: -.045em;
+  text-align: left; white-space: normal; overflow-wrap: anywhere;
+}
+.try-program .program-pick:hover { color: var(--accent, var(--red)); background: none }
+.try-program .program-pick > svg { flex: none; width: 17px }
+.try-program .program-pick[aria-expanded=true] > svg { transform: rotate(180deg) }
+.try-page .try-program p { align-self: start; font-size: 13.5px; margin: 4px 0 0; line-height: 1.5 }
+.try-controls { display: flex; gap: 8px }
+.try-run .try-controls :is(#step,[data-cmd=step]) { display: none }
+.try-run .try-controls button.primary { flex: 1; height: 44px; font-size: 15px; font-weight: 650 }
+.try-controls .primary svg { width: 15px; fill: currentColor }
+.try-run .try-controls button.outline { flex: none; min-width: 30%; height: 44px; padding: 0 12px; font-size: 14px }
+.try-page .try-meta { justify-content: start; gap: 16px; margin: 5px 0 10px }
+.try-meta .plain { min-height: 34px; font-size: 13px }
+.try-meta .program-share { margin-left: 0 }
+.try-state { display: flex; align-items: center; gap: 8px; margin-right: auto; color: var(--sub); font-size: 13px }
+.try-state::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #958268 }
+.try-state.active::before { background: #368854; box-shadow: 0 0 0 3px #45885817 }
+.try-printer { border-top: 1px solid var(--rule); padding-top: 6px }
+.tty-station .wb-device { margin-top: 0 }
+.workbench .tty-station [data-el=roll], .paper-roll, #result pre {
+  background: linear-gradient(#9d76400f, transparent 11px),
+    radial-gradient(circle, #d4c8ac 2px, transparent 2.7px) left 4px top / 10px 16px repeat-y,
+    radial-gradient(circle, #d4c8ac 2px, transparent 2.7px) right 4px top / 10px 16px repeat-y,
+    repeating-linear-gradient(#faf2dd,#faf2dd 21px,#e9dec1 22px);
+  padding: 4px 21px 8px; border-radius: 5px; border: 1px solid #dbd0b5; color: #322a20;
+  font: 500 13px/22px var(--mono); white-space: pre-wrap; overflow-wrap: anywhere;
+  overflow: auto; scrollbar-width: thin;
+}
+.tty-station [data-el=roll]:empty::after, .paper-roll:empty::after {
+  content: ''; display: inline-block; width: 8px; height: 14px; vertical-align: middle; background: #887047;
+}
+.equipment-tty .wb-device { justify-content: flex-end; gap: 12px }
+#read-asr { margin-right: auto }
+.paper-roll { height: 145px; margin: 8px 0 }
+.asr-input { gap: 8px; margin: 8px 0 }
+.asr-input input { width: 0; flex: 1 }
+.asr-input button, .tty-station [data-el=keys] button { height: 40px }
+.panel-more { margin: 8px 0 0; color: var(--sub); font-size: 13px }
+.panel-more summary { cursor: pointer; padding-block: 11px; font-weight: 550 }
+.panel-more summary:hover { color: var(--accent, var(--red)) }
+.panel-more[open] summary { margin-bottom: 6px }
+.panel-meta { margin-top: 10px; padding-block: 5px; border-top: 1px solid var(--rule) }
+.panel-meta button { min-height: 34px }
+#console.try-page { padding-top: 16px }
+#console #bank { background: linear-gradient(160deg,#393632,#282422); border-top: 5px solid #bb3924; border-radius: 6px }
+#console #bank .key { border-radius: 2px 2px 4px 4px }
+#console #bank #lampSelect { color: #f7eddf }
+#console #bank #lampValue { color: #ffcd7b }
+#console hr { margin-block: 13px }
+#debugger .try-controls { margin-top: 15px }
+#debugger .clock { margin-top: 10px }
+#debugger #status { text-transform: uppercase }
+.workbench .wb-panel { border-radius: 6px; box-shadow: inset 0 0 0 1px #17141177,0 2px 3px #2f160b24 }
+[data-computer=pdp8e] .wb-panel {
+  background: linear-gradient(#cd5527 4px,#f5af3b 4px 7px,transparent 7px), linear-gradient(145deg,#393331,#282321);
+  padding-top: 12px;
+}
+[data-computer=pdp8e] .wb-panel [data-bit] { --paddle: #eb652b }
+[data-computer=pdp8e] .wb-panel [data-bit]:nth-child(6n+4),
+[data-computer=pdp8e] .wb-panel [data-bit]:nth-child(6n+5),
+[data-computer=pdp8e] .wb-panel [data-bit]:nth-child(6n+6) { --paddle: #ffbd36 }
+[data-computer=pdp8e] .wb-panel [data-bit]::after {
+  background: linear-gradient(#fff8 0 10%,transparent 12% 74%,#0004 76%),var(--paddle); box-shadow: 0 2px 2px #120701;
+}
+[data-computer=pdp8e] .wb-panel [data-bit][aria-pressed=true]::after {
+  background: linear-gradient(#75330f 0 23%,transparent 24% 78%,#fff7 80%),var(--paddle);
+  transform: translateY(-4px); box-shadow: 0 3px 0 #1b1210,0 5px 0 var(--paddle);
+}
+[data-computer=altair-8800] .wb-panel {
+  background: linear-gradient(#95b9cc 4px, #e7e4d9 4px 5px, transparent 5px), linear-gradient(120deg,#255177,#123249);
+  padding-top: 11px;
+}
+[data-computer=altair-8800] .wb-panel :is(.wb-values,.wb-kicker,button) { color: #ecf5ff }
+[data-computer=altair-8800] .wb-panel [data-bit] { position: relative; padding-bottom: 4px }
+[data-computer=altair-8800] .wb-panel [data-bit]::before { background: #661f1b; border: 1px solid #100c08 }
+[data-computer=altair-8800] .wb-panel [data-bit].lit::before { background: #ff6555 }
+[data-computer=altair-8800] .wb-panel [data-bit]::after {
+  border-radius: 3px; width: 6px; height: 17px; transform: translateY(4px);
+  background: linear-gradient(90deg,#766f69,#f6f7ec 42%,#878681);
+  box-shadow: 0 1px 2px #021828,0 -5px 0 1px #a29d94;
+}
+[data-computer=altair-8800] .wb-panel [data-bit][aria-pressed=true]::after {
+  transform: translateY(-6px); box-shadow: 0 1px 2px #021828,0 5px 0 1px #d6d2c4;
+}
+
+/* Device photos are renders of the same meshes as the full-size equipment. */
+.peripheral-views { position: relative; flex: none }
+.wb-views { z-index: 2 }
+.wb-views .peripheral-menu button { min-height: 39px; padding-inline: 12px; font-size: 13px }
+.wb-views .peripheral-menu button svg { display: block; width: 16px }
+.wb-views .peripheral-toggle svg:last-child { display: inline; width: 13px }
+.wb-views .peripheral-toggle { gap: 4px }
+.play-keys { display: flex; gap: 5px; margin: 10px 0 }
+.workbench .play-keys button.outline { flex: 1; min-width: 0; min-height: 39px; padding-inline: 2px; color: var(--accent); font-size: 15px }
+.wb-page .debug-run { position: static; border-top: none; border-bottom: 1px solid var(--rule); background: none; margin: 0 0 12px; padding: 0 0 14px }
+.wb-page .debug-run .try-controls button { height: 40px }
+.wb-page .debug-run .try-controls { gap: 6px }
+@media (max-width: 480px) {
+  .stage .camera .switchbar #book { font-size: 0; gap: 0; padding-inline: 3px }
+  .stage .camera .switchbar #book svg { display: block; width: 15px }
+  .wb-views .peripheral-menu button { min-height: 36px }
+  .wb-views .peripheral-menu { top: calc(100% + 6px) }
+  .wb-views .peripheral-menu button svg { display: inline }
+}
+.peripheral-toggle > svg:last-child { width: 14px; height: 14px }
+.peripheral-menu {
+  position: absolute; top: calc(100% + 9px); right: 0; z-index: 4;
+  border-radius: 10px; padding: 5px; background: #fffdf9; box-shadow: 0 4px 15px #23190926; border: 1px solid var(--rule);
+}
+.camera .peripheral-menu { top: auto; bottom: calc(100% + 9px) }
+.peripheral-menu button, .camera .switchbar .peripheral-menu button {
+  height: 39px; font-size: 13px; padding: 0 12px; width: 100%; justify-content: flex-start; gap: 9px;
+}
+.peripheral-menu button svg, .camera .switchbar .peripheral-menu button svg { display: block; width: 16px }
+.equipment-list { display: flex; flex-direction: column }
+.equipment-row {
+  width: 100%; gap: 18px; min-height: 110px; justify-content: flex-start; padding: 16px 3px;
+  text-align: left; white-space: normal; border-radius: 0;
+}
+.equipment-row + .equipment-row { border-top: 1px solid var(--rule) }
+.equipment-row:hover:not(:disabled) { background: #eee9df80; color: var(--accent,var(--red)) }
+.equipment-row img, .equipment-detail img { width: 85px; height: 70px; object-fit: contain; filter: drop-shadow(0 2px 2px #2d231d33) }
+.equipment-row > span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px }
+.equipment-row > svg { width: 16px; flex: none; color: var(--accent,var(--red)) }
+.equipment-row strong { font-size: 16px; letter-spacing: -.035em; line-height: 1.3 }
+.equipment-caption { color: var(--sub); font-size: 13px; line-height: 1.4; font-weight: 440 }
+.equipment-state {
+  color: var(--accent,var(--red)); font: 500 11px/1.5 var(--mono); text-transform: uppercase;
+  letter-spacing: .04em; overflow-wrap: anywhere;
+}
+.equipment-back { color: var(--accent,var(--red)); height: 37px; margin-bottom: 12px; font-size: 13px }
+.equipment-detail > img { width: 142px; height: 118px; display: block; margin: 2px auto 15px }
+.equipment-detail h3 { font-size: 23px; letter-spacing: -.04em; margin-bottom: 6px }
+.equipment-detail p { margin-block: 6px 12px }
+.equipment-detail .primary { margin-top: 16px; width: 100% }
+@media (max-width: 800px), (max-height: 810px) {
+  .primary-tabs { height: 45px }
+  #console.try-page, .wb-page.try-page { padding-top: 10px }
+  .try-page .try-program { margin-block: 6px 14px }
+  .equipment-row { padding: 12px 2px; min-height: 94px }
+  .equipment-row img { width: 68px; height: 56px }
+}
+@media (max-width: 470px) {
+  .primary-tabs button { font-size: 13px }
+  .try-page .try-program { column-gap: 13px }
+  .try-page .try-program p { font-size: 13px }
+  .try-cover .mini-cover { width: 60px; height: 76px }
+  .try-label { font-size: 10px; letter-spacing: .04em }
+  .try-page .program-browse { font-size: 12px }
+  .equipment-row { gap: 12px }
+  .asr-input input { font-size: 16px }
+}
+@media (max-width: 365px) {
+  .primary-tabs, .wb-tabs.primary-tabs { padding-inline: 12px }
+  .primary-tabs button, .wb-tabs.primary-tabs button { font-size: 12px }
+  .try-meta .plain { font-size: 12px }
+  .try-page .try-meta { gap: 10px }
+  .equipment-row strong { font-size: 15px }
+  .equipment-row { gap: 10px }
+  .equipment-row img { width: 60px }
+}
+@media (max-width: 565px), (min-width:801px) and (max-width:1050px) {
+  .camera .switchbar > button, .camera .switchbar .peripheral-toggle { padding: 0 6px; font-size: 12px; gap: 4px }
+  .camera .switchbar .peripheral-toggle svg:first-child { display: none }
+  .camera .square { width: 29px }
+  .camera .switchbar > button > svg { display: none }
+  .camera .separator { display: none }
+}
+@media (max-width: 403px) {
+  .stage .camera .switchbar > button, .stage .camera .switchbar .peripheral-toggle { padding: 0 4px; font-size: 11px }
+  .stage .camera .square { width: 26px }
+  .stage .camera { gap: 1px }
+  .camera .switchbar { gap: 0 }
+  .stage .camera .peripheral-toggle > svg { display: none }
+}
+@media (max-width: 355px) {
+  .stage .camera .switchbar > button, .stage .camera .switchbar .peripheral-toggle { padding-inline: 3px }
+}

@@ -301,7 +301,7 @@ export function setupTape(
         !stream &&
         m.ttyMode !== 'off' &&
         !(activity === 'read' && reel.destination === 'load' && (m.running || disconnected))
-      text('cpu', disconnected ? 'Select Line' : recording || m.running ? 'Console' : 'Run CPU')
+      text('cpu', disconnected ? 'Select Line' : recording || m.running ? 'Try it' : 'Run CPU')
       text(
         'operation',
         jammed
@@ -309,7 +309,7 @@ export function setupTape(
           : recording
             ? 'Type locally or run a printing program. Stop to keep the tape.'
             : stream
-              ? 'Device 04 · one frame per input request. Check the result in Console.'
+              ? 'Device 04 · one frame per input request. Check the result in Try it.'
               : activity === 'punch'
                 ? 'Punching source. Stop keeps a partial strip.'
                 : routes[reel.destination][1],

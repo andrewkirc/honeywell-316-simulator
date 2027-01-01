@@ -13,7 +13,7 @@ Press **Run**. The printer writes `HELLO FROM THE PDP-8/E!` and the accumulator 
 | Vault 8 | Type digits from 0 to 7. Use the hints to open the vault. The first key samples a running counter. |
 | Switch register to octal | Set the twelve switches and run. The printer groups them into four digits. |
 | Teletype echo | Type a line and press Return. The program polls keyboard and printer flags. |
-| Paper tape duplicator | Select **Observatory** under **Tapes**, choose **Record device**, then **Run**. After the halt, **Stop tape** mounts the copy. |
+| Paper tape duplicator | Select **Observatory** under **Peripherals → Paper tape**, choose **Record device**, then **Run**. After the halt, **Stop tape** mounts the copy. |
 | Star chart | Run the nested loops that draw a nine-line diamond. This is also the first RIM reel. |
 | Catch the counter | At 100,000 instructions per second, try to freeze AC at 0010 with Return. Other keys trigger a brief interrupt and resume the count. |
 

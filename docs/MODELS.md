@@ -1,6 +1,6 @@
 # How the museum reconstructs its hardware
 
-The gallery portraits, interactive machines and downloadable GLBs use the same original Three.js geometry. Each gallery card frames one computer for identification. Open **Overview** or **Setup** to compare equipment at a common physical scale. One scene unit is five inches. The year on the card identifies the computer design. An installation can include later accessories.
+The gallery portraits, interactive machines and downloadable GLBs use the same original Three.js geometry. Each gallery card frames one computer for identification. Open **Setup** to compare equipment at a common physical scale. One scene unit is five inches. The year on the card identifies the computer design. An installation can include later accessories.
 
 ## Honeywell 316 pedestal
 
@@ -8,7 +8,7 @@ The Computer History Museum records [object X579.85](https://www.computerhistory
 
 The [museum's pedestal photograph](https://commons.wikimedia.org/wiki/File:1969_Neiman_Marcus_Kitchen_Computer.jpg) and [Valerie Aurora's photographs](https://valerieaurora.org/kitchen.html) show a dark continuous window and an expanded-metal vent underneath. The [panel close-up](https://commons.wikimedia.org/wiki/File:Detail_form_the_Honeywell_Kitchen_Computer_(5900036923).jpg) shows the individual amber lens carriers, the isolated first bit, groups of three, ivory paddles and black-edged register buttons. The [operator's manual, tables 1-2 and 1-3](https://bitsavers.trailing-edge.com/pdf/computerControlCompany/series16/h316/70130072165F_S16_Oper_Nov73.pdf#page=10) helps interpret their functions. The simulator keeps its teaching shortcuts for hand entry. It displays the current register and run state without reproducing every internal lamp circuit.
 
-Select **316** or click the pedestal to inspect the cabinet. Drag up or down to see the underside. The flare profile, enamel, small clearances, vent pattern, underside of the rear overhang and the rear cable fittings are estimated. The menu cards, pencil, cookbooks and recipes are museum-created props and software.
+Select **Computer** or click the pedestal to inspect the cabinet. Drag up or down to see the underside. The flare profile, enamel, small clearances, vent pattern, underside of the rear overhang and the rear cable fittings are estimated. The menu cards, pencil, cookbooks and recipes are museum-created props and software.
 
 The [seven-track transport notes](../machines/h316/DRIVE.md) distinguish the illustrated configuration from the documented operating commands.
 

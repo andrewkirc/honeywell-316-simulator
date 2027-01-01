@@ -1,4 +1,4 @@
-import { H316, assemble, type Image, oct } from './cpu'
+import { H316, assemble, disassemble, type Image, oct } from './cpu'
 import { Paper, menuPrintout } from './paper'
 import { TapeDeck } from './paper-tape'
 import { menuForCode, type Menu } from '../machines/h316/programs/lessons'
@@ -21,6 +21,13 @@ export class Machine {
   onImpression?: (frame: number) => void
   power = true
   running = false
+  readonly breakpoints = new Set<number>()
+  readonly trace: string[] = []
+  tracing = false
+  private stoppedAt?: number
+  get atBreakpoint() {
+    return !this.running && this.stoppedAt === this.cpu.pc && this.breakpoints.has(this.cpu.pc)
+  }
   program: Job = 'chase'
   image!: Image
   register = 0
@@ -65,6 +72,7 @@ export class Machine {
     if (id === 'custom') this.custom = source
     this.image = next
     this.program = id
+    this.breakpoints.clear()
     this.reset()
   }
   reset() {
@@ -82,6 +90,8 @@ export class Machine {
   }
   private initialize() {
     this.running = false
+    this.stoppedAt = undefined
+    this.trace.length = 0
     this.register = this.mode = 0
     this.menu = this.submitted = undefined
     this.phase = 'ready'
@@ -179,10 +189,23 @@ export class Machine {
     this.execute()
   }
   tick(count: number) {
-    for (let i = 0; i < count && this.running; i++) this.execute()
+    for (let i = 0; i < count && this.running; i++) {
+      // Resume through the stopped instruction once, even in a one-word loop.
+      if (this.breakpoints.has(this.cpu.pc) && this.stoppedAt !== this.cpu.pc) {
+        this.stoppedAt = this.cpu.pc
+        this.pause()
+        break
+      }
+      this.execute()
+    }
   }
   private execute() {
     const c = this.cpu
+    this.stoppedAt = undefined
+    if (this.tracing) {
+      this.trace.unshift(oct(c.pc, 4) + '  ' + disassemble(c.memory[c.pc], c.pc))
+      if (this.trace.length > 24) this.trace.pop()
+    }
     c.step()
     this.buffer = c.memory[c.pc]
     this.phase = c.halted ? 'halted' : 'paused'

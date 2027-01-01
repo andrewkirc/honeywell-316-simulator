@@ -100,9 +100,9 @@
         </button>
         <div class="camera">
           <div class="switchbar">
-            <button id="overview" aria-pressed="true"><i data-i="box"></i>Overview</button>
-            <button id="pedestal" title="Inspect the Honeywell 316" aria-pressed="false"><i data-i="cpu"></i>316</button>
-            <button id="panel" aria-pressed="false"><i data-i="panel"></i>Front panel</button>
+            <button id="pedestal" title="Inspect the Honeywell 316" aria-pressed="false"><i data-i="box"></i>Computer</button>
+            <button id="panel" aria-pressed="false"><i data-i="panel"></i>Panel</button>
+            <button id="overview" aria-pressed="true"><i data-i="cable"></i>Setup</button>
             <button id="book" title="Cookbook" hidden aria-pressed="false">
               <i data-i="book"></i>Cookbook
             </button>
@@ -126,28 +126,43 @@
       </section>
 
       <aside>
-        <nav aria-label="Simulator tools">
-          <button data-tab="history" hidden><i data-i="history"></i>History</button>
-          <button data-tab="console" aria-pressed="true"><i data-i="console"></i>Console</button>
-          <button data-tab="memory"><i data-i="memory"></i>Memory</button>
-          <button data-tab="editor"><i data-i="code"></i>Editor</button>
-          <button data-tab="tape"><i data-i="tape"></i>Tape</button>
+        <nav class="primary-tabs" aria-label="Exhibit">
+          <button data-tab="history" hidden>History</button>
+          <button data-tab="console" aria-pressed="true">Try it</button>
+          <button data-tab="peripherals">Peripherals</button>
+          <button data-tab="workbench">Workbench</button>
         </nav>
         <div id="content">
-          <section id="console" class="page">
-            <div class="row program-tools">
-              <h2><button class="program-browse" id="browse" aria-haspopup="dialog"><i data-i="library"></i>Program library</button></h2>
-              <button class="plain drive-button" id="open-drive" aria-haspopup="dialog"><i data-i="drive"></i>Drive</button>
-              <button class="plain program-share" id="share" aria-haspopup="dialog"><i data-i="share"></i>Share</button>
+          <section class="page" id="debugger" hidden aria-label="Honeywell 316 debugger">
+            <div class="debug-run">
               <span id="status" role="status"></span>
+            <div class="row clock">
+              <label for="speed">Speed</label
+              ><input type="range" id="speed" min="0" max="8" value="4" step="1" />
+              <output for="speed" id="rate" title="Instructions per second">24 IPS</output>
             </div>
-            <div class="picker">
+            </div>
+          </section>
+          <section id="console" class="page try-page">
+            <div class="row program-tools">
+              <span class="try-label">Current program</span>
+              <button class="program-browse" id="browse" aria-haspopup="dialog"><i data-i="library"></i>Browse programs</button>
+            </div>
+            <div class="picker try-program">
+              <span class="try-cover" id="glyph"></span>
               <button class="program-pick" id="pick" aria-expanded="false" aria-controls="list">
-                <span class="glyph" id="glyph"></span><span id="title"></span><i data-i="down"></i>
+                <span id="title"></span><i data-i="down"></i>
               </button>
               <div class="program-list" id="list" hidden></div>
+              <p class="desc" id="desc"></p>
             </div>
-            <p class="desc" id="desc"></p>
+            <div id="try-prompt"></div>
+            <div class="try-run"></div>
+            <div class="row try-meta">
+              <span class="try-state" role="status"></span>
+              <button class="plain drive-button" id="open-drive" aria-haspopup="dialog"><i data-i="drive"></i>Drive</button>
+              <button class="plain program-share" id="share" aria-haspopup="dialog"><i data-i="share"></i>Share</button>
+            </div>
             <div id="extra"></div>
             <button id="print-status" class="plain" hidden>
               <i data-i="printer"></i><span></span><i data-i="right"></i>
@@ -155,20 +170,16 @@
             <button id="tape-status" class="plain" hidden>
               <i data-i="tape"></i><span></span><i data-i="right"></i>
             </button>
-            <div class="row transport">
+            <div class="row transport try-controls">
               <button id="run" class="primary"><i data-i="play"></i>Run</button>
               <button id="step" class="outline" title="Execute one instruction">
                 <i data-i="step"></i>Step
               </button>
               <button id="reset" class="outline" title="Reload the program">
-                <i data-i="reset"></i>Reset
+                <i data-i="reset"></i>Restart
               </button>
             </div>
-            <div class="row clock">
-              <label for="speed">Speed</label
-              ><input type="range" id="speed" min="0" max="8" value="4" step="1" />
-              <output for="speed" id="rate" title="Instructions per second">24 IPS</output>
-            </div>
+            <div id="echo-keys" hidden></div>
             <div id="error" hidden role="alert"></div>
             <hr />
             <div class="row">
@@ -197,6 +208,8 @@
               </div>
             </div>
             <hr />
+            <details class="panel-more">
+              <summary>Processor registers</summary>
             <div class="row">
               <h2>Registers</h2>
               <div class="switchbar radix">
@@ -205,7 +218,15 @@
               </div>
             </div>
             <div id="registers"></div>
+            </details>
+        <div class="row panel-meta">
+          <button id="power" aria-pressed="true" title="Toggle power">
+            <i data-i="power"></i><span>Power on</span>
+          </button>
+          <span id="count"></span>
+        </div>
           </section>
+          <section class="page peripherals" id="peripherals" hidden aria-label="Peripherals"></section>
           <section class="page" id="tape" hidden aria-label="Honeywell 316 paper tape">
             <div class="row">
               <h2>H316 · Paper tape</h2>
@@ -378,12 +399,7 @@
           </section>
           <article class="page machine-history" id="history" aria-label="Computer history" hidden></article>
         </div>
-        <footer>
-          <button id="power" aria-pressed="true" title="Toggle power">
-            <i data-i="power"></i><span>Power on</span>
-          </button>
-          <span id="count"></span>
-        </footer>
+
       </aside>
     </main>
     <dialog id="library-dialog" aria-labelledby="library-heading">
@@ -544,12 +560,12 @@
         </p>
         <h4>Games and the program library</h4>
         <p>
-          Open <strong>Program library</strong> in Console to browse games and demonstrations. Load a game,
+          In <strong>Try it</strong>, choose <strong>Browse programs</strong> to see games and demonstrations. Load a game,
           press Run and follow the printed prompts. In the new teletype games, enter one digit at a time on
-          the console, keyboard or 3D ASR-33. No Return is needed. Use Reset to start over.
+          the screen, keyboard or 3D ASR-33. No Return is needed. Use Restart to start over.
         </p>
         <p>
-          Save your own listings from Editor with <strong>Save to library</strong>. Choose <strong>Share</strong>
+          Save your own listings from Workbench → Editor with <strong>Save to library</strong>. Choose <strong>Share</strong>
           and <strong>Copy link</strong> to share the source, author and notes. Anyone with the link can read them.
           Open a shared listing to review it before loading. The link leaves out core edits, paper and game progress.
         </p>
@@ -561,14 +577,14 @@
         </p>
         <p>
           Run <strong>Teletype greeting</strong> to watch the ASR-33 print each character the computer sends.
-          In <strong>Teletype</strong>, click the paper or choose <strong>Read paper</strong> to finish, save,
+          In <strong>Peripherals → ASR-33 Teletype</strong>, click the paper or choose <strong>Read paper</strong> to finish, save,
           print or replace the roll. The last 400 lines stay on the roll across resets and program changes.
           The simulator also prints a readable copy of each menu, guess and Fibonacci result. These are
           teaching aids. The Light chaser uses only the lamps.
         </p>
         <h4>Magnetic tape drive</h4>
         <p>
-          Select the tall cabinet in Overview or choose Drive below the model. Click a reel to open the
+          Select the tall cabinet in Setup or choose Peripherals → Magnetic tape drive. Click a reel to open the
           media controls. Mount a listing from the program library, open an image or start with a blank reel.
           Rewind and Protect on the cabinet pause the CPU before moving the tape or changing write protection.
           Save image to keep your work. The ASR-33 uses a separate paper tape.
@@ -591,10 +607,10 @@
           service keys are decorative.
         </p>
         <h4>Magnetic reel</h4>
-        <p>Open Drive in Console to mount a blank reel or a SIMH reel image. In Program library choose Mount reel to make a copy of a listing. Write editor appends another listing. Inspect data to try a CPU read from the reel. Save image before closing the page.</p>
+        <p>Open Drive in Try it to mount a blank reel or a SIMH reel image. In Program library choose Mount reel to make a copy of a listing. Write editor appends another listing. Inspect data to try a CPU read from the reel. Save image before closing the page.</p>
         <h4>Paper tape</h4>
         <p>
-          Open <strong>Tape</strong> or click the reader beside the keyboard. Try the
+          Open <strong>Peripherals → Paper tape</strong> or click the reader beside the keyboard. Try the
           <strong>Bell &amp; printer test</strong> first. Choose <strong>Print listing</strong> to hear the
           mechanism, then <strong>Read paper</strong> to see the message. The red window follows each frame in
           binary, octal and ASCII. The small holes advance the paper.
@@ -603,7 +619,7 @@
           <summary>Load, punch and save tapes</summary>
           <p>
             Set the selector to Line. Choose a program tape and press <strong>Load program</strong>. At the
-            end of the tape the simulator assembles the source and replaces core. Press Run in Console. Use 8×
+            end of the tape the simulator assembles the source and replaces core. Press Run in Try it. Use 8×
             or Finish to skip the wait on long listings.
           </p>
           <p>
@@ -626,7 +642,7 @@
         <details>
           <summary>Mechanical recordings and credits</summary>
           <p>
-            To check sound, turn up media volume and tap Step. Safari on iOS 17 or later can play the
+            To check sound, turn up media volume and tap Step in Workbench → Debugger. Safari on iOS 17 or later can play the
             simulator in Silent Mode. This may pause other audio. If a call interrupts playback, tap a
             control to resume.
           </p>
@@ -653,11 +669,12 @@
         <h4>First run</h4>
         <p>
           Press <strong>Run</strong> to start the light chaser. Flip sense switch 1 to change direction. Press
-          <strong>Pause</strong>, then <strong>Step</strong> to execute one instruction. Reset reloads the
-          selected program, including its original data.
+          <strong>Pause</strong>, then open <strong>Workbench → Debugger</strong> and choose <strong>Step</strong> to execute one instruction. Restart reloads the
+          selected program, including its original data. In Debugger you can adjust speed or enter an octal
+          address and choose <strong>Set breakpoint</strong>. Trace records the last 24 instructions.
         </p>
         <p>
-          Drag the model to rotate it. Use the wheel or pinch to zoom. In <strong>Front panel</strong>, click
+          Drag the model to rotate it. Use the wheel or pinch to zoom. In <strong>Panel</strong>, click
           any of the 16 data keys to toggle a bit while paused. Bit 1 on the left is the sign bit. The
           rightmost bit is worth one. Each group of three after the first bit is an octal digit.
         </p>
@@ -684,7 +701,7 @@
           <p>
             The mode lever cycles through RUN, SI and MA. The Start button runs, executes one instruction or
             accesses core according to that setting. In MA, set an address in P/Y. Select M. Set FETCH to read
-            or STORE to write. Set P+1 to increment the address first. Press Start. The sidebar Run and Step
+            or STORE to write. Set P+1 to increment the address first. Press Start. Run and Step in Debugger
             shortcuts select their respective modes automatically.
           </p>
           <p>
@@ -696,7 +713,7 @@
         <details>
           <summary>Writing your own program</summary>
           <p>
-            In Editor, choose Load example, then Assemble &amp; load. Run the program and look at A in
+            In Workbench → Editor, choose Load example, then Assemble &amp; load. Run the program and look at A in
             decimal. The example adds 30 and 12. Choose .asm to download the source before switching programs. Open
             file reads a saved text or assembly file.
           </p>
@@ -744,7 +761,7 @@
         <p class="keys">
           Honeywell 316 Simulator · v1.2.0<br />
           Outside the Teletype and Tape views<br /><kbd>Space</kbd> Run / pause <kbd>S</kbd> Step
-          <kbd>1</kbd> Overview <kbd>2</kbd> Panel <kbd>3</kbd> Teletype <kbd>4</kbd> Pedestal
+          <kbd>1</kbd> Setup <kbd>2</kbd> Panel <kbd>3</kbd> Teletype <kbd>4</kbd> Pedestal
         </p>
       </div>
     </dialog>
@@ -804,8 +821,8 @@
       </div>
       <div class="body">
         <p>Choose a computer to start with its <strong>History</strong>. Select <strong>View in 3D</strong> to inspect an accessory, or expand <strong>Sources</strong> to find the original documents. Links open online in a new tab.</p>
-        <p>Switch to <strong>Console</strong> and press <strong>Run</strong> to start the loaded program. Select a front panel to operate its switches, or use the equivalent controls beside the model.</p>
-        <p>Each computer lists its own <strong>Programs</strong> and <strong>Tapes</strong> when available. Use the controls on its card to go straight there. The same tape reader can serve different computers, but the recorded instructions and boot formats can differ.</p>
+        <p>Switch to <strong>Try it</strong> and press <strong>Run</strong> to start the loaded program. Select a front panel to operate its switches, or use the equivalent controls beside the model.</p>
+        <p>Each computer lists its own <strong>Programs</strong> and <strong>Peripherals</strong> when available. Use the controls on its card to go straight there. The same tape reader can serve different computers, but the recorded instructions and boot formats can differ.</p>
         <p>Select <strong>3D Museum of Computing</strong> in the top bar to return to the computer list. The three built-in computers pause and keep their memory, paper, tape and editor drafts while you visit another. Save your source before closing the page.</p>
         <p>Want to add a computer? A description and credit are enough for a first exhibit. Add a picture or a standalone simulator when it’s ready.</p>
         <a href="https://github.com/andrewkirc/honeywell-316-simulator" target="_blank" rel="noopener noreferrer">Project on GitHub</a>
