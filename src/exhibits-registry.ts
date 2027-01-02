@@ -1,10 +1,17 @@
 export type MachineTool = 'programs' | 'tapes'
 
 // Only reviewed modules linked into the app can use the museum's document.
-export const builtIns = ['h316', 'pdp8e', 'altair-8800', 'imsai-8080'] as const
+export const panelIds = ['h316', 'pdp8e', 'altair-8800', 'imsai-8080'] as const
+export const microIds = ['pet-2001', 'apple-ii', 'osborne-1', 'c64'] as const
+export const builtIns = [...panelIds, ...microIds] as const
 
-const views = ['printer', 'tape', 'transport', 'cable', 'crt'] as const
+const panelViews = ['printer', 'tape', 'transport', 'cable', 'crt'] as const
+const views = [...panelViews, 'keyboard', 'controller', 'inside', 'media1', 'packed'] as const
+export type PanelView = typeof panelViews[number]
 export type HistoryView = typeof views[number]
+export function panelView(view: HistoryView): view is PanelView {
+  return panelViews.some(v => v === view)
+}
 export interface HistorySection {
   title: string
   text: string
@@ -25,13 +32,15 @@ export interface Exhibit {
   memory?: string
   color?: 'coral' | 'ochre' | 'blue' | 'green'
   intro?: string
+  collection?: string
+  keywords?: string
   history?: HistorySection[]
   poster?: string
   html?: string
   tools?: MachineTool[]
 }
 
-const limits = { name: 56, summary: 240, author: 80, license: 120, memory: 30, intro: 120 }
+const limits = { name: 56, summary: 240, author: 80, license: 120, memory: 30, intro: 120, collection: 40, keywords: 240 }
 const fields = new Set([...Object.keys(limits), 'version', 'year', 'bits', 'source', 'color', 'tools', 'history'])
 const reserved = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/
 
@@ -92,6 +101,8 @@ function readManifest(id: string, value: unknown): Exhibit {
     id, version: 1, name: text('name'), summary: text('summary'), author: text('author'), license: text('license'),
   }
   if ('intro' in m) entry.intro = text('intro')
+  if ('collection' in m) entry.collection = text('collection')
+  if ('keywords' in m) entry.keywords = text('keywords')
   if ('history' in m) entry.history = readHistory(id, m.history)
   if ('memory' in m) entry.memory = text('memory')
   if ('tools' in m) {

@@ -41,6 +41,8 @@ Use the terms that actually cover your contribution. Supply attribution and any 
 | --- | --- |
 | `intro` | One sentence about the computer’s historical significance, up to 120 characters. Both gallery layouts fall back to the summary. |
 | `history` | Optional list of sections with sources for the computer and its accessories. |
+| `collection` | Up to 40 characters. Reuse Minicomputers, Hobbyist, Personal or Portable when appropriate. A new value adds a filter. Missing values appear under Other. |
+| `keywords` | Up to 240 characters of search aliases, makers, processors and compatible accessories. Separate words with spaces. The search also covers names, IDs, dates, memory, summaries and historical text. |
 | `year` | Positive integer up to 9999. Omit it for fictional or undated machines. Cards sort by year, then ID. |
 | `bits` | Positive integer for the machine word size when applicable. |
 | `memory` | Description up to 30 characters, such as `4K words`. |
@@ -48,7 +50,7 @@ Use the terms that actually cover your contribution. Supply attribution and any 
 | `source` | HTTPS reference for an exhibit. Include primary documentation in your submission when available. |
 | `tools` | Optional shortcuts on a working machine. Use `["programs"]`, `["tapes"]` or both. Omit this for a display exhibit. |
 
-The folder ID, poster and runnable page come from the filesystem. The built-in IDs `h316`, `pdp8e`, `altair-8800` and `imsai-8080` belong to reviewed modules. Do not put a guest `index.html` under those IDs.
+The folder ID, poster and runnable page come from the filesystem. The [built-in IDs](src/exhibits-registry.ts) belong to reviewed modules. Do not put a guest `index.html` under those IDs.
 
 ## Write a History tab
 
@@ -68,6 +70,16 @@ For a computer with a front panel and serial devices, see [the Altair](machines/
 2. You can omit `makeModel` while the art is in progress. The workbench displays a poster or the stock card and keeps the console controls active. When ready, export a Three.js model with a group and an update function. Put the front at Z = 0 facing +Z and the base at Y = 0. The tabletop models use [a 1,260-point drawing grid](src/model-parts.ts) scaled to 6.3 units across. Give each interactive mesh a matching `userData.action`. The shared viewer fits the physical width to the existing 22-inch teletype and zooms separately for controls.
 3. Reserve the ID in [exhibits-registry.ts](src/exhibits-registry.ts) and register the factories, real width and depth in inches, panel center in drawing-scale units, dialect and device notes in [builtins.ts](src/builtins.ts). This code runs in the host document and requires source review. Manifests alone cannot register executable host code.
 4. Try `#your-id`, `#your-id/program=hello` with a real program ID and a custom shared source. Check that leaving the console pauses execution and preserves unfinished work. Verify the geometry alongside the teletype, especially if the original drawing was normalized for a standalone view.
+
+### Computers with their own video hardware
+
+See [the PET](machines/pet-2001) for a compact example. Its processor writes to screen RAM. The same canvas supplies the 3D glass, **Try it** and the enlarged view. No WebGL calls belong in the processor or video bus.
+
+1. Implement [Micro](src/micro.ts) with `createMachine()`, a memory map, keyboard input, a raster and a text description. Supply listings under `programs/` and a focused test in your folder. The [6502](docs/6502.md) and [Z80](docs/Z80.md) each include an assembler and disassembler.
+2. Register the ID in `microIds` and a reviewed entry in [micros.ts](src/micros.ts). Add the category and alias fields to the manifest. History views include `crt`, `keyboard`, `controller`, `transport`, `media1`, `cable`, `inside` and `packed`. Match every equipment item to a camera and a cited passage.
+3. Return a [MicroModel](src/micro.ts) from `makeModel(screen)`. One world unit represents five inches. Aim the positive Z axis at the visitor. The viewer maps crt to screen, cable to rear, and transport to media0. Use key-65 for A, media-0 for the first drive and screen to focus the display. Supply touch and keyboard alternatives for new hardware.
+4. The [storage bridge](src/micro-drive.ts) shares 256-byte blocks between the program and controls. Include a read example and document any host shortcuts. Use cassette, floppy, magazine or listing as the program medium. Test the library, image round trip, malformed source, power and keyboard with the [microcomputer smoke suite](tests/micro-smoke.mjs).
+5. Run `npm run posters -- your-id` for the poster and peripheral thumbnails. Include an entry in [the export list](scripts/export.mjs) for a downloadable GLB. Check its textures, physical scale and opening program.
 
 ### Serial terminals
 

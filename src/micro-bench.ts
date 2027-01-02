@@ -1,0 +1,457 @@
+import type { BenchUI, Museum, Page } from './workbench'
+import type { Exhibit, HistoryView, MachineTool } from './exhibits-registry'
+import type { MicroState } from './micro'
+import type { MicroDefinition } from './micros'
+import { Execution } from './session'
+import { mediaFor } from './micro-drive'
+import { microView } from './micro-view'
+import { controls, equipmentPanel } from './micro-controls'
+import { setPoster } from './placeholder'
+import { renderHistory } from './history'
+import { setupWorkTools } from './work-tools'
+import { programArt, runTools } from './exhibit-ui'
+import { benchLibrary } from './bench-library'
+import { debuggerUI } from './bench-debug'
+import './micro.css'
+
+function keyName(code: number) {
+  const keys: Record<number,string> = { 8: 'Delete', 13: 'Return', 27: 'Escape', 28: 'Left', 29: 'Right', 30: 'Up', 31: 'Down', 32: 'Space' }
+  return keys[code] ?? (code >= 32 && code <= 126 ? String.fromCharCode(code) : 'Key ' + code)
+}
+
+export function microBench(app: Museum, entry: Exhibit, def: MicroDefinition, back: () => void,
+  home: HTMLAnchorElement, template: string) {
+  const { icon, mechanics } = app
+  const machine = def.createMachine()
+  const drives = mediaFor(entry.id, def, machine)
+  let unit = 0
+  const state: MicroState = {
+    power: true, running: false, paddle: 128, joystick: 0, open: false,
+    media: drives.map(d => ({ mounted: d.mounted, active: false, position: 0, writing: false })),
+  }
+  machine.tone = (f,t,w) => mechanics.tone(f,t,w)
+  const s = new Execution({
+    radix: 16, wordBits: 8, addressBits: 16, memory: machine.memory, programs: machine.programs,
+    get drive() { return drives[unit] }, get power() { return state.power },
+    get pc() { return machine.pc }, set pc(value: number) { machine.pc = value },
+    get running() { return machine.running }, set running(value: boolean) { machine.running = value },
+    registers: () => machine.registers(), load: image => machine.load(image),
+    assemble: text => machine.assemble(text), disassemble: at => machine.disassemble(at),
+    deposit: machine.deposit?.bind(machine), step: () => machine.step(),
+    action(name) {
+      if (name === 'stop') machine.running = false
+      else if (state.power && name === 'run') machine.running = true
+      else if (state.power && name === 'step') machine.step()
+    },
+  })
+  const root = document.createElement('dialog')
+  root.className = 'workbench micro'
+  root.dataset.computer = entry.id
+  root.setAttribute('aria-label', entry.name)
+  root.innerHTML = template
+  document.body.append(root)
+  const get = <T extends HTMLElement = HTMLElement>(q: string) => root.querySelector<T>(q)!
+  const el = <T extends HTMLElement = HTMLElement>(key: string) => get<T>('[data-el="' + key + '"]')
+  const cmd = (key: string) => get<HTMLButtonElement>('[data-cmd="' + key + '"]')
+  const mark = (key: string, on: boolean) => cmd(key).setAttribute('aria-pressed', String(on))
+  home.dataset.cmd = 'gallery'
+  get('.wb-top h1').append(home)
+  const canvas = el<HTMLCanvasElement>('canvas')
+  const bar = get('.wb-views')
+  bar.innerHTML = `
+    <button data-cmd="cabinet"><i data-icon="box"></i>Computer</button>
+    <button data-cmd="screen"><i data-icon="crt"></i>Screen</button>
+    <button data-cmd="keys"><i data-icon="keyboard"></i>Keyboard</button>`
+  get('.wb-panel').remove()
+  get('.panel-more').remove()
+  cmd('restart').title = 'Reload this program and reset the processor'
+  cmd('encode').textContent = def.cassette ? 'Cassette' : 'Disk'
+  cmd('drive').replaceChildren(icon(def.cassette ? 'cassette' : 'drive'), def.cassette ? 'Cassette' : 'Disk')
+  const panel = get('.try-printer')
+  panel.innerHTML = `
+    <div class="micro-bar"><button class="plain" data-cmd="power"><i data-icon="power"></i>Power</button>
+    <button class="plain" data-cmd="enlarge"><i data-icon="maximize"></i>Enlarge</button></div>
+    <div class="micro-station">
+      <div class="micro-glass"><canvas role="img" tabindex="0" data-el="video"></canvas></div>
+      <div class="micro-controls"></div>
+      <form class="wb-row" data-el="keys">
+        <input data-el="key" aria-label="Computer keyboard" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false">
+        <button class="outline">Return</button>
+      </form>
+      <details class="micro-transcript"><summary>Read screen text</summary><pre></pre></details>
+    </div>`
+  const input = el<HTMLInputElement>('key')
+  input.placeholder = 'Type on the ' + entry.name
+  const video = el<HTMLCanvasElement>('video')
+  video.width = machine.width
+  video.height = machine.height
+  const g = video.getContext('2d', { alpha: false })!
+  const station = get('.micro-station')
+  const expanded = document.createElement('dialog')
+  expanded.className = 'micro-expanded'
+  expanded.innerHTML = '<div class="row modal-title"><h3></h3><button data-cmd="toggleRun" class="plain"></button><button data-cmd="shrink" aria-label="Close display"><i data-icon="x"></i></button></div>'
+  expanded.querySelector('h3')!.textContent = entry.name
+  root.append(expanded)
+  const guide = el<HTMLDialogElement>('guide')
+  get('.wb-modal .body').innerHTML = `
+    <p data-el="intro"></p><h4>Start here</h4>
+    <p>Choose Try it and Run program. Tap the program title to switch activities, or Browse programs to see the packages and instructions. Select Enlarge for a larger display. Use your keyboard, tap the keys on the 3D model or type in the field below the screen.</p>
+    <p data-el="extra"></p>
+    <h4>Programming</h4><p data-el="syntax"></p>
+    <p>Workbench opens the listing. Assemble &amp; load resets the processor. Use Memory to inspect and deposit bytes in hexadecimal. In Debugger, set a breakpoint before an instruction, step through the code or trace the last 24 instructions.</p>
+    <h4>Display and input</h4><p data-el="devices"></p>
+    <h4>Storage</h4><p data-el="drive-help">Peripherals opens the media controls. The first drive contains the museum programs. Mount a blank medium and write the editor listing, or mount a copy from the library. Choose Save image to keep your work. The museum uses .mcm images with 256-byte blocks. These hold original listings and data. The simulator does not boot commercial disks or run a system ROM.</p>
+    <a data-el="reference" target="_blank" rel="noopener noreferrer">Historical reference</a>`
+  el('intro').textContent = entry.summary
+  el('extra').textContent = def.controller === 'joystick' ? 'Use the arrow keys and Space, or hold a direction and Fire below the display.' :
+    def.controller === 'paddle' ? 'Use the slider or left and right arrows to turn the paddle. Press Space or Fire for the button.' :
+    def.case === 'pack' ? 'Pack the computer with the Case button. Select either drive in Peripherals to change disks. The selected drive remains active for library and editor controls.' :
+    'Choose Inside the PET in Peripherals to lift the hood. Use the recorder controls to return to the first listing.'
+  el('syntax').textContent = machine.syntax
+  el('devices').textContent = machine.devices
+  el('dialect').textContent = def.dialect + ' · Hex'
+  el<HTMLAnchorElement>('reference').href = entry.source ?? entry.history![0].sources[0].url
+  const caseButton = cmd('cable')
+  caseButton.dataset.cmd = 'case'
+  caseButton.hidden = !def.case
+  caseButton.title = def.case === 'pack' ? 'Pack or unpack the computer' : 'Lift or close the hood'
+  const cameraKeys = ['cabinet','screen','keys']
+  const choices = el('choices')
+  const shell = get('.wb-controls')
+  let page: Page = 'history', view = 'cabinet'
+  let viewer: ReturnType<typeof microView> | undefined
+  let raf = 0, last = 0, toast = 0, release = 0, shift = false, ctrl = false
+  let lastKey: number | undefined
+  function notice(msg: string) {
+    const target = el('notice')
+    target.textContent = msg
+    target.hidden = false
+    clearTimeout(toast)
+    toast = window.setTimeout(() => { target.hidden = true }, 3700)
+  }
+  function attempt(fn: () => void) {
+    try { fn() } catch (e) { notice((e as Error).message) }
+    sync()
+  }
+  const on = (key: string, fn: () => void) => { cmd(key).onclick = () => attempt(fn) }
+  const ui: BenchUI = {
+    el, cmd, on, notice, showPage, sync, unit: () => unit, focusTape() {},
+    preview: () => viewer?.preview(unit, () => look(unit ? 'media1' : 'transport')),
+  }
+  const debug = debuggerUI(ui, s)
+  const library = benchLibrary(ui, s, entry, app)
+  get('[data-page=tapes]').remove()
+  const tools = setupWorkTools(root, mode => showPage(mode === 'memory' ? 'debug' : mode))
+  const execution = runTools(root, icon, cmd('go'), () => attempt(() => s.pause()))
+  const devices = equipmentPanel(root, entry.id, def, drives, icon,
+    device => attempt(() => showPage('peripherals', device)), key => attempt(() => physical(key)))
+  const controller = controls(root, def, machine, state, type, () => viewer?.invalidate())
+  for (const target of root.querySelectorAll<HTMLElement>('[data-icon]')) target.replaceWith(icon(target.dataset.icon!))
+  for (const b of root.querySelectorAll('button[title]')) if (!b.textContent?.trim()) b.setAttribute('aria-label', b.getAttribute('title')!)
+  function look(next: string) {
+    view = next
+    state.open = next === 'inside' || next === 'packed'
+    if (next === 'transport' || next === 'media1') unit = next === 'media1' ? 1 : 0
+    viewer?.look(next)
+    devices.mark(next)
+    for (const key of cameraKeys) mark(key, ({ screen: 'crt', keys: 'keyboard', cabinet: 'cabinet' })[key] === next)
+    if (def.case) caseButton.replaceChildren(icon(def.case === 'pack' ? 'box' : 'cpu'),
+      def.case === 'pack' ? state.open ? 'Unpack' : 'Pack case' : state.open ? 'Close hood' : 'Lift hood')
+    const media = next === 'transport' || next === 'media1'
+    cmd('media').hidden = !media
+    el('driveName').textContent = drives[unit].format.label
+    el('hint').hidden = media || (state.open && innerWidth < 540)
+    if (viewer) el('hint').textContent = next === 'keyboard' ? 'Tap any key or type on your keyboard' : 'Drag to rotate · Scroll or pinch to zoom'
+    el('tip').hidden = true
+  }
+  function showPage(next: Page, device?: HistoryView) {
+    page = next
+    devices.collapse()
+    library.closeList()
+    const primary = ['editor','debug','debugger'].includes(next) ? 'workbench' : next
+    for (const key of ['history','console','peripherals','workbench']) mark(key, primary === key)
+    for (const pane of root.querySelectorAll<HTMLElement>('[data-page]')) {
+      pane.hidden = pane.dataset.page !== (next === 'debugger' ? 'debug' : next)
+      if (!pane.hidden) pane.scrollTop = 0
+    }
+    tools(next)
+    execution.show(next)
+    get('.debug-run').hidden = next !== 'debugger'
+    if (next === 'history') {
+      const article = get('.machine-history')
+      if (!article.childElementCount) renderHistory(article, entry, icon, viewer && look, () => showPage('console'))
+      look('cabinet')
+    } else if (next === 'peripherals') {
+      devices.show(device)
+      look(device ?? 'cabinet')
+    } else if (next === 'console' || state.open) look('cabinet')
+    shell.scrollTop = 0
+    if (innerWidth <= 800 && primary !== 'workbench') root.scrollTop = 0
+    sync()
+  }
+  function audio() {
+    cmd('audio').replaceChildren(icon(app.sound() ? 'audio' : 'mute'))
+    cmd('audio').title = app.sound() ? 'Mute sound' : 'Turn on sound'
+    cmd('audio').setAttribute('aria-label', cmd('audio').title)
+  }
+  function hold(name: string) {
+    state.pressed = name
+    viewer?.invalidate()
+    clearTimeout(release)
+    release = window.setTimeout(() => { state.pressed = ''; viewer?.invalidate() }, 145)
+  }
+  function type(byte: number) {
+    if (!state.power) return notice('Turn on the power first.')
+    if (!machine.input(byte)) return notice('The keyboard buffer is full.')
+    mechanics.click()
+    lastKey = byte
+    hold('key-' + byte)
+  }
+  function physical(name: string) {
+    if (name.startsWith('key-')) {
+      let code = Number(name.slice(4))
+      if (ctrl) code = machine.controlled?.(code) ?? (code & 31)
+      else if (shift && machine.shifted) code = machine.shifted(code)
+      else if (shift && code >= 48 && code <= 57) code = ')!@#$%^&*('.charCodeAt(code - 48)
+      ctrl = shift = false
+      type(code)
+      return hold(name)
+    }
+    hold(name)
+    mechanics.click()
+    if (name === 'shift' || name === 'ctrl' || name === 'control') {
+      if (name === 'shift') shift = !shift
+      else ctrl = !ctrl
+      return notice((name === 'shift' ? 'Shift' : 'Control') + ((name === 'shift' ? shift : ctrl) ? ' · next key' : ' off'))
+    }
+    if (name === 'repeat') {
+      if (lastKey === undefined) return notice('Type a character first.')
+      type(lastKey)
+      return hold(name)
+    }
+    if (name === 'try' || name === 'history') return showPage(name === 'try' ? 'console' : 'history')
+    if (name === 'enlarge') return cmd('enlarge').click()
+    if (name === 'screen') return look('crt')
+    if (name === 'open') return look(state.open ? 'cabinet' : def.case === 'pack' ? 'packed' : 'inside')
+    if (name === 'fire' || name === 'fire2' || name.startsWith('joy-')) return controller.pulse(name.replace('joy-',''))
+    if (name === 'paddle2') return controller.paddle(((state.paddle2 ?? 128) + 32) % 256, true)
+    if (name === 'paddle') return controller.paddle((state.paddle + 32) % 256)
+    if (name === 'power') {
+      s.pause()
+      state.power = !state.power
+      if (state.power) s.restart()
+      else s.status = 'Off'
+      void mechanics.play(state.power ? 'on' : 'off')
+      return
+    }
+    if (name === 'reset') return s.restart()
+    if (name === 'stop') return s.pause()
+    const match = /^(media|play|eject|rewind|record|forward)-(0|1)$/.exec(name)
+    if (!match || !drives[+match[2]]) return
+    unit = +match[2]
+    const d = drives[unit]
+    s.pause()
+    if (match[1] === 'media' || !d.mounted) return cmd('drive').click()
+    if (match[1] === 'rewind') { d.seek(0); d.transfers++; return notice('Rewound to the first program.') }
+    if (match[1] === 'eject') {
+      if (!d.volume.dirty || confirm('Eject and discard the unsaved changes?')) d.eject()
+      return
+    }
+    if (match[1] === 'record') {
+      const p = library.draft()
+      d.volume.write({ title: p.name, source: p.source, author: p.author ?? '', instructions: p.instructions })
+      return notice('Recorded ' + p.name + '. Rewind to play from the beginning.')
+    }
+    const catalog = d.volume.catalog()
+    if (match[1] === 'forward') {
+      const next = catalog.files.find(f => f.start > d.position)
+      if (!next) return notice('Last program. Choose Rewind to return to the start.')
+      d.seek(next.start)
+      d.transfers++
+      return notice('Next program · ' + next.title)
+    }
+    const file = catalog.files.find(f => f.start >= (def.cassette ? d.position : 0))
+    if (!file) return notice(catalog.error || (catalog.files.length ? 'End of cassette. Choose Rewind.' : 'No programs on this medium.'))
+    const program = machine.programs.find(p => p.source === file.source && p.name === file.title) ??
+      { ...file, name: file.title, id: '', description: 'From ' + d.volume.name }
+    if (library.replace(program, true)) {
+      d.seek(Math.min(d.capacity - 1, file.start + file.blocks))
+      d.transfers++
+      notice('Loaded ' + file.title + '. Press Run to start.')
+    }
+  }
+  function hover(name: string, x: number, y: number) {
+    const tip = el('tip')
+    tip.hidden = !name
+    if (!name) return
+    const labels: Record<string,string> = { 'media-0': drives[0].format.label, 'media-1': 'Drive B',
+      'play-0': 'Load program', 'play-1': 'Load program', 'rewind-0': 'Rewind', 'eject-0': 'Eject', 'eject-1': 'Eject',
+      'forward-0': 'Next program', 'record-0': 'Record editor to cassette', stop: 'Stop',
+      open: caseButton.title, screen: 'Inspect display' }
+    tip.textContent = name.startsWith('key-') ? keyName(Number(name.slice(4))) : labels[name] ?? name.replaceAll('-', ' ')
+    tip.style.left = Math.min(x + 12, innerWidth - tip.offsetWidth - 12) + 'px'
+    tip.style.top = Math.max(8, y - 40) + 'px'
+  }
+  for (const key of ['history','console','peripherals'] as const) on(key, () => showPage(key))
+  on('workbench', () => showPage('editor'))
+  on('guide', () => guide.showModal())
+  on('closeGuide', () => guide.close())
+  on('audio', () => { app.toggleSound(); audio() })
+  on('fullscreen', () => {
+    const request = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()
+    request.catch(() => notice('Full screen is unavailable.'))
+  })
+  on('cabinet', () => look('cabinet'))
+  on('screen', () => look('crt'))
+  on('keys', () => look('keyboard'))
+  on('in', () => viewer?.zoom(.82))
+  on('out', () => viewer?.zoom(1 / .82))
+  on('home', () => look(view))
+  on('power', () => physical('power'))
+  on('case', () => physical('open'))
+  on('media', () => cmd('drive').click())
+  on('encode', () => cmd('drive').click())
+  function run() {
+    mechanics.click()
+    if (s.status === 'Halted') s.restart()
+    if (state.open) look('cabinet')
+    s.action(machine.running ? 'stop' : 'run')
+    if (machine.running && page === 'console') video.focus({ preventScroll: true })
+  }
+  on('go', run)
+  on('toggleRun', run)
+  on('step', () => { mechanics.click(); s.action('step') })
+  on('restart', () => { mechanics.click(); s.restart() })
+  const rate = el<HTMLSelectElement>('rate')
+  rate.onchange = () => { s.rate = Number(rate.value) }
+  on('enlarge', () => { expanded.append(station); expanded.showModal(); video.focus() })
+  on('shrink', () => expanded.close())
+  expanded.onclose = () => { panel.append(station); controller.reset() }
+  for (const modal of [guide, expanded]) modal.onclick = e => { if (e.target === modal) modal.close() }
+  input.oninput = e => {
+    if ((e as InputEvent).isComposing) return
+    for (const c of input.value.toUpperCase()) if (c.charCodeAt(0) <= 127) type(c.charCodeAt(0))
+    input.value = ''
+  }
+  input.onkeydown = e => { if (e.key === 'Backspace') { e.preventDefault(); type(8) } }
+  el('keys').onsubmit = e => { e.preventDefault(); type(13); input.focus({ preventScroll: true }) }
+  root.onkeydown = e => {
+    if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented || guide.open) return
+    const target = e.target as HTMLElement
+    if (target.closest('input, textarea, select, summary, a')) return
+    if (target.closest('button') && ['Enter',' '].includes(e.key)) return
+    if (page === 'console' || expanded.open || view === 'keyboard' || (machine.running && page !== 'history')) controller.down(e)
+  }
+  root.oncancel = e => { e.preventDefault(); back() }
+  let revision: number | undefined, power: boolean | undefined, program: typeof s.program | undefined
+  s.onLoad = () => {
+    debug.reset()
+    revision = lastKey = undefined
+    shift = ctrl = false
+    state.power = true
+    controller.reset()
+  }
+  function frame(time: number) {
+    raf = 0
+    if (!root.open) return
+    try { s.advance((time - last) / 1000) }
+    catch (e) { s.pause(); notice((e as Error).message) }
+    last = time
+    sync()
+  }
+  const transcript = get('.micro-transcript pre')
+  const position = get('[data-drive-status]')
+  const status = el('status')
+  function sync() {
+    if (!root.open) return
+    const running = machine.running
+    const label = running ? 'Pause' : s.status === 'Ready' ? 'Run program' : s.status === 'Halted' ? 'Run again' : 'Resume'
+    if (cmd('go').textContent !== label) {
+      for (const key of ['go','toggleRun']) cmd(key).replaceChildren(icon(running ? 'pause' : 'play'), label)
+    }
+    cmd('go').disabled = cmd('toggleRun').disabled = !state.power
+    cmd('step').disabled = running || !state.power
+    mark('power', state.power)
+    execution.update(page, running, s.status === 'Halted' ? 'Finished' : s.status)
+    if (page === 'peripherals') devices.refresh(!!viewer)
+    if (page === 'debug' || page === 'debugger') {
+      status.textContent = s.status + ' · ' + s.address(machine.pc)
+      status.classList.toggle('running', running)
+      debug.render()
+    }
+    if (program !== s.program) {
+      program = s.program
+      programArt(el('glyph'), entry.name.split(' ').at(-1)!, program)
+      el('title').textContent = program.name
+      el('instructions').textContent = program.brief ?? program.instructions
+      choices.replaceChildren(...Array.from(program.keys ?? '', key => {
+        const b = document.createElement('button')
+        b.className = 'outline'
+        b.textContent = keyName(key.charCodeAt(0))
+        b.onclick = () => type(key.charCodeAt(0))
+        return b
+      }))
+    }
+    choices.hidden = !running || !s.program.keys
+    if (state.running !== running) { state.running = running; viewer?.invalidate() }
+    if (!running || revision === undefined || revision !== machine.revision || power !== state.power) {
+      revision = machine.revision
+      power = state.power
+      if (power) machine.draw(g)
+      else { g.fillStyle = '#101619'; g.fillRect(0, 0, video.width, video.height) }
+      const content = power ? machine.text() : 'Power off'
+      if (transcript.textContent !== content) {
+        transcript.textContent = content
+        video.setAttribute('aria-label', content || 'Computer display')
+      }
+      viewer?.refresh()
+    }
+    if (!cmd('media').hidden) {
+      const d = drives[unit]
+      position.textContent = d.mounted ? d.format.unit + ' ' + d.position : 'Empty'
+    }
+    if (drives.length > 1) {
+      const title = unit === 0 ? 'Drive A' : 'Drive B'
+      if (cmd('drive').textContent !== title) cmd('drive').replaceChildren(icon('drive'), title)
+    }
+    cmd('drive').classList.toggle('has-medium', drives[unit].mounted)
+    if (running && !raf) {
+      if (!last) last = performance.now()
+      raf = requestAnimationFrame(frame)
+    } else if (!running) last = 0
+  }
+  document.getElementById('drive-dialog')!.addEventListener('close', sync)
+  function open(tool?: MachineTool, link?: string) {
+    if (!root.open) root.showModal()
+    audio()
+    if (!viewer && !canvas.hidden) {
+      try {
+        machine.draw(g)
+        viewer = microView(canvas, def.makeModel(video), state, drives, key => attempt(() => physical(key)), hover)
+      } catch (e) {
+        console.warn('3D viewer unavailable', e)
+        canvas.hidden = bar.hidden = get('.wb-zoom').hidden = caseButton.hidden = true
+        const poster = el<HTMLImageElement>('poster')
+        setPoster(poster, entry)
+        poster.hidden = false
+        el('hint').textContent = 'WebGL unavailable · Use the Try it controls'
+      }
+    }
+    showPage(link === 'history' ? 'history' : tool === 'tapes' ? 'peripherals' : 'console')
+    if (tool === 'programs') library.open()
+    if (link && link !== 'history') attempt(() => library.visit(link))
+  }
+  function close() {
+    if (!root.open) return
+    s.pause()
+    controller.reset()
+    cancelAnimationFrame(raf)
+    raf = last = 0
+    library.closeList()
+    app.programsUI.close()
+    guide.close()
+    expanded.close()
+    root.close()
+  }
+  return { open, close }
+}

@@ -153,6 +153,67 @@
 [data-medium="dectape"] .artifact { left: 55%; top: 19%; width: 32%; transform: rotate(8deg) }
 [data-medium="floppy"] .artifact { left: 51%; top: 14%; width: 35%; transform: rotate(6deg) }
 [data-medium="floppy"] .carton { height: 74%; top: 12%; width: 36% }
+.artifact .media-code, .artifact .media-title {
+  font: 500 8px var(--mono);
+  letter-spacing: .35px;
+  text-transform: uppercase;
+}
+.artifact .media-title { font-size: 11px; letter-spacing: -.12px; fill: #1c3553 }
+
+/* A thin, square, folded paper sleeve with a thumb notch at the open end. */
+[data-medium="diskette"] .artifact { width: 33%; left: 53%; top: 17%; transform: rotate(8deg) }
+[data-medium="diskette"] .carton {
+  width: 36%; height: 36cqw; top: 12%; left: 11%;
+  box-shadow: -.12cqw .21cqw #e1d0af, -.2cqw .34cqw #958262, .22cqw .48cqw .45cqw #341d0e60, .3cqw 1.3cqw 2.1cqw #4427083b;
+}
+[data-medium="diskette"] .carton::after {
+  background:
+    radial-gradient(circle at 102% 50%, #1c1d21 1.88cqw, #d6c5a3 1.94cqw 2cqw, transparent 2.08cqw),
+    linear-gradient(90deg, #180e0766, #fff2 1.4%, transparent 2.6% 98%, #0002),
+    linear-gradient(136deg, #fff1, transparent 28% 66%, #130f071f);
+}
+[data-medium="diskette"] .carton svg { top: 30%; height: 60% }
+[data-medium="diskette"] .box-title {
+  top: 11.7%; height: 18.3%;
+  font: 850 3.42cqw/.95 Inter, sans-serif;
+  letter-spacing: -.15cqw;
+}
+[data-medium="diskette"] .carton.long .box-title { font-size: 3.08cqw }
+[data-medium="diskette"] .carton.long .very-long { font-size: 2.18cqw; letter-spacing: -.06cqw }
+[data-medium="diskette"] .box-foot { line-height: 3.6cqw }
+
+/* Clear case and folded J-card. The tape is wider than the upright case. */
+[data-medium="cassette"] .artifact { left: 48%; top: 23%; width: 42%; transform: rotate(7deg) }
+[data-medium="cassette"] .carton {
+  top: 6.7%; left: 14%; width: 27%; height: 40cqw;
+  border: .38cqw solid #7e7b6f;
+  border-radius: .62cqw;
+  box-shadow: -.16cqw .28cqw #ece6d5, -.35cqw .49cqw #7e7465, -.62cqw .8cqw #bcb7ab,
+    -.75cqw .99cqw #4f453d, -.68cqw 1.2cqw .48cqw #231c14a1, .32cqw 1.53cqw 2.2cqw #38220b52;
+}
+[data-medium="cassette"] .carton::after {
+  border: .18cqw solid #ffffffe8;
+  border-radius: .32cqw;
+  background:
+    linear-gradient(90deg,#29292973,#fff6 2%,#fff1 3.8%,#0b080534 5%,transparent 6% 97%,#fff5 99%,#0004),
+    linear-gradient(137deg, #fffcf233, transparent 36% 53%, #fffffa17 53% 60%, transparent 60% 62%, #fff1 62% 63%, transparent 63%);
+  box-shadow: inset 0 0 .5cqw .14cqw #171615a6;
+}
+[data-medium="cassette"] .carton > span { padding-left: 2.24cqw }
+[data-medium="cassette"] .imprint { font-size: 1.23cqw; letter-spacing: .05cqw; padding-block: 1.37cqw }
+[data-medium="cassette"] .imprint::after { width: 2.8cqw; right: 1.35cqw }
+[data-medium="cassette"] .box-title { font-size: 3.6cqw; letter-spacing: -.14cqw; top: 12%; height: 23% }
+[data-medium="cassette"] .carton.long .box-title { font-size: 2.68cqw; letter-spacing: -.09cqw }
+[data-medium="cassette"] .carton.long .very-long { font-size: 1.89cqw; letter-spacing: -.05cqw }
+[data-medium="cassette"] .carton svg { top: 35%; height: 55% }
+[data-medium="cassette"] .box-foot { line-height: 3.9cqw; letter-spacing: .2cqw }
+[data-medium="cassette"] .box-foot::after {
+  content: '';
+  position: absolute; right: 2cqw; top: 1cqw; width: 4.3cqw; height: 1.75cqw;
+  background: radial-gradient(circle at 24% 50%, var(--print-ink) .5cqw, transparent .55cqw),
+    radial-gradient(circle at 76% 50%, var(--print-ink) .5cqw, transparent .55cqw), var(--stock);
+  border-radius: .95cqw;
+}
 .spread:is([data-medium="magazine"], [data-medium="listing"]) .stationery {
   transform: rotate(5deg);
   left: 47%;
@@ -217,6 +278,10 @@
   #package-view .stationery { left: 39%; top: 91cqw; height: 38cqw }
   #package-view .artifact { left: 32%; top: 90cqw }
   #package-view [data-medium="paper"] .artifact { left: 33%; top: 98cqw }
+  #package-view [data-medium="diskette"] .carton { left: 32%; height: 36cqw; top: 18cqw }
+  #package-view [data-medium="diskette"] .artifact { left: 31%; top: 93cqw }
+  #package-view [data-medium="cassette"] .carton { left: 36%; height: 40cqw; top: 19cqw }
+  #package-view [data-medium="cassette"] .artifact { left: 28%; top: 95cqw; width: 44% }
   #package-view .pencil { left: 84%; top: 94cqw; height: 32cqw }
   #package-view .spread:is([data-medium="magazine"], [data-medium="listing"]) .carton { height: 40cqw }
   #package-view .spread:is([data-medium="magazine"], [data-medium="listing"]) .stationery { left: 33% }

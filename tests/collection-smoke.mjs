@@ -1,0 +1,124 @@
+import assert from 'node:assert/strict'
+import { pathToFileURL } from 'node:url'
+import { openBrowser } from '../scripts/browser.mjs'
+
+const base = pathToFileURL(process.argv[2] || 'dist/index.html').href
+const browser = await openBrowser()
+try {
+  const page = await browser.newPage({ viewport: { width: 1360, height: 860 }, reducedMotion: 'reduce' })
+  page.setDefaultTimeout(15000)
+  const problems = []
+  page.on('pageerror', error => problems.push(error.message))
+  page.on('request', request => {
+    if (/^https?:/.test(request.url())) problems.push('Remote request ' + request.url())
+  })
+  await page.context().setOffline(true)
+  await page.goto(base + '#gallery')
+  const gallery = page.locator('#gallery[open]')
+  const search = gallery.getByRole('searchbox', { name: /Search computers/ })
+  const sort = gallery.getByRole('combobox', { name: 'Sort computers' })
+  const category = gallery.getByRole('combobox', { name: 'Filter by category' })
+  const filter = name => gallery.locator('.gallery-filters').getByRole('button', { name })
+  const cards = gallery.getByRole('article')
+  const ids = () => cards.evaluateAll(items => items.map(item => item.dataset.machine))
+  const view = name => gallery.getByRole('button', { name: name + ' view' }).click()
+  const clear = () => gallery.getByRole('button', { name: 'Clear search' }).click()
+  await search.waitFor()
+  await page.evaluate(() => document.fonts.ready)
+  const entries = await page.locator('#machines').evaluate(el =>
+    JSON.parse(el.textContent).map(({ id, name, year, collection }) => ({ id, name, year, collection })))
+  const chronological = entries.map(e => e.id)
+  const compare = new Intl.Collator('en', { numeric: true, sensitivity: 'base' }).compare
+  const alphabetical = [...entries].sort((a, b) => compare(a.name, b.name)).map(e => e.id)
+  const total = entries.length
+  for (const id of ['h316', 'pdp8e', 'altair-8800', 'imsai-8080', 'apple-ii', 'pet-2001', 'osborne-1', 'c64'])
+    assert.ok(chronological.includes(id), 'Missing ' + id)
+
+  async function checkLayout(columns) {
+    const dimensions = await gallery.evaluate(root => {
+      const grid = root.querySelector('#computers')
+      const nodes = root.querySelectorAll('.gallery-heading, .machine-card, .gallery-actions, .gallery-info')
+      return {
+        columns: getComputedStyle(grid).gridTemplateColumns.split(' ').length,
+        overflow: Math.max(root.scrollWidth - root.clientWidth, ...Array.from(nodes, n => n.scrollWidth - n.clientWidth)),
+      }
+    })
+    assert.equal(dimensions.columns, columns)
+    assert.ok(dimensions.overflow <= 1, 'Horizontal overflow at ' + page.viewportSize().width)
+  }
+  await view('Card')
+  await checkLayout(4)
+  assert.deepEqual(await ids(), chronological)
+  await page.keyboard.press('/')
+  assert.ok(await search.evaluate(el => el === document.activeElement))
+  await search.fill('PDP‑8/E')
+  assert.deepEqual(await ids(), ['pdp8e'])
+  await search.press('Escape')
+  assert.equal(await search.inputValue(), '')
+  assert.ok(await gallery.isVisible())
+  await search.fill('1977')
+  assert.deepEqual(await ids(), entries.filter(e => e.year === 1977).map(e => e.id))
+  await filter(/Personal/).click()
+  await search.fill('6502')
+  for (const id of ['pet-2001', 'apple-ii']) assert.ok((await ids()).includes(id))
+  await view('List')
+  await checkLayout(1)
+  assert.equal(await search.inputValue(), '6502')
+  assert.equal(await filter(/Personal/).getAttribute('aria-pressed'), 'true')
+  await clear()
+  assert.deepEqual(await ids(), entries.filter(e => e.collection === 'Personal').map(e => e.id))
+  await filter(/^All/).click()
+  await sort.selectOption('name')
+  assert.deepEqual(await ids(), alphabetical)
+  await search.fill('PC04')
+  assert.deepEqual(await ids(), ['pdp8e'])
+  await filter(/Portable/).click()
+  assert.equal(await cards.count(), 0)
+  assert.equal(await gallery.getByRole('status').textContent(), '0 of ' + total + ' computers')
+  assert.ok(await gallery.getByText('No matching computers').isVisible())
+  await gallery.getByRole('button', { name: 'Show all computers' }).click()
+  assert.deepEqual(await ids(), alphabetical)
+  assert.equal(await search.inputValue(), '')
+  assert.ok(await search.evaluate(el => el === document.activeElement))
+  await view('Card')
+  assert.deepEqual(await ids(), alphabetical)
+  await sort.selectOption('year')
+  assert.deepEqual(await ids(), chronological)
+  await filter(/Hobbyist/).click()
+
+  // Switching breakpoints must keep the same filter, including its live count.
+  await page.setViewportSize({ width: 320, height: 640 })
+  assert.equal(await category.inputValue(), 'Hobbyist')
+  await checkLayout(1)
+  await category.selectOption('Portable')
+  await search.fill('Z80')
+  assert.ok((await ids()).includes('osborne-1'))
+  await view('List')
+  await checkLayout(1)
+  await clear()
+  await category.selectOption('Minicomputers')
+  await search.fill('ARPANET')
+  assert.deepEqual(await ids(), ['h316'])
+  await search.fill('no-such-computer')
+  await gallery.getByRole('button', { name: 'Show all computers' }).click()
+  assert.deepEqual(await ids(), chronological)
+
+  // Returning via Escape must resume the list at the same card and scroll offset.
+  await sort.selectOption('name')
+  const item = gallery.locator('[data-machine=imsai-8080] .gallery-action')
+  await item.scrollIntoViewIfNeeded()
+  const offset = await gallery.evaluate(el => el.scrollTop)
+  assert.ok(offset > 0)
+  await item.click()
+  await page.locator('.workbench[open] .history-name').waitFor()
+  assert.equal(new URL(page.url()).hash, '#imsai-8080/history')
+  await page.keyboard.press('Escape')
+  await page.locator('.workbench[open]').waitFor({ state: 'hidden' })
+  assert.equal(await gallery.evaluate(el => el.scrollTop), offset)
+  assert.deepEqual(await ids(), alphabetical)
+  assert.equal(await gallery.locator('#gallery-list').getAttribute('aria-pressed'), 'true')
+  assert.deepEqual(problems, [])
+  console.log('Offline collection passed · search, categories, sorting, layouts, keyboard, scroll and resume')
+} finally {
+  await browser.close()
+}

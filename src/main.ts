@@ -1,7 +1,7 @@
 import './style.css'
 import { setupWorkTools } from './work-tools'
 import { setupPeripherals, runTools, programArt } from './exhibit-ui'
-import type { HistoryView } from './exhibits-registry'
+import { panelView, type PanelView as HistoryView } from './exhibits-registry'
 import { setupGallery, startsInGallery } from './gallery'
 import { renderHistory } from './history'
 import { setupUpdates } from './updates'
@@ -35,6 +35,9 @@ import {
   Github,
   HardDrive,
   History,
+  Keyboard,
+  Joystick,
+  CassetteTape,
   Monitor,
   Orbit,
   ArrowUpFromLine,
@@ -111,6 +114,9 @@ const icons: Record<string, IconNode> = {
   primes: Sigma,
   github: Github,
   printer: Printer,
+  keyboard: Keyboard,
+  controller: Joystick,
+  cassette: CassetteTape,
   crt: Monitor,
   orbit: Orbit,
   cable: Cable,
@@ -389,7 +395,7 @@ function showTab(name: string, device?: HistoryView) {
       if (view === 'cable') {
         cableMenu.selectSample()
         viewer?.lookAt('cable', cableMenu.selectedIndex)
-      } else look(view)
+      } else if (panelView(view)) look(view)
     }), () => showTab('console'))
   }
   if (name === 'memory') selectAddress(cpu.pc)

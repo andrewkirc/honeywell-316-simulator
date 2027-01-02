@@ -1,7 +1,7 @@
 import { personal, readLink, type LibraryEntry } from './catalog'
 import { quickPicker, type Library } from './library-ui'
 import type { Program } from './computer'
-import type { Session } from './session'
+import { Session, type Execution } from './session'
 import type { BenchUI, Museum } from './workbench'
 import type { Exhibit } from './exhibits-registry'
 
@@ -23,7 +23,7 @@ function listing(p: Program): LibraryEntry {
     medium: p.medium, art: p.art, author: p.author ?? '3D Museum of Computing project' } : personal(fields, 'Saved')
 }
 
-export function benchLibrary(ui: BenchUI, s: Session, entry: Exhibit, app: Museum) {
+export function benchLibrary(ui: BenchUI, s: Execution, entry: Exhibit, app: Museum) {
   const { el, on, showPage, notice, cmd } = ui
   const { programsUI } = app
   const title = el<HTMLInputElement>('label')
@@ -59,10 +59,11 @@ export function benchLibrary(ui: BenchUI, s: Session, entry: Exhibit, app: Museu
   const library: Library = {
     id: entry.id, name: entry.name, catalog: s.cpu.programs.map(listing),
     storage: s.cpu.drive && {
-      drive: s.cpu.drive, button: cmd('drive'), draft: () => listing(draft()), preview: ui.preview,
+      get drive() { return s.cpu.drive! }, get unit() { return ui.unit?.() },
+      button: cmd('drive'), draft: () => listing(draft()), preview: ui.preview,
       pause() { s.pause(); ui.sync() },
     },
-    tape: source => s.cpu.encodeTape(s.cpu.assemble(source)),
+    tape: s instanceof Session ? source => s.cpu.encodeTape(s.cpu.assemble(source)) : undefined,
     load: item => replace(program(item), true),
     inspect: item => replace(program(item), false),
     saved(item) {
@@ -129,5 +130,5 @@ export function benchLibrary(ui: BenchUI, s: Session, entry: Exhibit, app: Museu
       if (shared) programsUI.open(library, 'All', shared)
     } else if (link) throw Error('Unknown program link.')
   }
-  return { open, visit, draft, closeList }
+  return { open, visit, draft, closeList, replace }
 }

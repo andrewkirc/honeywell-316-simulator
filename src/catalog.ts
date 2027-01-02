@@ -10,7 +10,7 @@ export type Listing = {
 
 // Only trusted, bundled programs may choose artwork. A medium describes
 // the illustrated package, independently of the computer's tape encoding.
-export type Medium = 'paper' | 'reel' | 'dectape' | 'floppy' | 'magazine' | 'listing'
+export type Medium = 'paper' | 'reel' | 'dectape' | 'floppy' | 'diskette' | 'cassette' | 'magazine' | 'listing'
 export type LibraryEntry<Id extends string = string> = Listing & {
   id?: Id
   category: 'Games' | 'Demos' | 'Saved' | 'Shared'

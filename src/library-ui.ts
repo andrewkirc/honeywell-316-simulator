@@ -77,11 +77,11 @@ export function quickPicker<T>(
 }
 
 export interface Library {
-  storage?: { drive: RemovableDrive; button: HTMLButtonElement; pause(): void; draft(): Listing; preview?(): DrivePreview | undefined }
+  storage?: { drive: RemovableDrive; unit?: number; button: HTMLButtonElement; pause(): void; draft(): Listing; preview?(): DrivePreview | undefined }
   id: string
   name: string
   catalog: Entry[]
-  tape(source: string): Uint8Array
+  tape?(source: string): Uint8Array
   load(entry: Entry): void | boolean
   inspect(entry: Entry): void | boolean
   saved(entry: Entry): void
@@ -89,7 +89,7 @@ export interface Library {
 }
 
 function download(app: Library, entry: Entry, tape: boolean) {
-  const data = tape ? app.tape(entry.source).slice() : entry.source
+  const data = tape && app.tape ? app.tape(entry.source).slice() : entry.source
   const blob = new Blob([data], { type: tape ? 'application/octet-stream' : 'text/plain;charset=utf-8' })
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
@@ -208,6 +208,7 @@ export function setupLibrary() {
   }
   function open(library: Library, categoryName = 'All', preview?: Entry, help = false) {
     app = library
+    el('library-tape').hidden = !app.tape
     text('library-heading', app.name + ' · Program library')
     if (preview?.category === 'Shared') incoming.set(app.id, preview)
     read()
@@ -307,6 +308,7 @@ export function setupLibrary() {
   }
 
   function shareProgram(library: Library, entry: Entry) {
+    el('share-tape').hidden = !library.tape
     text('share-name', entry.title)
     text('copy-note', '')
     try {

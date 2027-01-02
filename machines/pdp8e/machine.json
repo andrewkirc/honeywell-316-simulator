@@ -1,5 +1,7 @@
 {
   "version": 1,
+  "collection": "Minicomputers",
+  "keywords": "DEC Digital Equipment Corporation PDP 8 E PDP8 PDP8E 12 bit OMNIBUS TU56H PC04 DECtape paper tape ASR-33 CRT ADM-3A",
   "name": "DEC PDP-8/E",
   "year": 1970,
   "bits": 12,

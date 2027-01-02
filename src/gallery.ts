@@ -1,5 +1,6 @@
 import { setPoster } from './placeholder'
 import { renderHistory } from './history'
+import { indexCollection } from './collection'
 import './gallery.css'
 import { definition } from './builtins'
 import { workbench, type Museum } from './workbench'
@@ -29,6 +30,127 @@ function portrait(entry: Exhibit) {
   art.append(img)
   if (entry.year) art.append(span('gallery-year', String(entry.year)))
   return art
+}
+
+function setupCollection(
+  gallery: HTMLDialogElement, machines: Exhibit[], card: (entry: Exhibit) => HTMLElement, icon: Museum['icon'],
+) {
+  const grid = el('computers')
+  const heading = gallery.querySelector('.gallery-heading')!
+  const count = span('gallery-count')
+  count.setAttribute('role', 'status')
+  heading.querySelector('p')!.append(count)
+
+  const field = span('gallery-search')
+  const search = document.createElement('input')
+  search.id = 'gallery-search'
+  search.type = 'search'
+  search.autocomplete = 'off'
+  search.spellcheck = false
+  search.placeholder = 'Search by name, year, CPU or history'
+  search.setAttribute('aria-label', 'Search computers by name, year, CPU, hardware or history')
+  search.setAttribute('aria-keyshortcuts', '/')
+  search.setAttribute('aria-controls', grid.id)
+  const clear = document.createElement('button')
+  clear.setAttribute('aria-label', 'Clear search')
+  clear.append(icon('x'))
+  const key = document.createElement('kbd')
+  key.textContent = '/'
+  field.append(icon('search'), search, key, clear)
+
+  function select(id: string, label: string) {
+    const wrapper = span(id)
+    const menu = document.createElement('select')
+    menu.id = id
+    menu.setAttribute('aria-label', label)
+    menu.setAttribute('aria-controls', grid.id)
+    wrapper.append(menu, icon('down'))
+    return { wrapper, menu }
+  }
+  const category = select('gallery-category', 'Filter by category')
+  const sort = select('gallery-sort', 'Sort computers')
+  sort.menu.append(new Option('Oldest first', 'year'), new Option('Name A–Z', 'name'))
+  const filters = document.createElement('div')
+  filters.className = 'gallery-filters'
+  filters.setAttribute('role', 'group')
+  filters.setAttribute('aria-label', 'Filter by category')
+  heading.querySelector('.gallery-views')!.before(field, filters, category.wrapper, sort.wrapper)
+
+  const index = indexCollection(machines)
+  const cards = new Map(machines.map(entry => [entry, card(entry)]))
+  const choices = ['', ...index.categories].map(value => {
+    const button = document.createElement('button')
+    const number = span('gallery-number')
+    button.append((value || 'All') + ' ', number)
+    button.setAttribute('aria-controls', grid.id)
+    button.onclick = () => {
+      category.menu.value = value
+      update()
+    }
+    filters.append(button)
+    const option = new Option('', value)
+    category.menu.append(option)
+    return { value, button, number, option }
+  })
+  const empty = document.createElement('div')
+  empty.className = 'gallery-empty'
+  const message = document.createElement('h3')
+  message.textContent = 'No matching computers'
+  const hint = document.createElement('p')
+  const reset = document.createElement('button')
+  reset.append(icon('reset'), 'Show all computers')
+  empty.append(message, hint, reset)
+  grid.after(empty)
+
+  function update() {
+    const selected = category.menu.value
+    const { matches, counts } = index.search(search.value, selected, sort.menu.value === 'name' ? 'name' : 'year')
+    for (const { value, button, number, option } of choices) {
+      const n = String(counts.get(value) ?? 0)
+      button.setAttribute('aria-pressed', String(value === selected))
+      if (number.textContent !== n) {
+        number.textContent = n
+        option.text = (value || 'All categories') + ' (' + n + ')'
+      }
+    }
+    const total = machines.length
+    const shown = matches.length === total ? total : matches.length + ' of ' + total
+    const label = shown + (total === 1 ? ' computer' : ' computers')
+    if (count.textContent !== label) count.textContent = label
+    key.hidden = !!search.value
+    clear.hidden = !search.value
+    empty.hidden = !!matches.length
+    if (!matches.length) hint.textContent = counts.get('')
+      ? 'Try another category or clear your search.'
+      : 'Try a different name, year or keyword.'
+    // Reuse each article, its decoded poster and all of its original actions.
+    const items = matches.map(entry => cards.get(entry)!)
+    if (items.length !== grid.childElementCount || items.some((item, i) => grid.children[i] !== item))
+      grid.replaceChildren(...items)
+  }
+  function clearSearch() {
+    search.value = ''
+    update()
+    search.focus()
+  }
+  search.oninput = category.menu.onchange = sort.menu.onchange = update
+  clear.onclick = clearSearch
+  reset.onclick = () => {
+    category.menu.value = ''
+    clearSearch()
+  }
+  gallery.addEventListener('keydown', event => {
+    if (event.isComposing || event.ctrlKey || event.altKey || event.metaKey) return
+    if (event.key === 'Escape' && event.target === search && search.value) {
+      event.preventDefault()
+      clearSearch()
+    } else if (event.key === '/' && event.target !== search && !(event.target instanceof HTMLSelectElement)) {
+      event.preventDefault()
+      search.focus()
+      search.select()
+    }
+  })
+  update()
 }
 
 export function setupGallery(app: Museum & {
@@ -204,7 +326,7 @@ export function setupGallery(app: Museum & {
   function enter() {
     if (gallery.open) return
     if (!built) {
-      grid.replaceChildren(...machines.map(card))
+      setupCollection(gallery, machines, card, app.icon)
       try {
         layout(localStorage.getItem(storageKey) === 'list')
       } catch {

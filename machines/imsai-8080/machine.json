@@ -1,5 +1,7 @@
 {
   "version": 1,
+  "collection": "Hobbyist",
+  "keywords": "IMS Associates IMSAI 8080 Intel S-100 SIO 2 CP-A ASR-33 paper tape CRT ADM-3A",
   "name": "IMSAI 8080",
   "year": 1975,
   "bits": 8,

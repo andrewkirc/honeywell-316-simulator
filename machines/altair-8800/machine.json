@@ -1,5 +1,7 @@
 {
   "version": 1,
+  "collection": "Hobbyist",
+  "keywords": "MITS Altair 8800 8080 Intel S-100 88-DCDD 8 inch floppy Roytron 1560-AS ASR-33 paper tape CRT ADM-3A",
   "name": "Altair 8800",
   "year": 1975,
   "bits": 8,

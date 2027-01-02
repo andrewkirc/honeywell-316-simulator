@@ -131,6 +131,24 @@ export class Mechanics {
     }
     voice.start()
   }
+  tone(frequency: number, seconds: number, wave: OscillatorType = 'square') {
+    const ctx = this.context
+    if (!ctx || !this.enabled || !this.master || document.hidden || !(frequency > 0 && seconds > 0)) return
+    // Limit voice count even if a user program hammers the speaker port.
+    const now = ctx.currentTime
+    if (now - (this.last.get('tone') ?? -1) < .012) return
+    this.last.set('tone', now)
+    const end = now + Math.max(.012, Math.min(seconds, 1))
+    const source = ctx.createOscillator(), gain = ctx.createGain()
+    source.type = wave
+    source.frequency.value = Math.min(12000, frequency)
+    gain.gain.setValueAtTime(0, now)
+    gain.gain.linearRampToValueAtTime(.048, now + .003)
+    gain.gain.exponentialRampToValueAtTime(.0001, end)
+    source.connect(gain).connect(this.master)
+    source.start(now)
+    source.stop(end)
+  }
   spin(running: boolean) {
     if (!this.enabled || !this.context) running = false
     if (running === this.spinning) return

@@ -50,6 +50,7 @@ export function visiblePart({ object }: T.Intersection) {
 export function drivePosition(d: RemovableDrive) {
   const n = d.position
   if (!d.mounted) return 'Empty'
+  if (d.format) return d.format.unit + ' ' + n
   if (d.kind === 'floppy') return 'Track ' + Math.floor(n / 32) + ' · Sector ' + n % 32
   return (n === d.length ? 'End · ' : d.kind === 'reel' ? 'Record ' : 'Block ') + n
 }

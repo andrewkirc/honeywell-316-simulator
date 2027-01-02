@@ -1,0 +1,55 @@
+import type { Assembly, Program } from './computer'
+import type { Group } from 'three'
+
+// A native video computer can own its buses and raster without emulating
+// a serial printer or adopting the control panel of a minicomputer.
+export interface Micro {
+  memory: Uint8Array
+  programs: Program[]
+  pc: number
+  running: boolean
+  registers(): Record<string,number>
+  load(image: Assembly): void
+  assemble(source: string): Assembly
+  disassemble(address: number): string
+  step(): void
+  input(byte: number): boolean // ASCII uppercase, Return 13, Backspace 8, arrows 28 left,29 right,30 up,31 down
+  draw(ctx: CanvasRenderingContext2D): void // canvas resolution below, redraw entire screen
+  width: number
+  height: number
+  text(): string // accessible screen transcript or description
+  syntax: string
+  devices: string
+  // Hooks provided by host. Non-blocking sector transfer for original listings.
+  readBlock?: (unit: number, block: number) => Uint8Array | undefined
+  writeBlock?: (unit: number, block: number, bytes: Uint8Array) => boolean
+  tone?: (frequency: number, seconds: number, wave?: OscillatorType) => void
+  control?: (name: string, value: number) => void
+  shifted?: (byte: number) => number
+  controlled?: (byte: number) => number
+  deposit?: (address: number, value: number) => boolean
+  revision?: number // bump for visible changes, optional
+}
+
+export interface MicroState {
+  pressed?: string // action name e.g. key-65
+  power: boolean
+  running: boolean
+  media: { mounted: boolean; active: boolean; position: number; writing: boolean }[]
+  paddle: number // 0..255
+  paddle2?: number
+  fire2?: boolean
+  joystick: number // active-high bits 0 up, 1 down, 2 left, 3 right, 4 fire
+  open: boolean // case/lid or packed Osborne
+}
+
+export interface View {
+  x: number; y: number; z: number; width: number; height: number
+  yaw: number; pitch: number // radians, 0/0 straight on, positive pitch looks down
+}
+export interface MicroModel {
+  group: Group
+  views: Record<string, View>
+  update(state: MicroState, dt: number, instant: boolean): boolean // true for more frames
+  refresh(): void // flag screen texture dirty
+}

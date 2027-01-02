@@ -9,7 +9,8 @@ import { makeCookbook, type CoverId } from '../src/cookbook'
 
 import { makeTeletype } from '../src/teletype'
 import { honeywellWiring, makeConnection, placeTeletype } from '../src/connection'
-import { definition } from '../src/builtins'
+import { panelDefinition as definition } from '../src/builtins'
+import { micros } from '../src/micros'
 import { makeADM } from '../src/adm-model'
 import { ADM3A } from '../src/adm'
 import { raster } from '../src/phosphor'
@@ -73,6 +74,7 @@ function checkSpine(group: THREE.Group) {
 }
 
 type Tabletop = 'pdp8e' | 'altair-8800' | 'imsai-8080'
+type MicroId = keyof typeof micros
 
 const devices = {
   dectape: { make: makeDECtape, widthInches: 21.5 },
@@ -162,16 +164,49 @@ function tabletop(id: Tabletop) {
   return model.group
 }
 
+function isMicro(id: string | null): id is MicroId {
+  return id !== null && Object.hasOwn(micros, id)
+}
+
+function microcomputer(id: MicroId) {
+  const def = micros[id]
+  const cpu = def.createMachine()
+  const program = cpu.programs[0]
+  if (!program) throw Error(id + ': missing screen demonstration')
+  cpu.load(cpu.assemble(program.source))
+  cpu.running = true
+  // Animated demos can run indefinitely. Freeze a frame after initialization.
+  for (let i = 0; i < 65_000 && cpu.running; i++) cpu.step()
+  const screen = document.createElement('canvas')
+  screen.width = cpu.width
+  screen.height = cpu.height
+  const ctx = screen.getContext('2d')!
+  cpu.draw(ctx)
+  const pixels = new Uint32Array(ctx.getImageData(0, 0, screen.width, screen.height).data.buffer)
+  if (!pixels.some(pixel => pixel !== pixels[0])) throw Error(id + ': blank screen in ' + program.id)
+
+  const model = def.makeModel(screen)
+  model.update({
+    power: true, running: cpu.running, open: false, paddle: 128, joystick: 0,
+    media: Array.from({ length: 2 }, () => ({ mounted: false, active: false, position: 0, writing: false })),
+  }, 0, true)
+  model.refresh()
+  model.group.traverse(node => {
+    if (node instanceof THREE.Mesh) prepareSurface(node)
+  })
+  return model.group
+}
+
 const plugs = {
   coupling: honeywellWiring.makeSample,
   mate: definition('pdp8e')!.wiring!.makeSample,
   db25: definition('altair-8800')!.wiring!.makeSample,
 }
 
-export async function generate(model: keyof typeof plugs | CoverId | null | 'tty' | 'system' | 'serial' | 'adm-3a' | Tabletop | keyof typeof devices) {
+export async function generate(model: keyof typeof plugs | CoverId | null | 'tty' | 'system' | 'serial' | 'adm-3a' | Tabletop | MicroId | keyof typeof devices) {
   compactFinishes()
   const root = new THREE.Group()
-  root.scale.setScalar(0.127)
+  root.scale.setScalar(0.127) // Five inches per museum unit, expressed in metres.
   if (model === 'coupling' || model === 'mate' || model === 'db25') {
     const sample = plugs[model]()
     root.name = sample.name
@@ -225,6 +260,10 @@ export async function generate(model: keyof typeof plugs | CoverId | null | 'tty
     checkWidth(root, model, model === 'imsai-8080' ? 447.4 / 25.4 : definition(model)!.widthInches)
     checkEnvelope(root, model, model === 'pdp8e' ? [19, 10.5, null] :
       model === 'imsai-8080' ? [447.4 / 25.4, 180 / 25.4, null] : [17, 7, null])
+  } else if (isMicro(model)) {
+    const machine = microcomputer(model)
+    root.name = machine.name || model
+    root.add(machine)
   } else if (model !== 'tty') {
     const cover = model === 'system' ? null : model
     root.name = cover ? 'Kitchen Computer' : 'Honeywell 316'

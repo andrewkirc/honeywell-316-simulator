@@ -2,7 +2,7 @@ import type { ADM3A } from './adm'
 
 // Original 5 × 7 lettering. Each pair of digits is a column, top dot first
 // in bit zero. Leave a dot on every side for the 7 × 9 reverse-video cursor.
-const letters = [
+export const letters = [
   '0000000000 00005f0000 0007000700 147f147f14 242a7f2a12 2313086462 3649552250 0005030000',
   '001c224100 0041221c00 14083e0814 08083e0808 0050300000 0808080808 0060600000 2010080402',
   '3e5149453e 00427f4000 6249515146 2241494936 1814127f10 2745454539 3c4a494930 0161110907',

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { definition } from '../src/builtins'
+import { panelDefinition as definition } from '../src/builtins'
 import { cabinetScale } from '../src/model-parts'
 import { shadeHardware, studio } from '../src/studio'
 import { contactShading } from '../src/contact'

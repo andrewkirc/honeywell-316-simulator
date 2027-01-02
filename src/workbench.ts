@@ -1,4 +1,6 @@
 import './workbench.css'
+import { microBench } from './micro-bench'
+import type { MicroDefinition } from './micros'
 import { terminalUI, keyLabel } from './crt-ui'
 import type { MonitorPosition } from './crt-view'
 import { setupWorkTools } from './work-tools'
@@ -7,7 +9,7 @@ import { cablePicker, type Wiring } from './wiring'
 import { setPoster } from './placeholder'
 import { renderHistory } from './history'
 import template from './workbench.html?raw'
-import type { Exhibit, HistoryView, MachineTool } from './exhibits-registry'
+import { panelView, type Exhibit, type PanelView as HistoryView, type MachineTool } from './exhibits-registry'
 import type { Mechanics } from './mechanics'
 import type { setupTranscript } from './printout'
 import type { Computer } from './computer'
@@ -29,6 +31,7 @@ export interface BenchUI {
   showPage(page: Page): void
   sync(): void
   preview(): DrivePreview | undefined
+  unit?(): number
   focusTape(asr: boolean): void
 }
 export interface Museum {
@@ -65,7 +68,12 @@ export interface Definition {
   devices: string
 }
 
-export function workbench(app: Museum, entry: Exhibit, def: Definition, back: () => void, home: HTMLAnchorElement) {
+export function workbench(app: Museum, entry: Exhibit, def: Definition | MicroDefinition, back: () => void, home: HTMLAnchorElement) {
+  if ('equipment' in def) return microBench(app, entry, def, back, home, template)
+  return panelBench(app, entry, def, back, home)
+}
+
+function panelBench(app: Museum, entry: Exhibit, def: Definition, back: () => void, home: HTMLAnchorElement) {
   const { icon, transcript, mechanics } = app
   const cpu = def.createMachine()
   const s = new Session(cpu)
@@ -203,7 +211,7 @@ export function workbench(app: Museum, entry: Exhibit, def: Definition, back: ()
     if (next === 'history') {
       if (!historyPage.childElementCount) renderHistory(historyPage, entry, icon, viewer && (view => {
         if (view === 'cable') cableMenu?.selectSample()
-        look(view)
+        if (panelView(view)) look(view)
       }), () => showPage('console'))
     } else if (next === 'tapes') look('tape')
     else if (next === 'peripherals') {

@@ -1,6 +1,19 @@
 # How the museum reconstructs its hardware
 
-The gallery portraits, interactive machines and downloadable GLBs use the same original Three.js geometry. Each gallery card frames one computer for identification. Open **Setup** to compare equipment at a common physical scale. One scene unit is five inches. The year on the card identifies the computer design. An installation can include later accessories.
+The gallery portraits, interactive machines and downloadable GLBs use the same original Three.js geometry. Each gallery card frames one computer for identification. Open **Setup** on a front-panel system or **Computer** on a personal computer to see the whole installation. One scene unit is five inches. The year on the card identifies the computer design. An installation can include later accessories.
+
+## Personal computers
+
+Each reconstruction has a source list, measured or estimated dimensions and notes on the mechanism.
+
+- [Commodore PET 2001-8](../machines/pet-2001/MODEL.md) with opening hood and cassette recorder
+- [Apple II](../machines/apple-ii/MODEL.md) with a period color television, Disk II and two paddles
+- [Osborne 1](../machines/osborne-1/MODEL.md) with a ribbon-connected keyboard, latches and two drives
+- [Commodore 64](../machines/c64/MODEL.md) with the 1702, 1541 and joystick
+
+The physical controls, editor and processor share the mounted [media](../src/micro-drive.ts). The museum stores an ASCII header `MUSEUM-1/<machine-id>` with a newline followed by 256-byte blocks. Program files use the [MC01 format](../src/storage.ts). The header is outside the addressable blocks. The processor reads the same bytes you can see in **Inspect data**. Work disks can hold raw data such as the last-sector message in Mail pouch.
+
+The [Disk II manual for DOS 3.2](https://mirrors.apple2.org.za/ftp.apple.asimov.net/documentation/os/dos/DOS%203.2%20Instructional%20and%20Reference%20Manual.pdf#page=106) describes 35 tracks of 13 sectors. The [Osborne technical manual](https://www.oldsilicon.com/portables/osborne-1/docs/Osborne1TechnicalManual.pdf#page=182) describes 40 tracks of ten sectors each. The [1541 sector table](https://www.commodore.ca/gallery/magazines/ahoy/Ahoy-issue-24-02.pdf#page=3) totals 683 sectors. The museum uses the resulting block counts without reproducing the operating systems, reserved sectors, track encoding or timing. The PET cassette uses a museum limit of 256 blocks. Tape position and winding speed are illustrative. All four image types have the extension `.mcm`. The importer checks the header, machine identity and size before replacing the current medium.
 
 ## Honeywell 316 pedestal
 

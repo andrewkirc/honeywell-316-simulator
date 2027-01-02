@@ -1,5 +1,5 @@
 import { drivePosition } from './drive-model'
-import type { HistoryView } from './exhibits-registry'
+import type { PanelView as HistoryView } from './exhibits-registry'
 import type { RemovableDrive } from './storage'
 import { peripheralArt } from './peripheral-art'
 import { thumbnail } from './packaging'
@@ -34,8 +34,8 @@ function equipment({ terminal, reader, drive, driveModel, cable }: Configuration
     view: 'crt', title: 'ADM-3A CRT terminal', caption: 'Lear Siegler · 80 columns × 24 lines', symbol: 'crt',
   })
   if (drive) {
-    const title = { reel: 'Magnetic tape drive', dectape: 'DECtape drive', floppy: 'Floppy disk drive' }[drive.kind]
-    const format = { reel: 'Reel-to-reel', dectape: 'Block-addressed tape', floppy: '8-inch disks' }[drive.kind]
+    const title = { cassette: 'Cassette recorder', reel: 'Magnetic tape drive', dectape: 'DECtape drive', floppy: 'Floppy disk drive' }[drive.kind]
+    const format = { cassette: 'Data cassette', reel: 'Reel-to-reel', dectape: 'Block-addressed tape', floppy: '8-inch disks' }[drive.kind]
     items.push({ view: 'transport', title, caption: [driveModel, format].filter(Boolean).join(' · '), symbol: 'drive' })
   }
   if (cable) items.push({ view: 'cable', title: 'Cables and connectors', caption: cable, symbol: 'cable' })
@@ -49,9 +49,7 @@ function node<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, label 
   return el
 }
 
-export function setupPeripherals(icon: Icon, config: Configuration) {
-  const { camera, panel, tape, select, inspect, id, drive } = config
-  const items = equipment(config)
+export function peripheralMenu(icon: Icon, id: string, camera: HTMLElement) {
   const toggle = node('button', 'peripheral-toggle')
   toggle.append(icon('cpu'), 'Peripherals', icon('down'))
   const menu = node('div', 'peripheral-menu')
@@ -77,6 +75,13 @@ export function setupPeripherals(icon: Icon, config: Configuration) {
   group.addEventListener('focusout', e => { if (e.relatedTarget && !group.contains(e.relatedTarget as Node)) expand(false) })
   document.addEventListener('pointerdown', e => { if (!menu.hidden && !group.contains(e.target as Node)) expand(false) })
 
+  return { menu, toggle, expand }
+}
+
+export function setupPeripherals(icon: Icon, config: Configuration) {
+  const { camera, panel, tape, select, inspect, id, drive } = config
+  const items = equipment(config)
+  const { menu, toggle, expand } = peripheralMenu(icon, id, camera)
   const list = node('div', 'equipment-list')
   const detail = node('div', 'equipment-detail')
   const tty = node('div', 'equipment-tty')

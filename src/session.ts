@@ -6,69 +6,31 @@ type Transfer = 'load' | 'print' | 'input' | 'punch'
 export type Reel = Computer['tapes'][number]
 const capacity = 128 * 1024
 
-/** One independent set of physical devices per computer. All clocks advance
- * only while the machine is on screen. A transfer never runs a program. */
-export class Session {
-  readonly crt = new ADM3A()
-  readonly paper = new Paper()
-  readonly reels: Reel[]
+type Processor = Pick<Computer, 'programs' | 'memory' | 'registers' | 'action' | 'step' | 'load' | 'assemble' |
+  'disassemble' | 'power' | 'running' | 'pc' | 'radix' | 'addressBits' | 'wordBits' | 'deposit' | 'drive'>
+
+/** Shared execution clock, listing and debugger. Native video needs no serial peripherals. */
+export class Execution<C extends Processor = Processor> {
   readonly breakpoints = new Set<number>()
   readonly trace: string[] = []
   program: Program
   image: Assembly
-  reel = 0
-  position = 0
-  activity?: Transfer
-  paused = false
-  recording: 'asr' | 'device' | false = false
-  mode: 'line' | 'local' | 'off' = 'line'
   rate = 100000
-  fast = true
-  readerEnabled = true
-  private lastASR = false
   executed = 0
   status = 'Ready'
-  onNotice?: (s: string) => void
-  onFrame?: (effect: 'punch' | 'read') => void
-  onStrike?: (byte: number) => void
   onLoad?: () => void
   tracing = false
-  private nextImage?: Assembly
-  private recordingBytes: number[] = []
   private cpuTime = 0
-  private deviceTime = 0
   private skipBreak?: number
 
-  constructor(readonly cpu: Computer) {
-    this.reels = [...cpu.tapes]
+  constructor(readonly cpu: C) {
     this.program = cpu.programs[0]
     this.image = cpu.assemble(this.program.source)
     cpu.load(this.image)
-    cpu.output = byte => {
-      if (this.crt.connected) this.crt.write(byte)
-      else if (this.mode === 'line') this.paper.enqueueFrame(byte)
-    }
-    this.paper.onStrike = byte => {
-      this.recordByte(byte, 'asr')
-      this.onStrike?.(byte)
-    }
-    cpu.reader = () => {
-      if (!this.readerEnabled || this.activity || this.position >= this.tape.bytes.length) return
-      this.lastASR = false
-      this.onFrame?.('read')
-      return this.tape.bytes[this.position++]
-    }
-    cpu.punch = byte => this.recordByte(byte, 'device')
   }
-
-  get tape() { return this.reels[this.reel] }
-  get busy() { return !!this.activity && !this.paused }
-  get punching() { return this.activity === 'punch' || !!this.recording }
-  get frames() { return this.recording ? this.recordingBytes : this.tape.bytes }
-  get cursor() { return this.recording ? this.recordingBytes.length : this.position }
-  get readerPosition() { return this.lastASR || this.activity === 'punch' ? 0 : this.position }
-  get asrPosition() { return this.recording === 'asr' ? this.cursor : this.lastASR ? this.position : 0 }
-  get awake() { return this.cpu.running || this.busy || !!this.paper.pending }
+  protected ready() { return true }
+  protected resetDevices() {}
+  get loading() { return false }
   format(n: number, bits = this.cpu.wordBits) {
     return n.toString(this.cpu.radix).toUpperCase().padStart(Math.ceil(bits / Math.log2(this.cpu.radix)), '0')
   }
@@ -82,26 +44,22 @@ export class Session {
   }
 
   restart() {
-    this.stopTransfer()
+    this.resetDevices()
     this.cpu.load(this.image)
-    this.paper.clear()
-    this.crt.clear()
     this.executed = 0
     this.trace.length = 0
     this.skipBreak = undefined
-    this.cpuTime = this.deviceTime = 0
+    this.cpuTime = 0
     this.status = 'Ready'
     this.onLoad?.()
   }
 
   pause() {
-    if (this.activity) this.paused = true
     if (this.cpu.running) this.action('stop')
   }
 
   action(id: string) {
     const cpu = this.cpu
-    if (this.activity === 'load' && id !== 'stop') throw Error('Finish or stop the tape load first.')
     if (id === 'step' && cpu.power) {
       this.capture()
       this.executed++
@@ -122,6 +80,100 @@ export class Session {
     if (this.trace.length > 24) this.trace.pop()
   }
 
+  advance(seconds: number) {
+    const cpu = this.cpu
+    const dt = Math.max(0, Math.min(seconds, 0.1))
+    this.cpuTime = cpu.running ? this.cpuTime + dt * this.rate : 0
+    const budget = Math.floor(this.cpuTime)
+    this.cpuTime -= budget
+    // Back pressure keeps an infinite print loop responsive without dropping characters.
+    for (let i = 0; i < budget && cpu.running && this.ready(); i++) {
+      if (this.breakpoints.has(cpu.pc) && this.skipBreak !== cpu.pc) {
+        this.action('stop')
+        this.status = 'Breakpoint'
+        break
+      }
+      this.skipBreak = undefined
+      this.capture()
+      cpu.step()
+      this.executed++
+      if (!cpu.running) this.status = 'Halted'
+    }
+  }
+}
+
+/** One independent set of physical devices per computer. All clocks advance
+ * only while the machine is on screen. A transfer never runs a program. */
+export class Session extends Execution<Computer> {
+  readonly crt = new ADM3A()
+  readonly paper = new Paper()
+  readonly reels: Reel[]
+
+  reel = 0
+  position = 0
+  activity?: Transfer
+  paused = false
+  recording: 'asr' | 'device' | false = false
+  mode: 'line' | 'local' | 'off' = 'line'
+
+  fast = true
+  readerEnabled = true
+  private lastASR = false
+
+  onNotice?: (s: string) => void
+  onFrame?: (effect: 'punch' | 'read') => void
+  onStrike?: (byte: number) => void
+
+  private nextImage?: Assembly
+  private recordingBytes: number[] = []
+
+  private deviceTime = 0
+
+  constructor(cpu: Computer) {
+    super(cpu)
+    this.reels = [...cpu.tapes]
+    cpu.output = byte => {
+      if (this.crt.connected) this.crt.write(byte)
+      else if (this.mode === 'line') this.paper.enqueueFrame(byte)
+    }
+    this.paper.onStrike = byte => {
+      this.recordByte(byte, 'asr')
+      this.onStrike?.(byte)
+    }
+    cpu.reader = () => {
+      if (!this.readerEnabled || this.activity || this.position >= this.tape.bytes.length) return
+      this.lastASR = false
+      this.onFrame?.('read')
+      return this.tape.bytes[this.position++]
+    }
+    cpu.punch = byte => this.recordByte(byte, 'device')
+  }
+
+  protected ready() { return this.crt.connected || this.paper.pending < 96 }
+  protected resetDevices() {
+    this.stopTransfer()
+    this.paper.clear()
+    this.crt.clear()
+    this.deviceTime = 0
+  }
+  get loading() { return this.activity === 'load' }
+  pause() {
+    if (this.activity) this.paused = true
+    super.pause()
+  }
+  action(id: string) {
+    if (this.loading && id !== 'stop') throw Error('Finish or stop the tape load first.')
+    super.action(id)
+  }
+
+  get tape() { return this.reels[this.reel] }
+  get busy() { return !!this.activity && !this.paused }
+  get punching() { return this.activity === 'punch' || !!this.recording }
+  get frames() { return this.recording ? this.recordingBytes : this.tape.bytes }
+  get cursor() { return this.recording ? this.recordingBytes.length : this.position }
+  get readerPosition() { return this.lastASR || this.activity === 'punch' ? 0 : this.position }
+  get asrPosition() { return this.recording === 'asr' ? this.cursor : this.lastASR ? this.position : 0 }
+  get awake() { return this.cpu.running || this.busy || !!this.paper.pending }
   key(byte: number) {
     if (this.crt.connected) return !this.crt.locked && this.cpu.input(byte)
     return this.asrKey(byte)
@@ -234,24 +286,8 @@ export class Session {
   }
 
   advance(seconds: number) {
-    const cpu = this.cpu
+    super.advance(seconds)
     const dt = Math.max(0, Math.min(seconds, 0.1))
-    this.cpuTime = cpu.running ? this.cpuTime + dt * this.rate : 0
-    const budget = Math.floor(this.cpuTime)
-    this.cpuTime -= budget
-    // Back pressure keeps an infinite print loop responsive without dropping characters.
-    for (let i = 0; i < budget && cpu.running && (this.crt.connected || this.paper.pending < 96); i++) {
-      if (this.breakpoints.has(cpu.pc) && this.skipBreak !== cpu.pc) {
-        this.action('stop')
-        this.status = 'Breakpoint'
-        break
-      }
-      this.skipBreak = undefined
-      this.capture()
-      cpu.step()
-      this.executed++
-      if (!cpu.running) this.status = 'Halted'
-    }
     this.deviceTime += dt * (this.fast ? 160 : 10)
     while (this.deviceTime >= 1) {
       this.deviceTime--

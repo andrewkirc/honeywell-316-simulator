@@ -4,7 +4,9 @@ import { validateListing, type Listing } from './catalog'
  * Positions and block numbers are zero-based. A fresh drive has no medium.
  * Mounting an image validates it before replacing the current contents. */
 export interface RemovableDrive {
-  readonly kind: 'floppy' | 'dectape' | 'reel'
+  readonly kind: 'floppy' | 'dectape' | 'reel' | 'cassette'
+  readonly format?: { label: string, unit: string, ext: string, format: string }
+  readonly volume?: Volume
   readonly example: { source: string; result: string }
   readonly capacity: number
   readonly blockSize: number
@@ -109,7 +111,9 @@ export class Volume {
       try {
         while (used < (d.length ?? d.capacity)) {
           if (d.length === undefined && !d.readBlock(used).some(Boolean)) {
-            if (used === 0 && d.exportImage().some(Boolean)) throw Error(damaged)
+            // Museum images have a nonzero envelope even when all blocks are blank.
+            // Programs may also keep raw data after an empty directory (e.g. drive B).
+            if (used === 0 && !d.format && d.exportImage().some(Boolean)) throw Error(damaged)
             break
           }
           const item = this.read(used)

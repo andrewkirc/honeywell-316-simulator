@@ -1,7 +1,8 @@
 import { builtIns, type Exhibit, type HistoryView } from './exhibits-registry'
 import './history.css'
 
-const symbols = { crt: 'crt', printer: 'printer', tape: 'tape', transport: 'drive', cable: 'cable' }
+const symbols = { crt: 'crt', printer: 'printer', tape: 'tape', transport: 'drive', cable: 'cable',
+  keyboard: 'keyboard', controller: 'controller', inside: 'cpu', media1: 'drive', packed: 'box' }
 
 // Use native disclosures so each citation stays with the passage it supports.
 // The exhibit itself, including the bibliography, is part of the offline page.

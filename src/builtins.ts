@@ -12,10 +12,11 @@ import { makeReader as makeSerialReader } from '../machines/altair-8800/reader-m
 import * as dec from '../machines/pdp8e/harness'
 import * as mits from '../machines/altair-8800/harness'
 import type { Definition } from './workbench'
-import type { builtIns } from './exhibits-registry'
+import { microDefinition } from './micros'
+import type { panelIds } from './exhibits-registry'
 
 // Registration is explicit. No code supplied through a manifest runs in the host.
-const definitions: Record<Exclude<typeof builtIns[number], 'h316'>, Definition> = {
+const definitions: Record<Exclude<typeof panelIds[number], 'h316'>, Definition> = {
   'imsai-8080': {
     monitor: { primary: true, lead: ims.monitorLead }, tapeChannel: true,
     terminalOutlet: ims.terminalOutlet,
@@ -95,5 +96,8 @@ const definitions: Record<Exclude<typeof builtIns[number], 'h316'>, Definition> 
 }
 
 export function definition(id: string) {
+  return microDefinition(id) ?? panelDefinition(id)
+}
+export function panelDefinition(id: string) {
   return Object.hasOwn(definitions, id) ? definitions[id as keyof typeof definitions] : undefined
 }

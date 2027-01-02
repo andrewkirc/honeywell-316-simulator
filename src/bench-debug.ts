@@ -1,8 +1,8 @@
-import type { Session } from './session'
+import type { Execution } from './session'
 import type { BenchUI } from './workbench'
 import { mountDebugger } from './work-tools'
 
-export function debuggerUI(ui: BenchUI, s: Session) {
+export function debuggerUI(ui: BenchUI, s: Execution) {
   const { el, on, cmd } = ui
   const cpu = s.cpu
   const max = cpu.memory.length - 1
@@ -33,7 +33,7 @@ export function debuggerUI(ui: BenchUI, s: Session) {
   }
   function target() { return parse(address.value.trim(), max) }
   function requireStop() {
-    if (!cpu.power || cpu.running || s.activity === 'load') throw Error('Stop the powered-on CPU before editing memory.')
+    if (!cpu.power || cpu.running || s.loading) throw Error('Stop the powered-on CPU before editing memory.')
   }
   function jump() { choose(target()); render() }
   address.onfocus = word.onfocus = () => { tracking = false }

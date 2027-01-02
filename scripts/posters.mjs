@@ -6,6 +6,8 @@ try {
   const { outputFiles } = await build({
     stdin: { contents: `export { createViewer } from './src/scene'
       export { MagneticReel } from './machines/h316/drive'
+      export { portraits } from './scripts/micro-portraits'
+      export { microIds } from './src/exhibits-registry'
       export { portrait } from './scripts/portrait'`, resolveDir: process.cwd() },
     bundle: true,
     loader: { '.png': 'dataurl', '.jpg': 'dataurl', '.jpeg': 'dataurl', '.webp': 'dataurl' },
@@ -22,6 +24,15 @@ try {
     const url = await page.evaluate(id => Scene.portrait(id), id)
     if (!url.startsWith('data:image/webp;base64,')) throw Error('Unable to render ' + id)
     await writeFile('machines/' + id + '/poster.webp', Buffer.from(url.split(',')[1], 'base64'))
+  }
+  for (const id of await page.evaluate(() => Scene.microIds)) {
+    if (selected.length && !selected.includes(id)) continue
+    const images = await page.evaluate(id => Scene.portraits(id, true, true), id)
+    for (const [path, url] of Object.entries(images)) {
+      if (!url.startsWith('data:image/webp;base64,')) throw Error('Unable to render ' + path)
+      await writeFile(path, Buffer.from(url.split(',')[1], 'base64'))
+    }
+    console.log(id, Object.keys(images).length + ' portraits')
   }
   if (!selected.length || selected.includes('h316')) {
     await page.evaluate(() => {

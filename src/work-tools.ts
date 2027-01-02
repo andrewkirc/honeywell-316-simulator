@@ -1,7 +1,7 @@
 import './work-tools.css'
 import { disassemble, oct } from './cpu'
 import type { Machine } from './machine'
-import type { Session } from './session'
+import type { Execution } from './session'
 
 export type WorkTool = 'editor' | 'memory' | 'debugger'
 const tools: WorkTool[] = ['editor', 'memory', 'debugger']
@@ -68,7 +68,7 @@ function set(el: HTMLElement, value: string) {
 }
 
 /** Share the actions without assuming a machine's address width, assembly dialect or radix. */
-export function mountDebugger(page: HTMLElement, state: Machine | Session, display: {
+export function mountDebugger(page: HTMLElement, state: Machine | Execution, display: {
   radix: number
   counter: string
   address(n: number): string

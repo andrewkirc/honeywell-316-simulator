@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "name": "Osborne 1",
+  "year": 1981,
+  "bits": 8,
+  "memory": "64 KB",
+  "color": "blue",
+  "collection": "Portable",
+  "keywords": "Osborne I Osborne Computer Corporation Adam Osborne Zilog Z80 Z80A CP/M 2.2 WordStar SuperCalc business BASIC spreadsheet word processor luggable detachable keyboard CRT 5¼ floppy disks",
+  "tools": [
+    "programs",
+    "tapes"
+  ],
+  "intro": "The keyboard doubled as a lid. Inside this 24-pound portable, two floppy drives flanked a five-inch screen.",
+  "history": [
+    {
+      "title": "An office under an airline seat",
+      "text": "In 1981, Osborne advertised a computer you could stow under the seat in front of you. The $1,795 price included the screen, keyboard, two disk drives and a collection of software. With WordStar you could draft a letter on a trip. With SuperCalc you could work out what the trip had cost.\n\nThe Z80 in this exhibit runs original museum programs. Try changing an invoice in Dockside orders or composing a memo in Longhand.",
+      "sources": [
+        {
+          "label": "Osborne Computer Corporation · Going to Work with an Osborne Personal Business Computer (1981)",
+          "url": "https://www.computerhistory.org/brochures/doc-437295712be71/"
+        },
+        {
+          "label": "Science Museum Group · Osborne 1, 1981",
+          "url": "https://collection.sciencemuseumgroup.org.uk/objects/co63294"
+        },
+        {
+          "label": "Computer History Museum · Osborne Computer Corporation",
+          "url": "https://www.computerhistory.org/brochures/osborne-computer-corporation/"
+        }
+      ]
+    },
+    {
+      "title": "Five-inch CRT",
+      "view": "crt",
+      "text": "A line could stretch far beyond the edge of the glass. Memory held 128 characters across and 32 lines down. The monitor showed just 52 characters on each of 24 lines.\n\nWatch the bridge slide past in Night ferry. The Z80 changes the starting column that the display reads. The towers stay at the same addresses in memory as they pass out of sight.",
+      "sources": [
+        {
+          "label": "Osborne Computer Corporation · Video memory and character generation, Technical Manual (1982)",
+          "url": "https://www.esocop.org/docs/Osborne1TechnicalManual.pdf#page=39"
+        },
+        {
+          "label": "Osborne Computer Corporation · Graphic character chart, Technical Manual (1982)",
+          "url": "https://www.esocop.org/docs/Osborne1TechnicalManual.pdf#page=42"
+        }
+      ]
+    },
+    {
+      "title": "Detachable keyboard",
+      "view": "keyboard",
+      "text": "A key joined a row wire to a column wire. The keyboard had no processor of its own. Software in the computer scanned the contacts and translated the results into characters. Owners could even assign whole sequences of keystrokes to the arrows and number keys.\n\nTry Pier lights. The Z80 can check all eight switches from 1 through 8 with a single read.",
+      "sources": [
+        {
+          "label": "Osborne Computer Corporation · Keyboard wiring, Technical Manual (1982)",
+          "url": "https://www.esocop.org/docs/Osborne1TechnicalManual.pdf#page=63"
+        },
+        {
+          "label": "Osborne Computer Corporation · Keyswitch matrix and programmable keys, Technical Manual (1982)",
+          "url": "https://www.esocop.org/docs/Osborne1TechnicalManual.pdf#page=64"
+        }
+      ]
+    },
+    {
+      "title": "Drive A",
+      "view": "transport",
+      "text": "Switch on an original Osborne and the first message asked for a disk and a press of the Return key. The startup program in the machine could load the CP/M operating system from disk. That left room on the desk for a computer without a separate disk cabinet.\n\nHere the museum loader takes you straight to the listing. Run Disk loupe to find the four letters and digits MC01 at the start of the museum program disk.",
+      "sources": [
+        {
+          "label": "Osborne Computer Corporation · Power on and monitor ROM, Technical Manual (1982)",
+          "url": "https://www.esocop.org/docs/Osborne1TechnicalManual.pdf#page=10"
+        },
+        {
+          "label": "Osborne Computer Corporation · Going to Work with an Osborne Personal Business Computer (1981)",
+          "url": "https://www.computerhistory.org/brochures/doc-437295712be71/"
+        }
+      ]
+    },
+    {
+      "title": "Drive B",
+      "view": "media1",
+      "text": "A second drive let you keep your own work on a separate disk. On the original single-density format, the head could move between 40 circular tracks. Each held ten sectors of 256 bytes.\n\nIn Mail pouch, press N and type a short message. Return writes it to the last sector of the work disk. Start Disk loupe, press B and then L, and look for your message beside the PST1 marker.",
+      "sources": [
+        {
+          "label": "Osborne Computer Corporation · Disk format, Technical Manual (1982)",
+          "url": "https://www.esocop.org/docs/Osborne1TechnicalManual.pdf#page=59"
+        }
+      ]
+    },
+    {
+      "title": "Carrying case",
+      "view": "packed",
+      "text": "When you finished work, the keyboard clipped across the front to protect the glass and both drives. Two catches held it there for the trip. At the next desk, the back edge of the keyboard could serve as a prop to tilt the display toward you.",
+      "sources": [
+        {
+          "label": "Osborne Computer Corporation · Opening and setting up the computer, Technical Manual (1982)",
+          "url": "https://www.esocop.org/docs/Osborne1TechnicalManual.pdf#page=9"
+        },
+        {
+          "label": "Science Museum Group · Osborne 1, 1981",
+          "url": "https://collection.sciencemuseumgroup.org.uk/objects/co63294"
+        }
+      ]
+    },
+    {
+      "title": "Power at the back",
+      "view": "cable",
+      "text": "Look beside the handle for the recessed power switch and inlet. The standard machine traveled from one outlet to another. A battery pack was an option.\n\nThe designers put the serial and parallel connections up front, within reach of the operator. Closing the keyboard covered those connectors too.",
+      "sources": [
+        {
+          "label": "Osborne Computer Corporation · Power supply and rear power well, Technical Manual (1982)",
+          "url": "https://www.esocop.org/docs/Osborne1TechnicalManual.pdf#page=49"
+        },
+        {
+          "label": "Osborne Computer Corporation · Case and interfaces, Technical Manual (1982)",
+          "url": "https://www.esocop.org/docs/Osborne1TechnicalManual.pdf#page=9"
+        }
+      ]
+    }
+  ],
+  "summary": "Take the night ferry across a scrolling skyline, change a freight order or send a note from one program to another on drive B.",
+  "author": "3D Museum of Computing project",
+  "license": "MIT",
+  "source": "https://www.computerhistory.org/brochures/doc-437295712be71/"
+}

@@ -1,4 +1,5 @@
 import './drive.css'
+import { peripheralArt } from './peripheral-art'
 import { personal, type LibraryEntry } from './catalog'
 import type { Library } from './library-ui'
 import { Volume, type RemovableDrive } from './storage'
@@ -7,13 +8,14 @@ import { drivePosition, type DrivePreview } from './drive-model'
 import { cameraGestures } from './camera-gestures'
 
 const formats = {
+  cassette: { label: 'Cassette recorder', unit: 'Block', ext: '.mcm', format: 'Museum data cassette' },
   floppy: { label: '8-inch floppy drive', unit: 'Sector', ext: '.dsk', format: 'Raw 88-DCDD · 77 tracks × 32 sectors × 137 bytes' },
   dectape: { label: 'DECtape drive', unit: 'Block', ext: '.dt', format: 'PDP-8 DECtape · 1,474 blocks × 129 words' },
   reel: { label: 'Magnetic tape drive', unit: 'Record', ext: '.tap', format: 'SIMH magnetic tape · up to 8 MiB · separate from paper tape' },
 }
 
 export function driveLabel(d: RemovableDrive) {
-  return d.kind === 'floppy' ? 'disk' : 'reel'
+  return d.kind === 'floppy' ? 'disk' : d.kind === 'cassette' ? 'cassette' : 'reel'
 }
 
 export function setupDrive(browse: (app: Library) => void) {
@@ -40,7 +42,13 @@ export function setupDrive(browse: (app: Library) => void) {
   })
   function draw(d: RemovableDrive, motion: Parameters<typeof drawTransport>[2]) {
     if (preview) preview.refresh()
-    else drawTransport(model, d, motion)
+    else if (d.format) {
+      const img = new Image()
+      img.src = peripheralArt(library.id, library.storage?.unit === 1 ? 'media1' : 'transport')
+      img.alt = d.format.label
+      img.style.width = '100%'
+      model.replaceChildren(img)
+    } else drawTransport(model, d, motion)
   }
   const volumes = new WeakMap<RemovableDrive, Volume>()
   let library: Library, volume: Volume
@@ -92,7 +100,7 @@ export function setupDrive(browse: (app: Library) => void) {
     draw(d, reverse ? 'reverse' : 'forward')
   }
   function render(selected = 0, note = '') {
-    const d = volume.drive, fmt = formats[d.kind], medium = driveLabel(d)
+    const d = volume.drive, fmt = d.format ?? formats[d.kind], medium = driveLabel(d)
     const { files, used, error } = volume.catalog()
     el('state').textContent = !d.mounted ? 'Empty' : volume.dirty ? 'Unsaved changes' : 'Mounted'
     el('name').textContent = d.mounted ? volume.name : 'No ' + medium + ' mounted'
@@ -120,7 +128,7 @@ export function setupDrive(browse: (app: Library) => void) {
   function open(app: Library, entry?: LibraryEntry) {
     if (!app.storage) return
     const d = app.storage.drive
-    const next = volumes.get(d) ?? new Volume(d, app.id)
+    const next = d.volume ?? volumes.get(d) ?? new Volume(d, app.id)
     if (entry && !replaceable(next)) return
     app.storage.pause()
     if (entry) next.write(entry, true)
@@ -128,13 +136,14 @@ export function setupDrive(browse: (app: Library) => void) {
     library = app
     volume = next
     changes++
-    const fmt = formats[d.kind]
+    const fmt = d.format ?? formats[d.kind]
     el('title').textContent = app.name + ' · ' + fmt.label
     el('format').textContent = fmt.ext + ' · ' + fmt.format + '. Save image before closing the page.'
     file.accept = fmt.ext + ',.bin,.img'
     button('home').querySelector('span')!.textContent = d.kind === 'floppy' ? 'Home' : 'Rewind'
     el('seek').querySelector('label')!.textContent = d.kind === 'floppy' ? 'Linear sector' : fmt.unit
-    el('result').textContent = 'Read the first ' + (d.kind === 'floppy' ? 'byte' : 'word') + ' by running a short program. ' + d.example.result
+    el('result').textContent = (d.format ? '' : 'Read the first ' + (d.kind === 'floppy' ? 'byte' : 'word') + ' by running a short program. ') + d.example.result
+    button('example').hidden = !d.example.source
     inspector.open = false
     modal.dataset.medium = d.kind
     preview?.hide()
@@ -197,7 +206,7 @@ export function setupDrive(browse: (app: Library) => void) {
   }
   action('save', () => {
     const link = document.createElement('a')
-    const ext = formats[volume.drive.kind].ext
+    const ext = (volume.drive.format ?? formats[volume.drive.kind]).ext
     const name = volume.name.replace(/[^\w. -]/g, '-')
     link.download = name.toLowerCase().endsWith(ext) ? name : name + (volume.drive.kind === 'reel' ? '.reel.tap' : ext)
     link.href = URL.createObjectURL(new Blob([volume.drive.exportImage().slice()], { type: 'application/octet-stream' }))

@@ -1,0 +1,122 @@
+{
+  "version": 1,
+  "name": "Apple II",
+  "year": 1977,
+  "bits": 8,
+  "memory": "48 KB",
+  "color": "ochre",
+  "collection": "Personal",
+  "keywords": "Apple 2 Apple ][ Apple Computer MOS 6502 Steve Wozniak home computer Disk II floppy 5¼ game paddles color CRT BASIC VisiCalc spreadsheet graphics",
+  "tools": [
+    "programs",
+    "tapes"
+  ],
+  "intro": "The Apple II brought color graphics to a household TV. A disk drive and VisiCalc made it a business tool.",
+  "history": [
+    {
+      "title": "From the living room to the office",
+      "text": "In 1977 you could unpack an Apple II, connect it to a suitable television and write a program in BASIC. Steve Wozniak designed the computer to share its memory with the screen. Changing a single byte could put two patches of color on the glass.\n\nThen the audience changed. The Disk II drive arrived in 1978, followed by the VisiCalc spreadsheet in 1979. A shopkeeper could change a price and see the whole budget respond. Try Market math for a small example of that idea.\n\nThis setup pairs an original Apple II expanded to 48 KB with a later disk drive. Its programs are original museum listings written for the 6502.",
+      "sources": [
+        {
+          "label": "Computer History Museum · Apple II, 1977",
+          "url": "https://www.computerhistory.org/revolution/personal-computers/17/300/1162"
+        },
+        {
+          "label": "Apple Computer · Introducing Apple II, 1977, memory options",
+          "url": "https://archive.computerhistory.org/resources/text/Apple/Apple.II.1977.102637933.pdf#page=4"
+        },
+        {
+          "label": "Steve Wozniak · Apple II Computer System Description, BYTE, May 1977",
+          "url": "https://www.callapple.org/docs/ap2/Woz_System_Description.pdf#page=4"
+        }
+      ]
+    },
+    {
+      "title": "Color display",
+      "view": "crt",
+      "text": "The Apple II could divide its picture into 40 columns and 48 rows of color blocks. Last light uses the top 40 rows for the landscape and leaves room below for four lines of text.\n\nSwitch to Phase room to see a different trick. At high resolution, the earliest boards made violet and green by placing dots at different positions along a scan line. Put dots side by side and the television saw white. This reconstructed CRT approximates those colors.",
+      "sources": [
+        {
+          "label": "Steve Wozniak · Split screen and high-resolution display",
+          "url": "https://www.callapple.org/docs/ap2/Woz_System_Description.pdf#page=6"
+        },
+        {
+          "label": "Steven Weyhrich · Apple II History, Revision 0 and later boards",
+          "url": "https://www.apple2history.org/history/ah04/"
+        }
+      ]
+    },
+    {
+      "title": "Apple II keyboard",
+      "view": "keyboard",
+      "text": "The original keyboard sent uppercase letters. A new keystroke raised the top bit of a byte at address $C000. The program had to acknowledge it by touching $C010. Without that second step the computer could read the same key over and over.\n\nType in Letterpress to see one key produce two versions of the same character, ordinary type and an inverse proof.",
+      "sources": [
+        {
+          "label": "Apple Computer · Apple II Reference Manual, keyboard and speaker",
+          "url": "https://apple2history.org/dl/Apple_II_Redbook.pdf#page=39"
+        },
+        {
+          "label": "Steven Weyhrich · Apple II History, uppercase text in Apple Writer",
+          "url": "https://www.apple2history.org/history/ah18/"
+        }
+      ]
+    },
+    {
+      "title": "Disk II",
+      "view": "transport",
+      "text": "Apple president Mike Markkula had to wait several minutes for a cassette recorder to load his checkbook program and its records. A disk could go straight to a selected track. Early Disk II software divided each of the 35 tracks into 13 sectors of 256 bytes each.\n\nSector lens reads one such block at a time. The museum uses its own file format and a teaching interface for the drive. Look for MC01 at the start of the first program.",
+      "sources": [
+        {
+          "label": "Steven Weyhrich · Apple II History, the checkbook and the Disk II",
+          "url": "https://www.apple2history.org/history/ah05/"
+        },
+        {
+          "label": "Steven Weyhrich · Apple II History, tracks, sectors and DOS",
+          "url": "https://www.apple2history.org/history/ah14/"
+        }
+      ]
+    },
+    {
+      "title": "Game paddles",
+      "view": "controller",
+      "text": "Turning a paddle changes its electrical resistance. To find the position of the knob, the 6502 starts a timer and counts how long its signal stays high. Each push button has a separate input.\n\nIn Orchard catch, turn the first paddle to move the basket. Press its button to drop the apple. Try Tile studio with a friend and take one paddle each. One dial draws across and the other draws vertically.",
+      "sources": [
+        {
+          "label": "Computer History Museum · Game paddles in the 1977 package",
+          "url": "https://www.computerhistory.org/timeline/1977/"
+        },
+        {
+          "label": "Steve Wozniak · Measuring the resistance of a game paddle",
+          "url": "https://www.callapple.org/docs/ap2/Woz_System_Description.pdf#page=10"
+        },
+        {
+          "label": "Apple Computer · Paddle timer and switch addresses",
+          "url": "https://apple2history.org/dl/Apple_II_Redbook.pdf#page=146"
+        }
+      ]
+    },
+    {
+      "title": "Inside the cable run",
+      "view": "cable",
+      "text": "Follow the flat ribbon from the drive. Its connector went onto a controller card inside the Apple II, usually in slot 6. The paddles also plugged into a socket under the lid. Openings in the back let the leads reach the desk.\n\nThe computer supplied a composite video signal. A family TV with only an antenna input needed a separate radio-frequency modulator. The museum shows a direct video connection and one possible arrangement of the cables.",
+      "sources": [
+        {
+          "label": "Apple Computer · Disk II Installation Manual, ribbon and controller",
+          "url": "https://trailingedge.com/apple2/Disk%20II%20Installation%20Manual.pdf#page=28"
+        },
+        {
+          "label": "How to Use the Apple II and IIe · Game socket, slot 6 and cable routing",
+          "url": "https://vintageapple.org/apple_ii/pdf/How_To_Use_The_Apple_II_%26_IIe_1984.pdf#page=18"
+        },
+        {
+          "label": "Steven Weyhrich · Apple II History, early television modulators",
+          "url": "https://www.apple2history.org/history/ah04/"
+        }
+      ]
+    }
+  ],
+  "summary": "Guide a balloon over the mountains, turn a game paddle to catch falling apples or inspect a Disk II sector in memory.",
+  "author": "3D Museum of Computing project",
+  "license": "MIT",
+  "source": "https://www.computerhistory.org/revolution/personal-computers/17/300/1162"
+}

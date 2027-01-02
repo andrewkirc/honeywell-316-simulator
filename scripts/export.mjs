@@ -4,7 +4,7 @@ import { openBrowser } from './browser.mjs'
 import validator from 'gltf-validator'
 
 // Pass one or more IDs to regenerate only the selected models, e.g.
-// npm run model -- dectape floppy reel. No arguments exports the full set.
+// npm run model -- pet-2001 apple-ii osborne-1 c64. No arguments exports the full set.
 const models = [
   [null, 'models/Honeywell-316.glb'],
   ['tty', 'models/Teletype-ASR33.glb'],
@@ -15,6 +15,10 @@ const models = [
   ['imsai-8080', 'models/IMSAI-8080.glb'],
   ['adm-3a', 'models/Lear-Siegler-ADM-3A.glb'],
   ['altair-8800', 'models/Altair-8800.glb'],
+  ['pet-2001', 'models/Commodore-PET-2001.glb'],
+  ['apple-ii', 'models/Apple-II.glb'],
+  ['osborne-1', 'models/Osborne-1.glb'],
+  ['c64', 'models/Commodore-64.glb'],
   ['dectape', 'models/DEC-TU56H-PC04.glb'],
   ['floppy', 'models/Altair-88-DCDD.glb'],
   ['serial', 'models/Serial-Reader-Punch.glb'],

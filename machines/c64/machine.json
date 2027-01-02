@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "name": "Commodore 64",
+  "year": 1982,
+  "bits": 8,
+  "memory": "64 KB",
+  "collection": "Personal",
+  "keywords": "C64 C-64 breadbin home computer Commodore MOS 6510 6502 6581 SID VIC-II sprites sound color graphics 1702 CRT monitor joystick 1541 floppy disk",
+  "color": "blue",
+  "tools": ["programs", "tapes"],
+  "intro": "The C64 brought a synthesizer and moving color graphics to home computers sold in everyday stores.",
+  "summary": "Signal a sailboat, steer a courier through a maze or compare the sounds of three waveforms on a Commodore 64.",
+  "author": "3D Museum of Computing project",
+  "license": "MIT",
+  "source": "https://www.computerhistory.org/revolution/personal-computers/17/298/1179",
+  "history": [
+    {
+      "title": "A home computer with a synthesizer inside",
+      "text": "Commodore introduced the 64 in 1982. It reached shoppers in stores that had never sold a computer. Its name advertised 64 kilobytes of memory. Two special chips gave people a reason to bring one home.\n\nThe VIC-II could move eight little pictures called sprites over a background. Run Harbor lights and watch the sailboat pass the lighthouse. The processor moves the boat by changing its coordinates. It leaves every tile of the shoreline in place. Press Fire to send a signal.\n\nThe SID sound chip gave programmers three voices with separate pitch and wave controls. In SID workbench, compare a triangle, sawtooth and pulse at the same pitch. The museum recreates each as a short oscillator sound.\n\nThis exhibit pairs the early rounded case with equipment a family might have assembled by 1984.",
+      "sources": [
+        {
+          "label": "Computer History Museum · Commodore 64 and its retail reach",
+          "url": "https://www.computerhistory.org/revolution/personal-computers/17/298/1179"
+        },
+        {
+          "label": "Commodore · 1982 sales brochure, graphics, sound and specifications",
+          "url": "https://s3data.computerhistory.org/brochures/commodore.commodore64.1982.102646264.pdf#page=7"
+        },
+        {
+          "label": "Commodore · Programmer’s Reference Guide, moving sprites",
+          "url": "https://www.commodore.ca/wp-content/uploads/2018/11/c64-programmers_reference_guide-03-programming_graphics.pdf#page=39"
+        },
+        {
+          "label": "Commodore · Programmer’s Reference Guide, 6581 SID register map and voices",
+          "url": "https://www.commodore.ca/wp-content/uploads/2018/11/c64-programmers_reference_guide-07-appendices.pdf#page=90"
+        }
+      ]
+    },
+    {
+      "title": "Commodore 1702 monitor",
+      "view": "crt",
+      "text": "A household TV could display a Commodore 64 picture. The 1702 color monitor offered a sharper route. Its rear sockets could carry brightness and color separately, keeping fine lettering clearer. The computer still chose every dot.\n\nIn Prism, press Space to switch from 320 fine dots per row to 160 wider ones. The same pattern in memory takes on new colors as the VIC-II reads bits in pairs.",
+      "sources": [
+        {
+          "label": "European Society for Computer Preservation · Commodore 1702",
+          "url": "https://www.esocop.org/model.php?id=392"
+        },
+        {
+          "label": "Commodore · 1701 and 1702 service manual, inputs and controls",
+          "url": "https://hardwarecomputerist.atariverse.com/media/pdf/manual/Commodore%201701-1702%20-%20Service.pdf#page=5"
+        },
+        {
+          "label": "Commodore · Programmer’s Reference Guide, bitmap modes",
+          "url": "https://www.commodore.ca/wp-content/uploads/2018/11/c64-programmers_reference_guide-03-programming_graphics.pdf#page=22"
+        }
+      ]
+    },
+    {
+      "title": "Keyboard and graphic symbols",
+      "view": "keyboard",
+      "text": "Look at the little pictures on the fronts of the keys. Commodore put lines, corners and even playing-card suits within reach of a typist. The computer checked a grid of switches to find the key that had gone down.\n\nTry Seaside post. Tap Ctrl on the model, then 3, then a letter to print in red. Tap Shift, then S, for a heart. The museum uses its own lettering and a selection of graphic symbols.",
+      "sources": [
+        {
+          "label": "Commodore · Programmer’s Reference Guide, keyboard and character sets",
+          "url": "https://www.commodore.ca/manuals/c64_programmers_reference/c64-programmers_reference_guide-01-basic_programming_rules.pdf#page=4"
+        },
+        {
+          "label": "Commodore · Screen display codes",
+          "url": "https://www.commodore.ca/wp-content/uploads/2018/11/c64-programmers_reference_guide-07-appendices.pdf#page=4"
+        },
+        {
+          "label": "Commodore · C64 service manual, keyboard matrix",
+          "url": "https://portcommodore.com/rcarlsen/cbm/c64/C64_SERVICE_MANUAL.pdf#page=18"
+        }
+      ]
+    },
+    {
+      "title": "Commodore 1541 disk drive",
+      "view": "transport",
+      "text": "The box beside the computer had a processor of its own. A 6502 and two kilobytes of working memory helped the 1541 handle files on a 5¼-inch floppy while the C64 sent commands down a cable.\n\nRun Disk lens to read one 256-byte block at a time. The first four characters, MC01, identify a museum listing. This reconstruction transfers blocks directly and uses the museum’s file format.",
+      "sources": [
+        {
+          "label": "Commodore · VIC-1541 user’s manual, drive specifications",
+          "url": "https://www.commodore.ca/wp-content/uploads/2018/11/commodore_vic_1541_floppy_drive_users_manual.pdf#page=8"
+        }
+      ]
+    },
+    {
+      "title": "Digital joystick",
+      "view": "controller",
+      "text": "Four switches detect direction. A fifth detects the fire button. Each switch connects a wire to ground, so pushing the stick makes a bit fall from one to zero. Pocket courier checks those five bits at address $DC00. Try steering with the stick, then follow the INPUT routine in the debugger.",
+      "sources": [
+        {
+          "label": "Commodore · Programmer’s Reference Guide, reading the game ports",
+          "url": "https://www.commodore.ca/wp-content/uploads/2018/11/c64-programmers_reference_guide-06-input_output_guide.pdf#page=9"
+        }
+      ]
+    },
+    {
+      "title": "Serial bus",
+      "view": "cable",
+      "text": "Follow the cable from the computer to the drive. The serial lead had an identical six-pin plug at either end. Two sockets on the drive let an owner add a printer or another drive by plugging it into the next link in the chain.",
+      "sources": [
+        {
+          "label": "Commodore · VIC-1541 user’s manual, serial cable and hookup diagrams",
+          "url": "https://www.commodore.ca/wp-content/uploads/2018/11/commodore_vic_1541_floppy_drive_users_manual.pdf#page=10"
+        }
+      ]
+    }
+  ]
+}

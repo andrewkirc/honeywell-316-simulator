@@ -1,0 +1,122 @@
+{
+  "version": 1,
+  "name": "Commodore PET 2001",
+  "year": 1977,
+  "bits": 8,
+  "memory": "8 KB",
+  "color": "blue",
+  "collection": "Personal",
+  "keywords": "PET 2001-8 2001-8-BS Personal Electronic Transactor CBM MOS 6502 home computer cassette recorder Datasette chicklet chiclet keyboard IEEE-488 PETSCII graphics",
+  "tools": [
+    "programs",
+    "tapes"
+  ],
+  "intro": "In 1977 the PET put a keyboard, a screen and a cassette recorder into one home computer.",
+  "history": [
+    {
+      "title": "A complete computer in one case",
+      "text": "In January 1977, Commodore showed visitors to the Consumer Electronics Show what a personal computer could look like. The PET arrived with a screen, a keyboard and a way to save programs. Even its name made a promise. PET stood for Personal Electronic Transactor.\n\nThis is the 2001-8, with eight kilobytes of working memory. An owner could switch it on and begin writing in BASIC. Here you can go one level deeper and change the instructions that its 6502 processor runs.",
+      "sources": [
+        {
+          "label": "Science Museum Group · Commodore PET 2001-8-BS, 1977",
+          "url": "https://collection.sciencemuseumgroup.org.uk/objects/co493761"
+        },
+        {
+          "label": "Centre for Computing History · The launch of the PET",
+          "url": "https://www.computinghistory.org.uk/det/5947/"
+        },
+        {
+          "label": "Commodore · PET 2001 User Manual, switching on",
+          "url": "https://www.commodore.ca/wp-content/uploads/2018/11/Commodore_PET_2001_User_Manual.pdf#page=4"
+        }
+      ]
+    },
+    {
+      "title": "A thousand places to draw",
+      "view": "crt",
+      "text": "Each of the screen’s 25 rows held 40 characters. Writing the number 1 to memory location 32768 put an A in the top left corner. Change the number to 65 and you get a spade. Add 128 and the light and dark dots trade places.\n\nIn Moonlit lagoon the 6502 moves a fish by rewriting a few of those thousand cells at a time. Open the listing and look for the row of numbers that gives the fish its eye.",
+      "sources": [
+        {
+          "label": "Commodore · PET 2001-8 User Manual, chapter 2, screen memory",
+          "url": "https://retro-bobbel.de/zimmers/cbm/manuals/pet/Pet_User_Manual_Model_2001-8.pdf#page=14"
+        },
+        {
+          "label": "Leading Edge · Pocket Reference Guide to Commodore’s 2001 PET, memory map",
+          "url": "https://museum.syssrc.com/album/commodore/manuals/Commodore_PET_2001_Quick_Reference.pdf#page=2"
+        }
+      ]
+    },
+    {
+      "title": "Chiclet keyboard",
+      "view": "keyboard",
+      "text": "The little square keys reminded people of chewing gum. Numbers had a pad of their own, leaving the top row free for punctuation. With Shift held down, letters could produce symbols for drawing lines, corners and playing cards.\n\nRun Under the keys and press A. The dot at row 4, column 0 shows the electrical connection the computer found under your finger.",
+      "sources": [
+        {
+          "label": "Science Museum Group · Early PET keyboard and number pad",
+          "url": "https://collection.sciencemuseumgroup.org.uk/objects/co493761"
+        },
+        {
+          "label": "Commodore · PET 2001-8 User Manual, chapter 3, keyboard scanning",
+          "url": "https://retro-bobbel.de/zimmers/cbm/manuals/pet/Pet_User_Manual_Model_2001-8.pdf#page=17"
+        },
+        {
+          "label": "Zimmers.net Commodore archive · PET graphics keyboard matrix",
+          "url": "https://www.zimmers.net/anonftp/pub/cbm/schematics/computers/pet/PetGraphicsKeyboardMatrix.pdf"
+        }
+      ]
+    },
+    {
+      "title": "Cassette recorder",
+      "view": "transport",
+      "text": "The operator and the computer shared control of the recorder. You pressed Play to load a program, or Record and Play to save one. The PET could then switch the motor on and off. Finding an earlier program meant rewinding the tape yourself.\n\nCassette inspector reads the first block of the mounted tape. The museum stores editable listings in its own format, so you can see part of the program title in the data.",
+      "sources": [
+        {
+          "label": "Commodore · PET 2001-8 User Manual, chapter 7, tape cassette units",
+          "url": "https://retro-bobbel.de/zimmers/cbm/manuals/pet/Pet_User_Manual_Model_2001-8.pdf"
+        },
+        {
+          "label": "Leading Edge · Cassette commands in the PET Pocket Reference Guide",
+          "url": "https://museum.syssrc.com/album/commodore/manuals/Commodore_PET_2001_Quick_Reference.pdf#page=9"
+        }
+      ]
+    },
+    {
+      "title": "Under the hood",
+      "view": "inside",
+      "text": "Lift the top of the PET and the screen comes with it. A prop holds the case open like the hood of a car. On the board below, one group of chips kept the program and its data. A separate kilobyte held the screen image. Drawing on the screen left the eight kilobytes of working memory available to the program.",
+      "sources": [
+        {
+          "label": "Commodore · PET 2001 service drawings and 2001-8 parts layout",
+          "url": "https://www.zimmers.net/anonftp/pub/cbm/schematics/computers/pet/2001/index.html"
+        },
+        {
+          "label": "Commodore · PET 2001-8 User Manual, figure 2.2, memory bus",
+          "url": "https://retro-bobbel.de/zimmers/cbm/manuals/pet/Pet_User_Manual_Model_2001-8.pdf#page=10"
+        },
+        {
+          "label": "Dave Dunfield · Inside the Commodore PET 2001",
+          "url": "https://dunfield.classiccmp.org/pet/index.htm"
+        }
+      ]
+    },
+    {
+      "title": "A connection for instruments",
+      "view": "cable",
+      "text": "The PET could communicate with equipment on the IEEE-488 bus. Look for the flat edge connector on the back. Its 24 contacts carried data and the signals that told each device when to speak or listen. Connecting a standard IEEE-488 plug required a special cable with a PET connector at one end.",
+      "sources": [
+        {
+          "label": "Commodore · PET 2001-8 User Manual, chapter 7, tables 7.3–7.5",
+          "url": "https://retro-bobbel.de/zimmers/cbm/manuals/pet/Pet_User_Manual_Model_2001-8.pdf"
+        },
+        {
+          "label": "Commodore · PET Business Computer User Guide, PET-to-IEEE cable",
+          "url": "https://www.commodore.ca/wp-content/uploads/2018/11/Commodore-PET-2001-Business-Computer-User-Guide.pdf#page=19"
+        }
+      ]
+    }
+  ],
+  "summary": "Run a character aquarium on the PET’s built-in screen, trace the contacts behind each key or inspect a cassette block with the 6502.",
+  "author": "3D Museum of Computing project",
+  "license": "MIT",
+  "source": "https://collection.sciencemuseumgroup.org.uk/objects/co493761"
+}

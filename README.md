@@ -2,9 +2,9 @@
 
 **[Visit the museum](https://andrewkirc.github.io/honeywell-316-simulator/)** · [Operate the Honeywell 316](https://andrewkirc.github.io/honeywell-316-simulator/#h316) · [Browse programs](https://andrewkirc.github.io/honeywell-316-simulator/#library) · [Play a game](https://andrewkirc.github.io/honeywell-316-simulator/#games)
 
-Explore the Honeywell 316, [DEC PDP-8/E](https://andrewkirc.github.io/honeywell-316-simulator/#pdp8e), [Altair 8800](https://andrewkirc.github.io/honeywell-316-simulator/#altair-8800) and [IMSAI 8080](https://andrewkirc.github.io/honeywell-316-simulator/#imsai-8080) in the browser. Operate the switches, follow instructions in memory, play a game on the teletype or punch a program to paper tape.
+Explore eight working computers from 1969 to 1982. Operate front-panel switches, punch paper tape, play a game on a color CRT, or edit assembly and follow the processor one instruction at a time. The models, software, sounds and historical notes run locally in your browser.
 
-![3D Museum of Computing gallery with the Honeywell 316, DEC PDP-8/E, Altair 8800 and IMSAI 8080](docs/gallery.png)
+![Eight computers in the searchable museum gallery](docs/gallery.png)
 
 **[Download the offline museum](https://github.com/andrewkirc/honeywell-316-simulator/raw/refs/heads/gh-pages/index.html)** and open the saved HTML in a modern browser. The [standalone H316 edition](https://github.com/andrewkirc/honeywell-316-simulator/raw/refs/heads/main/dist/index.html) opens directly at the console. Both include the gallery. No installation, account or server is needed.
 
@@ -12,22 +12,43 @@ Explore the Honeywell 316, [DEC PDP-8/E](https://andrewkirc.github.io/honeywell-
 
 Select **3D Museum of Computing** in the top bar to return to the [computer list](https://andrewkirc.github.io/honeywell-316-simulator/#gallery/list). Use the layout buttons to switch between model portraits and a compact list. The gallery remembers your choice when browser storage is available. The title link opens the list without changing that preference.
 
+Press **/** or tap the search field. Try **1977**, **Apple 2**, **Z80**, **cassette** or **ARPANET**. Filter by Minicomputers, Hobbyist, Personal or Portable, then sort by name or year. Search and filters carry across both layouts.
+
 Choose a computer in either gallery layout to open its **History** tab. Each story covers the computer and its accessories. Choose **View in 3D** to inspect one without loading a program. Expand **Sources** beneath a passage to see its references. The stories and citations are available offline. The linked documents open online in a new tab.
 
 **Try it** opens a program with a short introduction, illustrated sleeve and Run button. Choose **Peripherals** to inspect and operate the attached equipment or **Workbench** for the editor, memory and debugger. While a program runs, you can pause it from any tab.
 
-The gallery’s **Programs** and **Peripherals** shortcuts open those tools directly. Each computer has its own listings, saved programs and tape formats. Opening the gallery pauses the processor and active transfers. The built-in computers keep registers, memory, paper, mounted tape and editor draft until you close or reload the page. Choose **Resume** to continue a suspended transfer.
+The gallery’s **Programs** and **Peripherals** shortcuts open those tools directly. Each computer has its own listings, saved programs and compatible media. Opening the gallery pauses the processor and active transfers. The built-in computers keep registers, memory, paper, mounted media and editor drafts until you close or reload the page. Choose **Resume** to continue a suspended transfer.
 
-| Simulator | Try it | Programs and tape |
+| Simulator | Try it | Programs and media |
 | --- | --- | --- |
 | [Honeywell 316](#operate-the-honeywell-316) | [Land on the moon](https://andrewkirc.github.io/honeywell-316-simulator/#program=lunar) or try the Kitchen Computer | [16-bit listings](machines/h316/programs) and [H316 reels](machines/h316/tapes) |
 | [DEC PDP-8/E manual](machines/pdp8e/README.md) | [Crack Vault 8](https://andrewkirc.github.io/honeywell-316-simulator/#pdp8e/program=vault) with the octal digits 0–7 | [Eight 12-bit listings](machines/pdp8e/programs) and [RIM and text reels](machines/pdp8e/tapes) |
 | [Altair 8800 manual](machines/altair-8800/README.md) | [Play Dock 9](https://andrewkirc.github.io/honeywell-316-simulator/#altair-8800/program=game) against the 8080 | [Seven 8-bit listings](machines/altair-8800/programs) and [Intel HEX and text reels](machines/altair-8800/tapes) |
 | [IMSAI 8080 manual](machines/imsai-8080/README.md) | [Orbit Saturn](https://andrewkirc.github.io/honeywell-316-simulator/#imsai-8080/program=hello) or solve [Night shift](https://andrewkirc.github.io/honeywell-316-simulator/#imsai-8080/program=game) on the CRT | [Seven 8080 listings](machines/imsai-8080/programs) and [three paper tapes](machines/imsai-8080/tapes) |
+| [Commodore PET 2001](machines/pet-2001/README.md) | [Feed the fish](https://andrewkirc.github.io/honeywell-316-simulator/#pet-2001/program=lagoon) with F, then lift the hood | [Eight 6502 listings](machines/pet-2001/programs) on the integrated cassette |
+| [Apple II](machines/apple-ii/README.md) | [Draw with two paddles](https://andrewkirc.github.io/honeywell-316-simulator/#apple-ii/program=paint) in Tile studio | [Eight 6502 listings](machines/apple-ii/programs) and Disk II |
+| [Osborne 1](machines/osborne-1/README.md) | [Write a note to drive B](https://andrewkirc.github.io/honeywell-316-simulator/#osborne-1/program=pouch) and pack the keyboard into the case | [Eight Z80 listings](machines/osborne-1/programs) and two floppy drives |
+| [Commodore 64](machines/c64/README.md) | [Flash a lighthouse](https://andrewkirc.github.io/honeywell-316-simulator/#c64/program=hello) with the joystick button | [Eight 6510 listings](machines/c64/programs) and a 1541 drive |
 
 To open the gallery by default, run `npm run build:gallery` and open or copy `dist/gallery/index.html`. The normal `npm run build` produces `dist/index.html` with the simulator first. Run that command before the gallery build if you want both files. Each edition works on its own, including from disk. Both honor existing program and library links.
 
 To [contribute a computer](CONTRIBUTING.md), run `npm run new:machine -- my-computer` for a display exhibit. Add `--console` after the ID to start with a working four-bit example and tests. The gallery discovers the folder at build time. Posters, 3D models and illustrated program covers can come later.
+
+## Personal computers and the Osborne portable
+
+[![PET 2001 running Moonlit lagoon](docs/pet-2001.png)](https://andrewkirc.github.io/honeywell-316-simulator/#pet-2001/history)
+
+**Try it** starts with an original, editable assembly listing. Choose **Run program**. The physical screen and the enlarged display show the same video memory. Tap a key on the model or use the keyboard field. **Read screen text** provides a transcript of character output. Graphics can also appear without text. If the browser cannot draw the 3D scene, all four screens and the software controls still work.
+
+- **[Apple II](docs/apple-ii.png)** has two independent dials and buttons. In Tile studio, one dial draws across the screen and the other moves vertically. Fire 1 changes ink and Fire 2 erases.
+- **[Osborne 1](docs/osborne-1.png)** starts with a program disk in A and a work disk in B. In Mail pouch press N, type a note and press Return. In Disk loupe choose B then L to see the last sector. **Pack case** turns the keyboard into a lid.
+- **[Commodore 64](docs/c64.png)** shows moving sprites on a 1702. Use the joystick buttons, arrow keys and Space. In Seaside post, tap Control, 3, then A on the model to print a red letter.
+- **PET 2001** uses character graphics. **Lift hood** reveals a reconstruction of the board. Open **Peripherals → Cassette recorder** to record a draft, rewind or load the next program.
+
+The [6502 family](docs/6502.md) and [Z80](docs/Z80.md) execute machine instructions. Each exhibit implements selected hardware and services for its listings. Timing, sound and controller behavior are approximations. There are no bundled firmware dumps, BASIC interpreters, commercial applications or bootable operating systems.
+
+Choose **Peripherals** and a drive to inspect its blocks, mount a copy of a program, create a blank medium or append the editor listing. **Save image** exports a machine-specific `.mcm` file. Reopen it with **Open image**. Imported media start write protected. The first drive contains all eight listings. See [storage and reconstruction notes](docs/MODELS.md#personal-computers) for the format and hardware references.
 
 ## Operate the IMSAI 8080 and ADM-3A
 
@@ -35,7 +56,7 @@ To [contribute a computer](CONTRIBUTING.md), run `npm run new:machine -- my-comp
 
 Open **IMSAI 8080 → Try it → Run program**. The 8080 sends characters and cursor commands over the SIO 2. Watch the probe move around Saturn. Select **Setup** to see the screen and the programmable LEDs together. Try **Field notes** with **Peripherals → Paper tape → Record device** to write your own observation log. The [operator notes](machines/imsai-8080/README.md) cover panel entry, recording and playback.
 
-All four computers have **ASR-33** and **CRT terminal** choices in **Try it**. The IMSAI starts on the screen. The others start on paper. Switch before running a program to redirect its keyboard and subsequent output. Switching preserves existing paper and screen contents. Choose **Enlarge** for a closer view or **Clear** to erase the display. Drag the enlarged screen sideways on a phone. On the Honeywell, choose **Teletype greeting** or **Teletype echo** for terminal output. A panel-only light pattern will leave the screen blank.
+The Honeywell, DEC, Altair and IMSAI have **ASR-33** and **CRT terminal** choices in **Try it**. The IMSAI starts on the screen. The others start on paper. Switch before running a program to redirect its keyboard and subsequent output. Switching preserves existing paper and screen contents. Choose **Enlarge** for a closer view or **Clear** to erase the display. Drag the enlarged screen sideways on a phone. On the Honeywell, choose **Teletype greeting** or **Teletype echo** for terminal output. A panel-only light pattern will leave the screen blank.
 
 The [terminal notes](docs/ADM3A.md) explain the 80-column display, keyboard and connection choices. The Honeywell uses a reconstructed adapter for a later terminal.
 
@@ -86,7 +107,7 @@ The boxes, magazine covers and labels are original museum illustrations. The pri
 
 See the [model references and reconstruction limits](docs/MODELS.md) for the dimensions, photographs, hardware variants and later additions in each exhibit. The gallery cards frame each computer separately. Equipment in the same installation shares a scale of five inches per scene unit.
 
-Choose **Setup** on any computer. Tap a device to move closer. On the Honeywell, choose **Computer** or press **4** to inspect the pedestal on its own. Drag to rotate and pinch or scroll to zoom. Choosing the drive in **Peripherals** lets you watch the drive while a program runs. Tap the mechanism to pause and open the media controls. **Full view** returns to the same model.
+Choose **Setup** on a front-panel computer. On a personal computer, **Computer** shows the full installation. Tap a device to move closer. On the Honeywell, choose **Computer** or press **4** to inspect the pedestal on its own. Drag to rotate and pinch or scroll to zoom. Choosing the drive in **Peripherals** lets you watch the drive while a program runs. Tap the mechanism to pause and open the media controls. **Full view** returns to the same model.
 
 | Computer | What to try |
 | --- | --- |
@@ -196,6 +217,8 @@ On iPhone, leave the speaker button on, turn up **media volume** and tap **Workb
 
 ## Reuse the model
 
+Download the [PET 2001](models/Commodore-PET-2001.glb), [Apple II](models/Apple-II.glb), [Osborne 1](models/Osborne-1.glb) or [Commodore 64](models/Commodore-64.glb) with its equipment and a frame of the first program. Use `npm run model -- pet-2001 apple-ii osborne-1 c64` to regenerate the four files.
+
 Download the [IMSAI 8080](models/IMSAI-8080.glb) and [Lear Siegler ADM-3A](models/Lear-Siegler-ADM-3A.glb) at the end of Orbital station. Run `npm run model -- imsai-8080 adm-3a` to regenerate that state.
 
 Download the [Honeywell magnetic tape cabinet](models/Honeywell-7-Track.glb), [TU56H and PC04 rack](models/DEC-TU56H-PC04.glb), [88-DCDD disk drive](models/Altair-88-DCDD.glb) or [Roytron reader and punch](models/Serial-Reader-Punch.glb). These static snapshots include mounted media. Run `npm run model -- reel dectape floppy serial` to generate and validate just the peripheral exports. The interactive simulator builds its geometry locally and needs no GLB downloads.
@@ -223,7 +246,9 @@ For a working integration, see [src/scene.ts](src/scene.ts), [src/machine.ts](sr
 | IMSAI and CRT | [SIO 2](machines/imsai-8080/sio.ts), [terminal](src/adm.ts) and [raster](src/phosphor.ts) | Verify the orbit, puzzle, tape loop, terminal selection, keyboard and no-WebGL display |
 | PDP-8/E and Altair | [Machine interface](src/computer.ts), [sessions](src/session.ts) and [3D view](src/workbench-view.ts) | Test CPU instructions, panel entry, assembly, games, transfer interruption, sharing, fallback display and mobile layouts |
 | Removable drives | [Controllers and image format](src/storage.ts), [operator controls](src/drive-ui.ts) | Test CPU reads and writes, protection, damaged images, rewind, seek, offline downloads and remounting |
-| Delivery | Single HTML and sixteen GLBs | Launch from disk without network requests, exercise the UI and validate the models |
+| Personal and portable | [Video and controller API](src/micro.ts), [storage](src/micro-drive.ts), [3D viewer](src/micro-view.ts) | Run editable programs and verify keyboard entry, native video, protected drive images, input and debugging |
+| Collection | [Search](src/collection.ts) and [gallery](src/gallery.ts) | Verify sort, filters, search, keyboard, resume and phone widths in both layouts |
+| Delivery | Single HTML and twenty GLBs | Launch from disk without network requests, exercise the UI and validate the models |
 
 For source development use Node.js 20.14 or newer and npm. Run these commands from the project directory.
 

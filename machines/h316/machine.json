@@ -1,5 +1,7 @@
 {
   "version": 1,
+  "collection": "Minicomputers",
+  "keywords": "Honeywell 316 H316 kitchen computer DDP 16 bit ASR-33 paper tape magnetic reel ADM-3A CRT",
   "name": "Honeywell 316",
   "year": 1969,
   "bits": 16,
