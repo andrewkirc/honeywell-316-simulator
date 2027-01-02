@@ -1,0 +1,125 @@
+/* Touch sizes for every exhibit. Imported after the other styles. Fingers get
+ * about 40px. The model keeps the compact bar where the screen is short. */
+
+/* Front panel switches wrap by bank, so each row holds whole octal or hex
+ * digits. Bit 0 ends the second row. */
+@media (pointer: coarse), (max-width: 480px) {
+  .workbench [data-el=bits] {
+    display: grid; grid-template-columns: repeat(var(--bits), minmax(0, 1fr)); gap: 10px 1px; margin-inline: -9px;
+  }
+  /* Bit 1 and two triples, then three triples. The groups line up. */
+  #lamps { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 12px 1px }
+  #lamps button { min-height: 44px }
+  #lamps button:first-child { grid-column-start: 3 }
+  #lamps button:nth-of-type(3n + 2) { margin-left: 0 }
+  #lamps .key { height: 26px }
+}
+@media (max-width: 360px) {
+  .workbench .wb-panel { margin-inline: -6px }
+  .workbench [data-el=bits] { column-gap: 0 }
+}
+@media (max-width: 360px), (pointer: coarse) and (min-width: 801px) and (max-width: 900px) {
+  #bank { margin-inline: -6px; padding-inline: 5px }
+  #bank .row { padding-inline: 6px }
+}
+
+/* Safari on iPhone zooms the page when a smaller field gets the focus. */
+@media (max-width: 800px), (pointer: coarse) and (max-height: 500px) {
+  input:not([type=range], [type=checkbox], [type=file]), textarea, select,
+  #source, #keyboard, #try-prompt select, #tape select, #tty-mode, #gallery-category, #gallery-sort,
+  .wb-device select, .wb-transport select, .command-guide select, .cable-picker select,
+  .micro .basic-strip select, .micro .basic-strip .wb-row select { font-size: 16px }
+}
+
+/* The paper tape header held links 15px high. */
+@media (pointer: coarse), (max-width: 800px) {
+  .wb-page[data-page=tapes] .wb-row > button, .wb-device [data-cmd=speed],
+  #tape > .row > .plain, #tape .tape-controls .plain, #tape-busy .plain {
+    min-height: 40px; min-width: 40px; padding-inline: 8px;
+  }
+}
+
+@media (pointer: coarse) {
+  .workbench .wb-views > button, .workbench .peripheral-toggle, .workbench .peripheral-menu button,
+  .camera .switchbar button, .camera .switchbar .peripheral-toggle, .camera .square, .configuration button,
+  .camera .switchbar .peripheral-menu button, #tty-tools button, #tty-mode { height: 40px }
+  .workbench .wb-zoom button { height: 40px; min-width: 40px }
+  .workbench .wb-hint :is([data-cmd=cable], [data-cmd=case], [data-cmd=media]), .cable-picker button { min-height: 40px }
+  .wb-top .wb-links button, body > header .tools :is(button, a) { min-height: 40px }
+
+  .micro .language-mode button, .micro-bar button, .micro-expanded button.plain, .terminal-select button,
+  .try-page .program-browse, .try-meta .plain, .wb-device button, .wb-link, .wb-page .plain, .wb-page .outline,
+  .workbench .wb-buttons button, .workbench [data-el=actions] button, .command-guide select, .panel-meta button,
+  .debug-line button:not(.outline), #content .plain, #mechanics button { min-height: 40px }
+  .crt-head button { height: 40px }
+  .micro-expanded [data-cmd=shrink] { width: 40px; height: 40px }
+  #expand-panel, #lampSelect { min-width: 44px; min-height: 40px }
+  #bank .row { margin-bottom: 4px }
+  #switches button { width: 44px; height: 40px }
+  .micro-controls button.outline, .micro-controls.paddles :is(button.outline, input[type=range]) { min-height: 44px }
+  .micro-controls.paddles { row-gap: 10px }
+  .micro-expanded:has([data-joy]) { --rest: 296px }
+  .micro-expanded:has(.paddles) { --rest: 362px }
+}
+/* The Honeywell bar fills a phone. Zoom and reset move to a second group. */
+@media (pointer: coarse) and (max-width: 565px) {
+  .stage .camera .switchbar > button, .stage .camera .switchbar .peripheral-toggle { padding-inline: 8px }
+  .stage .camera .square {
+    position: absolute; bottom: calc(100% + 8px); width: 40px; border-radius: 10px;
+    background: #fffefbf5; box-shadow: 0 0 0 1px #201a0a1e, 0 1px 2px #221e1615;
+  }
+  .stage .camera #home { right: 0 }
+  .stage .camera #in { right: 46px }
+  .stage .camera #out { right: 92px }
+}
+@media (pointer: coarse) and (min-width: 566px) { .stage .camera .square { width: 38px } }
+/* The taller bars should not come out of the model. */
+@media (pointer: coarse) and (max-width: 800px) {
+  .wb-stage { height: min(clamp(255px, 87vw, 455px), max(180px, calc(100dvh - 160px))) }
+}
+/* A short stacked window has more width than height. The bars stand beside the
+ * model, which gets the full height of the stage. */
+@media (max-width: 800px) and (max-height: 500px) {
+  .wb-stage { --fade-top: 10px; --fade: 14px; padding-left: 124px }
+  .wb-stage canvas { height: 100% }
+  .wb-stage .wb-views {
+    position: absolute; left: 8px; top: 8px; margin: 0; flex-direction: column; align-items: stretch; z-index: 3;
+  }
+  .wb-stage .wb-views > button, .wb-stage .peripheral-toggle { width: 104px; height: 38px; font-size: 12px }
+  .wb-stage .wb-hint { position: absolute; left: 124px; right: 0; bottom: 0; width: auto; pointer-events: none }
+  .wb-stage .wb-hint > * { pointer-events: auto }
+  .wb-stage .wb-hint [data-el=hint] { display: none }
+  .stage .configuration { left: 8px; top: 8px; transform: none; flex-direction: column; align-items: stretch }
+  .stage .configuration button { justify-content: flex-start }
+  .stage .camera {
+    display: grid; grid-template: repeat(3, auto) / auto 40px; align-items: center; gap: 0 2px;
+    left: auto; right: 8px; top: 8px; bottom: auto; transform: none; padding: 3px;
+  }
+  .stage .camera .switchbar { grid-row: 1 / 4; flex-direction: column; align-items: stretch; gap: 0 }
+  .stage .camera .switchbar > button, .stage .camera .switchbar .peripheral-toggle {
+    width: 84px; height: 38px; padding: 0; font-size: 12px; gap: 3px;
+  }
+  .stage .camera .switchbar > #book:not([hidden]) ~ .peripheral-views .peripheral-toggle,
+  .stage .camera .switchbar:has(> #book:not([hidden])) > button { height: 30px }
+  .stage .camera .switchbar > button:not(#book) > svg, .stage .camera .peripheral-toggle > svg:first-child, .stage .camera .separator { display: none }
+  .stage .camera .square { width: 40px }
+  .wb-stage .peripheral-views, .stage .camera .peripheral-views { position: static }
+  .wb-stage .wb-views .peripheral-menu, .stage .camera .peripheral-menu {
+    top: 0; bottom: auto; left: calc(100% + 6px); right: auto; max-height: 100%; overflow-y: auto; display: flex; flex-direction: column;
+  }
+  .wb-stage .wb-views .peripheral-menu { max-height: calc(max(180px, 100dvh - 160px) - 16px) }
+  .stage .camera .peripheral-menu { left: auto; right: calc(100% + 6px) }
+  .wb-stage .peripheral-menu button, .stage .camera .switchbar .peripheral-menu button { flex: none }
+}
+@media (max-width: 355px) {
+  #gallery-category, #gallery-sort { padding-inline: 8px 23px; letter-spacing: -.035em }
+  .gallery-sort svg, .gallery-category svg { right: 5px }
+}
+
+/* On the smallest phones, narrower controls leave room for the name of a cable. */
+@media (max-width: 355px) {
+  .workbench .wb-hint:has(.cable-picker:not([hidden])) { padding-inline: 6px }
+  .workbench .cable-picker:not([hidden]) ~ .wb-zoom button { min-width: 34px }
+  .workbench .wb-hint .cable-picker button { width: 28px }
+  .workbench .cable-picker select { letter-spacing: -.015em }
+}

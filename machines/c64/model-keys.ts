@@ -2,6 +2,9 @@ import * as T from 'three'
 import type { MicroState } from '../../src/micro'
 import { artwork, place } from '../../src/model-parts'
 import { chickenHead, lettering, part } from './model-parts'
+import { screenCode, sign } from '../../src/petscii'
+import { fronts } from './keys'
+import { capitals } from './video'
 
 const pitch = 19.05
 const left = -186
@@ -57,14 +60,9 @@ function layout() {
   return keys
 }
 
-// Face graphics on the fronts of the dark keycaps, left/right of the divide
-// between the Commodore and Shift sets. Position by edge, not by font ascent.
-const graphic: Record<string, string> = {
-  Q: '├●', W: '┤○', E: '┴━', R: '┬▁', T: '▏▔', Y: '▕▏', U: '▂╭', I: '▄╮', O: '▃▔', P: '▆▔',
-  A: '┌♠', S: '┐♥', D: '└━', F: '┘━', G: '▎┃', H: '▍┃', J: '▌╰', K: '▌╯', L: '▄┃',
-  Z: '┘♦', X: '┐♣', C: '└━', V: '┌╳', B: '▚┃', N: '▝╱', M: '▘╲',
-  '+': '▒┼', '−': '▒┃', '£': '▄◢', '@': '▃▂', '*': '◣━',
-}
+// Card suits and circles read better as printed signs. Every other front
+// picture is the eight-dot screen character that the key types.
+const suits = '♠♥♣♦●○'
 
 const cell = 240
 function legend(c: CanvasRenderingContext2D, key: Key, i: number) {
@@ -99,13 +97,17 @@ function legend(c: CanvasRenderingContext2D, key: Key, i: number) {
     const lines = key.front.split('|')
     lines.forEach((s, j) => lettering(c, s, 120, lines.length === 1 ? 168 : 155 + 25 * j,
       (s === 'π' ? 55 : 110) * scale, lines.length === 1 ? 41 : 28))
-  } else if (key.top in graphic) {
-    Array.from(graphic[key.top]).forEach((s, j) => {
-      const x = 87 + j * 66
+  } else if (key.id.startsWith('key-') && fronts(Number(key.id.slice(4)))) {
+    fronts(Number(key.id.slice(4)))!.forEach((code, j) => {
+      const x = 87 + j * 66, s = sign(code)
       c.lineWidth = 4.5
       c.strokeRect(x - 24, 148, 48, 40)
-      c.font = 'bold 37px "Segoe UI Symbol", sans-serif'
-      c.fillText(s, x, 169, 45)
+      if (suits.includes(s)) {
+        c.font = 'bold 37px "Segoe UI Symbol", sans-serif'
+        c.fillText(s, x, 169, 45)
+      } else for (let dot = 0; dot < 64; dot++)
+        if (capitals[screenCode(code) * 8 + (dot >> 3)] & (128 >> (dot & 7)))
+          c.fillRect(x - 22 + (dot & 7) * 5.5, 150 + (dot >> 3) * 4.5, 5.6, 4.6)
     })
   }
   c.restore()

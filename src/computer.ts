@@ -10,6 +10,8 @@ export interface Program {
   /** Optional short invitation and single-key shortcuts for the Try it view. */
   brief?: string
   keys?: string
+  /** On-screen arrows type the cursor keys instead of moving the joystick. */
+  cursor?: boolean
   source: string
   author?: string
   category?: 'Games' | 'Demos'
@@ -31,6 +33,8 @@ export interface PanelState {
   switches: number
   address: number
   data: number
+  /** Name of the register on the data lamps, when a selector chooses it. */
+  display?: string
   /** Other lamps, switches and selectors by panel legend. */
   lights: Record<string, number>
 }
@@ -49,6 +53,8 @@ export interface Computer {
   pc: number
   switches: number
   running: boolean
+  /** Running but halted until an interrupt, so no instructions execute. */
+  readonly waiting?: boolean
   power: boolean
   registers(): Record<string, number>
   panel(): PanelState
@@ -64,6 +70,8 @@ export interface Computer {
   disassemble(address: number): string
   /** Type a byte at the keyboard. Return false if input is full. */
   input(byte: number): boolean
+  /** True while the processor waits for an interrupt with no typed bytes outstanding. */
+  readonly idle?: boolean
   output: (byte: number) => void
   /** Optional dedicated tape device. Otherwise tape shares the terminal. */
   reader?: () => number | undefined

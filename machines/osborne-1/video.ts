@@ -110,7 +110,7 @@ export class Display {
   readonly light = new Uint8Array(4096)
   left = 0
   top = 0
-  caret = -1
+  caret = -1 // display memory offset, so it stays with its character when the window moves
   constructor(private readonly memory: Uint8Array) {}
 
   address(x: number, y: number) {
@@ -138,7 +138,7 @@ export class Display {
     for (let y = 0; y < rows; y++) {
       for (let x = 0; x < cols; x++) {
         const addr = this.address(x, y)
-        const code = this.memory[0xf000 + addr] | (this.caret === y * cols + x ? 128 : 0)
+        const code = this.memory[0xf000 + addr] | (this.caret === addr ? 128 : 0)
         if (code === 32) continue
         const bright = !!this.light[addr]
         const px = marginX + x * width, py = marginY + y * height

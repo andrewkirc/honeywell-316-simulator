@@ -4,6 +4,7 @@ import { CommodoreDisplay } from '../../src/basic/display'
 import { MOS6502, assemble, disassemble } from '../../src/mos6502'
 import { character, width, height, raster } from './video'
 import { programs } from './programs'
+import { screenCode } from '../../src/petscii'
 
 const screen = 0x8000
 const pa = 0xe810, ca = 0xe811, pb = 0xe812, cb = 0xe813, pcr = 0xe84c
@@ -108,6 +109,10 @@ export class Pet implements Micro {
     this.write(address, value)
     return true
   }
+  readonly keyNames = {
+    3: 'RUN/STOP', 8: 'INST/DEL', 18: 'OFF/RVS', 19: 'CLR/HOME', 29: 'CRSR ← →', 31: 'CRSR ↑ ↓', 94: '↑', 95: '←',
+  }
+  repeats() { return !this.queue.length }
   shifted(value: number) {
     if (value === 29 || value === 31) return value - 1
     if (value === 8) return 148
@@ -199,11 +204,9 @@ export class Pet implements Micro {
       case 157: this.cursor = Math.max(0, this.cursor - 1); break
       case 17: this.cursor += 40; break
       case 145: if (this.cursor >= 40) this.cursor -= 40; break
-      default: {
+      default:
         if ((byte & 127) < 32) return
-        const code = byte < 96 ? byte & 63 : byte < 128 ? byte - 32 : byte < 192 ? byte - 64 : byte - 128
-        this.video[this.cursor++] = (code & 127) | (this.reverse ? 128 : 0)
-      }
+        this.video[this.cursor++] = screenCode(byte) | (this.reverse ? 128 : 0)
     }
     if (this.cursor >= 1000) {
       this.video.copyWithin(0, 40)
@@ -223,7 +226,7 @@ export class Pet implements Micro {
       cursor: n => n === undefined ? this.cursor : (this.cursor = n),
       overlay: offset => { if (this.caret !== offset) { this.caret = offset; this.revision++ } },
       keycode: byte => this.input(byte) ? this.queue.shift() ?? 0 : 0,
-      count: 525, buffer: 527,
+      count: 525, buffer: 527, pens: [18, 146],
       scanAt: [515, 516],
       scan: code => {
         const i = code ? positions.indexOf(String.fromCharCode(code & 127)) : -1

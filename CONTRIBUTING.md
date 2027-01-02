@@ -64,6 +64,8 @@ The built-in exhibits use **History**, **Try it**, **Peripherals** and **Workben
 
 Use a program’s optional `brief` for a first-visit introduction and `keys` for one-character choices such as the digits in Vault 8. Leave full instructions in the library. Check every new control at phone widths, with WebGL disabled and with an existing program running.
 
+Finger-sized targets and short windows are handled in [touch.css](src/touch.css), which loads last. Check a phone on its side as well as upright. Front panel switches need at least 30 by 44 px on a 320 px screen, and text fields need 16 px type on phones because iOS zooms into anything smaller.
+
 For a computer with a front panel and serial devices, see [the Altair](machines/altair-8800) and [the PDP-8/E](machines/pdp8e). The shared workbench supplies camera controls, the ASR-33, audio, paper, program library, editor, memory view, breakpoints, trace, paper-tape transport and machine-specific saves and links. A guest page remains an option for other architectures.
 
 1. Implement [Computer](src/computer.ts) in your machine folder. Use the processor's own addressing units. Provide a working first program, at least one reel, a validating assembler and tape decoder, plus tests for panel entry, I/O and invalid input. Keep listings and encodings in that folder. Register the tests in [package.json](package.json).
@@ -89,6 +91,8 @@ Select a hardware profile in [acoustics.ts](src/acoustics.ts) using dimensions a
 
 ### Serial terminals
 
+Attach [typedInput](src/typing.ts) to every keyboard field. Phone keyboards compose whole words, and a plain input handler loses them.
+
 [The IMSAI](machines/imsai-8080) demonstrates a screen-first installation. Its 8080 shares instruction decoding with the Altair, while the machine owns its serial ports and panel. Pass raw bytes to `output` and receive keystrokes via `input`. The [session](src/session.ts) routes output to the selected peripheral. Keep control codes and row and column bytes intact. In [builtins.ts](src/builtins.ts), supply the monitor cable path and set `primary` for the two-device desk with CRT initially selected. Test the screen with and without WebGL using [the CRT suite](tests/crt-smoke.mjs).
 
 ## Programs and paper tape
@@ -101,7 +105,7 @@ The [package view](src/packaging.ts) prints the title and source excerpt automat
 
 ### Native disk images and byte-addressed processors
 
-The [PDP-11/40](machines/pdp-11) uses the same workbench with two-byte word alignment, a virtual address map and physical panel switches. Supply `memoryStride` and a non-destructive `readMemory` to show words at byte addresses. Set `monitor.lowerCase` for case-sensitive software. A `consoleGuide` can offer keystrokes based on the current prompt. Always let the emulated system handle input and produce output.
+The [PDP-11/40](machines/pdp-11) uses the same workbench with two-byte word alignment, a virtual address map and physical panel switches. Supply `memoryStride` and a non-destructive `readMemory` to show words at byte addresses. Set `monitor.lowerCase` for case-sensitive software. A `consoleGuide` can offer keystrokes based on the current prompt, choose what Backspace sends and pace a long paste. Always let the emulated system handle input and produce output.
 
 A native boot disk can supply `drive.system` to reserve its sectors for the guest filesystem. Provide a ready check, a restore action and the boot program ID. Keep a pristine reference image, verify its source and distribution terms, and embed the required notices in the offline builds. See [RK05](machines/pdp-11/rk05.ts) and the [boot and persistence tests](machines/pdp-11/machine.test.ts).
 

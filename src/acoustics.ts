@@ -3,7 +3,7 @@
 export type HardwareEffect = 'key' | 'switch' | 'button' | 'power-on' | 'power-off'
   | 'spring' | 'head-load' | 'head-release'
   | 'case-open' | 'case-close' | 'mount' | 'eject' | 'seek' | 'read' | 'write' | 'rewind' | 'stop'
-  | 'controller' | 'fire' | 'joystick' | 'paddle' | 'crt-key' | 'crt-bell'
+  | 'controller' | 'fire' | 'joystick' | 'paddle' | 'crt-key' | 'crt-bell' | 'crt-on' | 'crt-off'
   | 'paper-read' | 'paper-punch' | 'tty-key'
 
 export interface SIDGate {
@@ -162,13 +162,13 @@ export function mechanicalBuffer(machine: string, action: HardwareEffect, varian
   }
   if (action === 'crt-bell') {
     const { ring, finish } = instrument(.132, 0)
-    // Electronic buzzer, independent of the ASR-33's mechanical bell.
+    // A counter drives the speaker at 3.6 kHz (maintenance manual, 4.3.11).
+    // One note, independent of the ASR-33's mechanical bell.
     for (let i = 0; i < 8; i++) {
-      ring(i * .012, 1000, .18, .018)
-      ring(i * .012, 3000, .063, .017)
-      ring(i * .012, 5000, .022, .010)
+      ring(i * .0125, 3600, .18, .018)
+      ring(i * .0125, 10800, .03, .010)
     }
-    return finish(.074)
+    return finish(.05)
   }
   if (action === 'paper-read' || action === 'paper-punch') {
     const punch = action === 'paper-punch'

@@ -63,12 +63,13 @@ greeting: .ASCIZ "HELLO FROM THE PDP-11/40!\\r\\n"
     medium: 'listing',
     name: 'Around the register',
     description: 'Pass one bit through all sixteen data lamps and back to the start.',
-    instructions: 'Run at 100k instructions per second and switch to Panel. Watch R0 move one place at a time. Change the starting value from 1 to 7 to chase three lamps at once.',
+    instructions: 'Press Run and choose Panel. The DATA lamps show R0 as the bit moves one place at a time. Change the starting value from 1 to 7 to chase three lamps at once.',
     source: `        .ORG 1000
 start:  MOV #1,R0
-show:   MOV R0,@#177570    ; Console display register
-        MOV #40000,R1
+show:   MOV #5,R2          ; The DATA lamps follow R0
+pause:  MOV #40000,R1
 hold:   SOB R1,hold        ; Subtract one and branch until zero
+        SOB R2,pause       ; Five times round for a steady pace
         ASL R0             ; Old bit 15 moves to Carry
         ADC R0             ; Add Carry at the right edge
         BR show
@@ -228,7 +229,7 @@ ${put}
     medium: 'listing',
     name: 'Catch the count',
     description: 'Let a keyboard interrupt stop a binary counter on the panel.',
-    instructions: 'At 100k instructions per second, press Run and try to stop at octal 10 by pressing any key. Look at R0 in Workbench. The keyboard jumps straight to the handler through the vector at 60.',
+    instructions: 'Choose Panel and press Run. The DATA lamps count in binary. Press any key to stop, and try to leave only lamp 3 lit, which is octal 10. Workbench → Debugger lists the same number as R0. The keyboard jumps straight to the handler through the vector at 60.',
     source: `        .ORG 60
         .WORD key,200      ; Receiver interrupt vector, priority 4
 
@@ -237,9 +238,10 @@ start:  MOV #1000,SP
         CLR R0
         MOV #100,@#177560  ; Enable keyboard interrupts
         CLR @#177776       ; Lower processor priority
-count:  MOV R0,@#177570
-        MOV #40000,R1
+count:  MOV #5,R3          ; The DATA lamps follow R0
+pause:  MOV #40000,R1
 hold:   SOB R1,hold
+        SOB R3,pause
         INC R0
         BR count
 

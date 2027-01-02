@@ -90,6 +90,7 @@ interface CommodoreBus extends Bus {
   buffer: number
   scan(code: number): number[]
   scanAt: number[]
+  pens: number[]
 }
 
 /** Both Commodore exhibits already have a CHROUT service for assembly.
@@ -97,6 +98,7 @@ interface CommodoreBus extends Bus {
 export class CommodoreDisplay extends Terminal {
   private release = 0
   constructor(machine: Micro, private readonly io: CommodoreBus) { super(machine, io, 40, 25) }
+  get petscii() { return { translate: this.io.keycode, pens: this.io.pens } }
   protected get position() { return this.io.cursor() }
   protected set position(n: number) { this.io.cursor(n) }
   protected put(byte: number) { this.io.output(byte === 8 ? 20 : byte) }

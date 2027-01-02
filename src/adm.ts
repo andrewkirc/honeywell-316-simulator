@@ -3,6 +3,8 @@
 export class ADM3A {
   readonly cells = new Uint8Array(80 * 24).fill(32)
   connected = false
+  // The terminal has its own mains switch, independent of the computer.
+  power = true
   revision = 0
   x = 0
   y = 0
@@ -27,6 +29,7 @@ export class ADM3A {
   }
 
   write(frame: number) {
+    if (!this.power) return
     const code = frame & 127
     // The address is transmitted row first, both coordinates biased by
     // ASCII space. Never partially move the cursor on a truncated sequence.

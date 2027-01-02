@@ -116,7 +116,7 @@ test('11/40: sparse and multiblock tapes round-trip, corrupt blocks and tails fa
 })
 
 // Exercise the same CPU as the exhibit, including the transmitter-ready
-// delay, the keyboard interrupt and the front-panel display register.
+// delay, the keyboard interrupt and the paced lamp counters in R0.
 function demo(id: string) {
   const image = assemble(programs.find(p => p.id === id)!.source)
   const cpu = new PDP11(new Uint8Array(4872 * 512))
@@ -154,15 +154,18 @@ test('11/40: Last stone accepts only valid moves and can be won or lost', () => 
 
 test('11/40: chase wraps through carry and a receiver interrupt catches a key', () => {
   const chase = demo('chase')
+  const lap = 5 * 16386 + 4
   chase.run(10)
-  assert.equal(chase.cpu.display, 1)
-  chase.run(17000)
-  assert.equal(chase.cpu.display, 2)
-  chase.run(15 * 16384)
-  assert.equal(chase.cpu.display, 1)
+  assert.equal(chase.cpu.r[0], 1)
+  chase.run(lap)
+  assert.equal(chase.cpu.r[0], 2)
+  chase.run(14 * lap)
+  assert.equal(chase.cpu.r[0], 0x8000)
+  chase.run(lap)
+  assert.equal(chase.cpu.r[0], 1)
   const count = demo('interrupt')
-  count.run(20000)
-  assert.equal(count.cpu.display, 1)
+  count.run(8 * lap + 20)
+  assert.equal(count.cpu.r[0], 0o10)
   count.run(100000, '!')
   assert.equal(count.cpu.halted, true)
   assert.equal(count.cpu.r[2] & 127, 33)

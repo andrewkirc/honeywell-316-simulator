@@ -61,6 +61,18 @@ try {
     assert.ok(await button('step').isHidden())
     assert.ok(await el('rate').isHidden())
     assert.equal(await button('go').innerText(), 'Run program')
+    assert.equal(await el('roll').evaluate(e => getComputedStyle(e, '::after').content), '""')
+    // In Local, Return feeds the paper and nothing takes back a printed letter.
+    await el('line').selectOption('local')
+    await el('key').pressSequentially('First')
+    await el('key').press('Enter')
+    await el('key').pressSequentially('ab')
+    await el('key').press('Backspace')
+    await el('notice').filter({ hasText: 'cannot backspace' }).waitFor()
+    await el('key').pressSequentially('c')
+    await el('roll').filter({ hasText: /^FIRST\nABC$/ }).waitFor()
+    await el('line').selectOption('line')
+    await click('restart')
     const initial = await el('title').textContent()
     await click('choose')
     await el('quick-list').getByText(game, { exact: true }).click()
@@ -82,7 +94,11 @@ try {
     await click('go')
     await status('Halted')
     await el('roll').filter({ hasText: greeting }).waitFor()
-    assert.ok((await el('values').innerText()).includes('DATA ' + lamps))
+    assert.ok((await el('values').innerText()).includes((id === 'pdp8e' ? 'AC ' : 'DATA ') + lamps))
+    if (id === 'pdp8e') for (const name of ['MD', 'MQ', 'BUS', 'STATE', 'STATUS', 'AC']) {
+      await root.locator('[data-control=select]').evaluate(node => node.click())
+      assert.match(await el('values').innerText(), new RegExp('   ' + name + ' \\d{4}   SW'))
+    }
     await click('paper')
     assert.ok((await page.locator('#paper-text').innerText()).includes(greeting))
     await page.keyboard.press('Escape')
@@ -266,6 +282,68 @@ try {
   assert.equal(await fallback.isVisible('#drive-canvas'), false)
   await fallback.click('#drive-new')
   assert.equal(await fallback.textContent('#drive-state'), 'Mounted')
+  // Without WebGL the 8080 panel still shows protection, address and data, and memory accepts 0100H.
+  await fallback.goto('about:blank')
+  await fallback.goto(base + '#altair-8800/program=lights')
+  const panel = fallback.locator('.workbench[open]')
+  await panel.locator('.panel-more summary').click()
+  await panel.locator('[data-bit="13"]').click()
+  await panel.locator('[data-control=examine]').click()
+  assert.equal(await panel.locator('[data-bit="13"].lit').count(), 1)
+  await panel.locator('[data-bit="13"]').click()
+  await panel.locator('[data-control=examine]').click()
+  await panel.locator('[data-control=protect]').click()
+  assert.match(await panel.locator('[data-el=lamps]').innerText(), /PROT/)
+  await panel.locator('[data-control=deposit]').click()
+  await panel.locator('[data-el=notice]').filter({ hasText: 'protected' }).waitFor()
+  await panel.locator('[data-cmd=go]').click()
+  await panel.locator('[data-control=reset]').click()
+  assert.equal(await panel.locator('[data-cmd=go]').innerText(), 'Pause')
+  await panel.locator('[data-cmd=go]').click()
+  await panel.locator('[data-cmd=workbench]').click()
+  await panel.locator('[data-work-tool=memory]').click()
+  await panel.locator('[data-el=address]').fill('0100H')
+  await panel.locator('[data-cmd=goto]').click()
+  assert.equal(await panel.locator('[data-el=address]').inputValue(), '0100')
+  // Restart rewinds a tape that has run out.
+  await fallback.goto('about:blank')
+  await fallback.goto(base + '#altair-8800/program=reader')
+  for (const button of ['go', 'restart', 'go']) {
+    await panel.locator('[data-cmd=' + button + ']').click()
+    if (button === 'go') await panel.locator('[data-el=roll]').filter({ hasText: 'UNDER WAY' }).waitFor()
+  }
+
+  // Front panel switches need a fingertip of room and must set the bit they show.
+  const phone = await browser.newPage({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' })
+  phone.setDefaultTimeout(25000)
+  phone.on('pageerror', e => errors.push(e.message))
+  const screen = phone.locator('.workbench[open]')
+  for (const id of ['pdp8e', 'pdp-11', 'altair-8800', 'imsai-8080']) {
+    await phone.goto(base + '#' + id)
+    await screen.locator('[data-el=bits] button').first().waitFor()
+    const keys = await screen.locator('[data-el=bits] button').evaluateAll(all => all.map(b => {
+      const { width, height } = b.getBoundingClientRect()
+      return { width, height }
+    }))
+    for (const { width, height } of keys)
+      assert.ok(width >= 30 && height >= 44, id + ' switch ' + width + ' x ' + height)
+    await assertWidth(screen)
+    for (const index of [0, keys.length - 1]) {
+      const key = screen.locator('[data-el=bits] button').nth(index)
+      const was = await key.getAttribute('aria-pressed')
+      await key.tap()
+      assert.notEqual(await key.getAttribute('aria-pressed'), was, id + ' switch ' + index)
+    }
+    const small = await screen.locator('input,select,textarea').evaluateAll(all => all
+      .filter(e => e.offsetWidth && !/range|checkbox|radio|file/.test(e.type) && parseFloat(getComputedStyle(e).fontSize) < 16).length)
+    assert.equal(small, 0, id + ' · iOS zooms fields under 16 px')
+  }
+  // On its side, the phone still shows the tabs below the model.
+  await phone.setViewportSize({ width: 667, height: 375 })
+  await phone.goto(base + '#pdp8e')
+  const tabs = await screen.locator('.wb-tabs').boundingBox()
+  assert.ok(tabs.y < 335, 'landscape tabs start at ' + tabs.y)
+  await phone.close()
   assert.deepEqual(errors, [])
   console.log('Both direct links, shared source review, 320 px and no-WebGL checks passed')
 } finally { await browser.close() }

@@ -26,7 +26,7 @@ export function equipmentPanel(root: HTMLElement, id: string, def: MicroDefiniti
   list.className = 'equipment-list'
   detail.className = 'equipment-detail'
   host.append(list, detail)
-  const items = def.equipment.map(({ view, title, caption }) => {
+  const items = def.equipment.map(({ view, title, caption, detail }) => {
     const symbol = view === 'transport' && def.cassette ? 'cassette' : symbols[view]
     const item = button(title, () => { expand(false); select(view) }, '')
     item.prepend(icon(symbol))
@@ -47,7 +47,7 @@ export function equipmentPanel(root: HTMLElement, id: string, def: MicroDefiniti
     text.append(label, note, status)
     row.append(img, text, icon('right'))
     list.append(row)
-    return { img, view, title, caption, item, status }
+    return { img, view, title, caption, detail, item, status }
   })
   let selected: HistoryView | undefined
   const line = document.createElement('div')
@@ -81,7 +81,7 @@ export function equipmentPanel(root: HTMLElement, id: string, def: MicroDefiniti
     } else if (view === 'inside' || view === 'packed') {
       detail.append(button(view === 'inside' ? 'Close hood' : 'Unpack computer', () => select(), 'primary'))
     } else if (view === 'cable') {
-      caption.textContent = 'Drag to orbit the rear of the machine. Scroll or pinch to inspect the connectors.'
+      caption.textContent = found.detail ?? 'Drag to orbit the rear of the machine. Scroll or pinch to inspect the connectors.'
       detail.append(button('Read the history', () => act('history'), 'primary'))
     } else {
       detail.append(button(view === 'crt' ? 'Enlarge display' : 'Open in Try it', () => act(view === 'crt' ? 'enlarge' : 'try'), 'primary'))
@@ -101,10 +101,13 @@ export function equipmentPanel(root: HTMLElement, id: string, def: MicroDefiniti
 }
 
 const dirs: Record<string, number> = { up: 1, down: 2, left: 4, right: 8, fire: 16, fire2: 32 }
-const codes: Record<string, number> = { Enter: 13, Backspace: 8, ArrowLeft: 28, ArrowRight: 29, ArrowUp: 30, ArrowDown: 31 }
+const codes: Record<string, number> = { '£': 92, Enter: 13, Backspace: 8, ArrowLeft: 28, ArrowRight: 29, ArrowUp: 30, ArrowDown: 31 }
 export function controls(root: HTMLDialogElement, def: MicroDefinition, machine: () => Micro, state: MicroState,
   type: (byte: number) => void, repaint: () => void,
-  effect: (action: 'paddle' | 'joystick' | 'fire', value: number) => void) {
+  effect: (action: 'paddle' | 'joystick' | 'fire', value: number) => void,
+  // Whether BASIC is taking a typed line, whether a held key may repeat now,
+  // and whether the program expects cursor keys from the on-screen arrows.
+  mode: { editing(): boolean, repeats(): boolean, cursor(): boolean }) {
   const host = root.querySelector<HTMLElement>('.micro-controls')!
   const range = document.createElement('input')
   range.type = 'range'
@@ -143,22 +146,39 @@ export function controls(root: HTMLDialogElement, def: MicroDefinition, machine:
     send()
   }
   function release(key: string) { if (held.delete(key)) send() }
-  function pulse(name: string) {
-    const key = 'pulse-' + name
+  // The machine reads its switches once per frame. Hold them for at least that
+  // frame, which can outlast the timer on a slow display.
+  const pressed = new Map<string, Promise<unknown>>()
+  function press(key: string, name: string, ms: number) {
+    const ready = Promise.all([new Promise(done => requestAnimationFrame(done)), new Promise(done => setTimeout(done, ms))])
+    pressed.set(key, ready)
     hold(key, name)
-    setTimeout(() => release(key), 175)
+  }
+  function lift(key: string) {
+    const ready = pressed.get(key)
+    ready?.then(() => { if (pressed.get(key) === ready && pressed.delete(key)) release(key) })
+  }
+  function pulse(name: string) {
+    press('pulse-' + name, name, 175)
+    lift('pulse-' + name)
   }
   function add(name: string, label: string) {
     const b = button(label, () => {})
     b.dataset.joy = name
     b.setAttribute('aria-label', name.startsWith('fire') ? label : name[0].toUpperCase() + name.slice(1))
+    const arrow = codes['Arrow' + name[0].toUpperCase() + name.slice(1)]
+    // Leave the typing field, and a phone's keyboard, as they were.
+    b.onmousedown = e => e.preventDefault()
     b.onpointerdown = e => {
       b.setPointerCapture(e.pointerId)
-      hold(String(e.pointerId), name)
+      if (arrow && mode.cursor()) return type(arrow)
+      // A quick touch closes the switch for a tenth of a second, short enough
+      // for a single step.
+      press(String(e.pointerId), name, 100)
     }
-    b.onlostpointercapture = e => release(String(e.pointerId))
-    // A quick touch can begin and end between two emulated input polls.
-    b.onclick = () => pulse(name)
+    b.onlostpointercapture = e => lift(String(e.pointerId))
+    // Keyboard and assistive activation have no pointer to hold.
+    b.onclick = e => { if (!e.detail) arrow && mode.cursor() ? type(arrow) : pulse(name) }
     host.append(b)
   }
   if (def.controller === 'paddle') {
@@ -176,14 +196,14 @@ export function controls(root: HTMLDialogElement, def: MicroDefinition, machine:
   function down(e: KeyboardEvent) {
     const dir = e.code === 'Space' ? 'fire' : e.key.startsWith('Arrow') ? e.key.slice(5).toLowerCase() : ''
     const code = codes[e.key] ?? (e.key.length === 1 ? e.key.toUpperCase().charCodeAt(0) : undefined)
-    if (code === undefined) return
+    if (code === undefined || code > 126) return
     e.preventDefault()
-    if (dir && def.controller) {
+    if (dir && def.controller && !mode.editing()) {
       if (def.controller === 'paddle' && ['left','right'].includes(dir))
         paddle(state.paddle + (dir === 'left' ? -12 : 12))
       else hold(e.code, dir)
     }
-    type(code)
+    if (!e.repeat || mode.repeats()) type(code)
   }
   function reset() {
     held.clear()

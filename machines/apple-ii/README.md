@@ -12,7 +12,7 @@ Choose **Try it** and run **Last light**. The 6502 paints a mountain sunset, cop
 
 | Program | What to try |
 | --- | --- |
-| Last light | Steer west with A, east with D or hold with H. |
+| Last light | Steer west with A or the left arrow, east with D or the right arrow, and hold with H. Other keys leave the wind alone. |
 | Orchard catch | Turn the paddle until the basket lines up with the fruit. Press Fire to drop it. A and D move in smaller steps. G also drops an apple. |
 | Paint train | Use A, S and D to exchange pairs of cars. Try A, D, S to solve the starting puzzle. |
 | Market math | Choose apples with A, pears with S or honey with D. Enter a one-digit quantity. A9S4D4 yields $50. Step through SED and ADC to see decimal arithmetic. |
@@ -50,7 +50,7 @@ The [CPU adapter](index.ts) routes bus reads and writes to RAM or the Apple II s
 | `$C061`, `$C062` | Read bit 7 to check each paddle’s push button. |
 | `$C064`, `$C065`, `$C070` | The trigger at `$C070` starts both paddle timers. Each dial controls how long bit 7 stays set on its own timer. |
 
-Use Shift on the model for the upper legends. Shift with P gives @, Shift with N gives ^ and Shift with 2 gives a double quote.
+Use Shift on the model for the upper legends. Shift with P gives @, Shift with N gives ^, Shift with M gives ] and Shift with 2 gives a double quote. In BASIC, CTRL then G sounds the bell. ESC reaches a running program as code 27, while CTRL then C or the Break button stops it. Apple's ESC screen editing is not simulated. Drag a paddle dial to turn it, or tap it to step.
 
 The reconstruction approximates color fringing, speaker waveforms and timer pulses. Each paddle delay counts simulated bus accesses. The keyboard keeps a short queue for pasted text and touch typing. The raster uses the museum’s own lettering. Floating bus behavior, cassette recording, hardware interrupts and power-on behavior are outside this simulation.
 

@@ -34,6 +34,16 @@ row(-0.64, 3, 'ZXCVBNM,./', ['', '', '', '', '', '↑', ']', '<', '>', '?'])
 key(0.775, 3, 'SHIFT', '', 0.112)
 key(0.036, 4, '', ' ', 0.55)
 
+// Keycaps that exist on the terminal but have nothing to do here. HERE IS
+// needs the answerback drum and BREAK opens the line, which sends no character.
+export const unfitted = ['HERE IS', 'REPT', 'BREAK']
+const prefix = 'ttykey:'
+export function ttyLabel(action: string) {
+  const id = action.slice(prefix.length)
+  return ({ '\r': 'Return', '\n': 'Line feed', ' ': 'Space', '\x7f': 'Rub out', '\x1b': 'Escape' } as Record<string, string>)[id] ??
+    id.replace('-right', '')
+}
+
 function paint(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) {
   const canvas = document.createElement('canvas')
   canvas.width = w
@@ -155,15 +165,14 @@ export function makeKeys() {
     const cap = plunger(width / 2, i).translate(x, 0, z + offsetZ)
     caps.push(cap)
     const end = offset + cap.attributes.position.count
-    if (char) {
-      const hit = new T.Mesh(target, pick)
-      hit.name = 'Key ' + label.trim().replace('\n', ' ')
-      hit.position.set(x, 0.054, z + .014)
-      hit.rotation.x = -rake
-      hit.userData.action = 'ttykey:' + char
-      group.add(hit)
-      ranges.set(char, [offset, end])
-    } else if (label === 'SHIFT' && x < 0) ranges.set('SHIFT', [offset, end])
+    const id = char || (label === 'SHIFT' && x > 0 ? 'SHIFT-right' : label.replace('\n', ' '))
+    const hit = new T.Mesh(target, pick)
+    hit.name = 'Key ' + label.trim().replace('\n', ' ')
+    hit.position.set(x, 0.054, z + .014)
+    hit.rotation.x = -rake
+    hit.userData.action = prefix + id
+    group.add(hit)
+    ranges.set(id, [offset, end])
     offset = end
   })
   const keyboard = new T.Mesh(
@@ -205,21 +214,54 @@ export function makeKeys() {
     vertices.addUpdateRange(3 * start, 3 * (end - start))
     vertices.needsUpdate = true
   }
+  function strike(id: string) {
+    active.set(id, 0)
+    depress(id, 0.048)
+  }
+  // SHIFT and CTRL stay down for the next tapped key, as on the ADM-3A.
+  let shift = '', ctrl = false
+  function latch(id: string, down: boolean) {
+    active.delete(id)
+    depress(id, down ? .048 : 0)
+  }
+  function key(action: string) {
+    const id = action.slice(prefix.length)
+    if (id.startsWith('SHIFT')) {
+      latch(shift || id, !shift)
+      shift = shift ? '' : id
+      return
+    }
+    if (id === 'CTRL') { latch(id, ctrl = !ctrl); return }
+    if (id.length > 1) { strike(id); return }
+    // X-ON, X-OFF and BELL are CTRL legends. Single characters belong to SHIFT.
+    const symbol = keys.find(k => k.char === id)!.label.split('\n')[0]
+    let char = shift && symbol.length === 1 ? ({ '↑': '^', '←': '_' } as Record<string, string>)[symbol] ?? symbol : id
+    const code = char.charCodeAt(0)
+    if (ctrl && code > 63 && code < 96) char = String.fromCharCode(code & 31)
+    if (shift) latch(shift, false)
+    if (ctrl) latch('CTRL', false)
+    shift = ''
+    ctrl = false
+    return char
+  }
   function press(char: string) {
     char = char.toUpperCase()
+    if (char < ' ' && !ranges.has(char)) {
+      strike('CTRL')
+      char = String.fromCharCode(char.charCodeAt(0) + 64)
+    }
     const symbol = char === '^' ? '↑' : char === '_' ? '←' : char
     const shifted = keys.find(k => k.char && k.label.startsWith(symbol + '\n'))
     if (shifted && symbol.length === 1) {
       char = shifted.char
-      active.set('SHIFT', 0)
-      depress('SHIFT', .048)
+      strike('SHIFT')
     }
     if (!ranges.has(char) && char !== ' ') return
-    active.set(char, 0)
-    depress(char, 0.048)
+    strike(char)
   }
   function update(dt: number) {
     for (const [char, elapsed] of active) {
+      if (char === shift || (char === 'CTRL' && ctrl)) { active.delete(char); continue }
       const t = elapsed + dt
       const lift = T.MathUtils.smoothstep(t, 0.05, 0.145)
       depress(char, 0.048 * (1 - lift))
@@ -228,5 +270,5 @@ export function makeKeys() {
     }
     return active.size > 0
   }
-  return { group, press, update }
+  return { group, press, key, update }
 }

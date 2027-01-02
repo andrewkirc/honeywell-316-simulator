@@ -58,7 +58,7 @@ export function makeModel(screen: HTMLCanvasElement): MicroModel {
     const tilt = state.power ? -.206 : .206
     power.rotation.x = instant ? tilt : T.MathUtils.clamp(tilt, power.rotation.x - dt * 6, power.rotation.x + dt * 6)
     display.reset.position.z = state.pressed === 'reset' ? .104 : .184
-    display.power(state.power)
+    display.power(state.glow ?? Number(state.power))
     for (const sample of drives) {
       if (sample(state, dt, instant, packed)) moving = true
     }
@@ -78,7 +78,9 @@ export function makeModel(screen: HTMLCanvasElement): MicroModel {
     group: exhibit, refresh: display.refresh, update,
     views: {
       computer: { x: -.125, y: .339, z: .245, yaw: .5, pitch: .392, width: 6.42, height: 4.1 },
-      keyboard: { x: 0, y: .403, z: deskZ * inch, yaw: 0, pitch: 1.237, width: 4.61, height: 2.047 },
+      keyboard: { x: 0, y: .403, z: deskZ * inch, yaw: 0, pitch: 1.237, width: 4.61, height: 2.047,
+        // On a phone, the main keys fill the width. The pad repeats the digits.
+        narrow: { x: -.364, y: .403, z: deskZ * inch, yaw: 0, pitch: 1.237, width: 2.5, height: 1.1 } },
       screen: { ...front(0, crtY), yaw: 0, pitch: angle, width: .972, height: .755 },
       media0: mediaView(-1),
       media1: mediaView(1),

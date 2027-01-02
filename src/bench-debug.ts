@@ -22,8 +22,10 @@ export function debuggerUI(ui: BenchUI, s: Execution) {
   const format = (n: number) => s.format(n)
   function parse(value: string, limit: number) {
     const pattern = cpu.radix === 8 ? /^[0-7]+$/ : /^[0-9a-f]+$/i
-    const n = parseInt(value, cpu.radix)
-    if (!pattern.test(value) || n > limit) throw Error('Enter a ' + numberSystem.toLowerCase() +
+    // The exhibit writes addresses as 0100H, so accept that and 0x0100 too.
+    const digits = cpu.radix === 16 ? value.replace(/^0x|h$/i, '') : value
+    const n = parseInt(digits, cpu.radix)
+    if (!pattern.test(digits) || n > limit) throw Error('Enter a ' + numberSystem.toLowerCase() +
       ' value from 0 to ' + format(limit) + '.')
     return n
   }

@@ -527,7 +527,7 @@ test('local keys print directly, guided results start on fresh lines and clear o
   m.ttyKey('a')
   m.ttyKey('\r')
   m.ttyKey('b')
-  assert.equal(printed(m), 'a\nb')
+  assert.equal(printed(m), 'A\nB')
   assert.equal(m.cpu.input, '')
   assert.equal(m.cpu.output, '')
   m.load('fibonacci')
@@ -537,7 +537,7 @@ test('local keys print directly, guided results start on fresh lines and clear o
   m.ttyKey('\r')
   m.run()
   finish(m)
-  assert.equal(printed(m), 'a\nb\nFIBONACCI    1\nc\nFIBONACCI    1\n')
+  assert.equal(printed(m), 'A\nB\nFIBONACCI    1\nC\nFIBONACCI    1\n')
 
   m.load('tty')
   m.run()
@@ -595,4 +595,30 @@ test('assembly fails atomically. Runtime faults stop at the bad word for repair'
   finish(m)
   assert.equal(m.cpu.a, 1)
   assert.equal(m.cpu.steps, 3)
+})
+
+test('a halt outside the program after master clear records no guess, term or menu', () => {
+  const m = new Machine()
+  for (const id of ['game', 'kitchen', 'fibonacci'] as const) {
+    m.load(id)
+    if (m.hasInput) m.inputWord(id === 'game' ? 32 : 3)
+    assert.match(m.action('master'), /P is 0000.*Restart/)
+    assert.equal(m.cpu.pc, 0)
+    for (let i = 0; i < 2; i++) {
+      m.run()
+      m.tick(100)
+      assert.equal(m.phase, 'halted')
+      assert.ok(m.stoppedOutside)
+    }
+    assert.deepEqual([m.attempts, m.terms, m.menu], [[], [], undefined])
+    assert.equal(printed(m), '')
+    m.reset()
+    assert.equal(m.stoppedOutside, false)
+    if (m.hasInput) m.inputWord(id === 'game' ? 32 : 3)
+    m.run()
+    finish(m)
+    assert.equal(m.stoppedOutside, false)
+    assert.equal(m.attempts.length + m.terms.length + (m.menu ? 1 : 0), 1)
+    m.paper.clear()
+  }
 })

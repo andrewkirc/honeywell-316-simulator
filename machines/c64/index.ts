@@ -4,21 +4,9 @@ import { CommodoreDisplay } from '../../src/basic/display'
 import type { Assembly } from '../../src/computer'
 import { height, width, Video, transcript, screenStart, glyphs } from './video'
 import { programs } from './programs'
+import { columns, contact, hostKey, inks, logoKey, shifted } from './keys'
+import { screenCode } from '../../src/petscii'
 
-// PA selects a column, PB reads active-low rows. Non-printing keys use
-// their GETIN codes. A host keystroke is a pulse, not a held key.
-const columns = [
-  [20,13,29,136,133,134,135,17],
-  ...['3WA4ZSE_', '5RD6CFTX', '7YGU8HBV', '9IJ0MKON', '+PL-.:@,', '£*;__=/^', '1__2 _Q_']
-    .map(row => [...row].map(c => c === '_' ? -1 : c.charCodeAt(0))),
-]
-columns[6][3] = 19
-columns[7][7] = 3
-const hostKey: Record<number, number> = { 8: 20, 12: 19, 28: 157, 29: 29, 30: 145, 31: 17 }
-const inks = [144,5,28,159,156,30,31,158,129,149,150,151,152,153,154,155]
-// Order of the Commodore-key graphics in PETSCII, beginning at $A1.
-// A backslash stands for the £ key on the model.
-const graphics = 'KIT@G+M\\ NQDZSPAERWHJLYUO FCXVB'
 const valid = (n: number, max: number) => Number.isInteger(n) && n >= 0 && n <= max
 const getIn = 0xffe4, chrOut = 0xffd2
 
@@ -36,7 +24,6 @@ export class C64 implements Micro {
   tone?: Micro['tone']
   revision = 0
   private joystick = 0
-  private cursor = 0
   private reverse = 0
   private ticks = 0
   private lastGate = [-1e6, -1e6, -1e6]
@@ -45,6 +32,14 @@ export class C64 implements Micro {
   private queue: number[] = []
   private commodore = false
   private modified?: number
+  private get cursor() { return this.video.cursor }
+  private set cursor(n: number) { this.video.cursor = n }
+  readonly keyNames = {
+    3: 'RUN/STOP', 8: 'INST/DEL', 12: 'CLR/HOME', 18: 'Commodore', 27: 'RESTORE', 28: '← · Cursor left',
+    29: 'CRSR ← →', 31: 'CRSR ↑ ↓', 92: '£', 94: '↑', 133: 'f1', 134: 'f3', 135: 'f5', 136: 'f7',
+  }
+  get latched() { return this.commodore ? 'Commodore' : undefined }
+  repeats() { return !this.queue.length }
 
   constructor() {
     this.load({ start: 0x801, words: new Map() })
@@ -71,6 +66,7 @@ export class C64 implements Micro {
     m[0] = 0x2f
     m[1] = 0x37
     m[0x286] = 14
+    m[0xcc] = 1 // no cursor until a program clears this KERNAL flag
     m[0xdd00] = 3
     m[0xdc00] = m[0xdc01] = m[0xdc02] = 0xff
     m[0xd011] = 0x1b
@@ -100,15 +96,7 @@ export class C64 implements Micro {
   control(name: string, value: number) {
     if (name === 'joystick') this.joystick = value & 31
   }
-  shifted(byte: number) {
-    if (byte >= 65 && byte <= 90) return byte + 128
-    if (byte >= 49 && byte <= 57) return byte - 16
-    if (byte >= 133 && byte <= 136) return byte + 4
-    const shift: Record<number, number> = {
-      8: 148, 12: 147, 29: 28, 31: 30, 44: 60, 46: 62, 47: 63, 58: 91, 59: 93,
-    }
-    return shift[byte] ?? byte
-  }
+  shifted(byte: number) { return shifted(byte) }
   controlled(byte: number) {
     // Preserve literal control codes for one key. PETSCII red, green and
     // blue coincide with the host's Left, Up and Down events.
@@ -126,9 +114,7 @@ export class C64 implements Micro {
     }
     let key = direct ? byte : hostKey[byte] ?? (byte >= 97 && byte <= 122 ? byte - 32 : byte)
     if (this.commodore) {
-      const slot = graphics.indexOf(String.fromCharCode(key))
-      if (key >= 49 && key <= 56) key = inks[key - 49 + 8]
-      else if (slot >= 0 && key !== 32) key = 161 + slot
+      key = logoKey(key)
       this.commodore = false
     }
     this.lastKey = key
@@ -152,12 +138,12 @@ export class C64 implements Micro {
       let bits = (m[address] | ~m[0xdc03]) & 255
       if (this.ticks < this.releaseAt) {
         const selected = this.read(0xdc00)
-        const key = this.lastKey === 145 || this.lastKey === 157 || this.lastKey >= 193 && this.lastKey <= 218
-          ? this.lastKey - 128 : this.lastKey
-        for (let i = 0; i < 8; i++) if (!(selected & (1 << i))) {
-          const at = columns[i].indexOf(key)
+        const closed = contact(this.lastKey)
+        if (closed) for (let i = 0; i < 8; i++) if (!(selected & (1 << i))) {
+          const at = columns[i].indexOf(closed.key)
           if (at >= 0) bits &= ~(1 << at)
-          if (i === 1 && key !== this.lastKey) bits &= 127
+          if (i === 1 && closed.modifier === 'shift') bits &= ~128
+          if (i === 7 && closed.modifier === 'commodore') bits &= ~32
         }
       }
       return bits
@@ -200,7 +186,7 @@ export class C64 implements Micro {
   // screen texture on every frame while the computer waits for a key.
   private visible(address: number) {
     const m = this.memory
-    if (address === 0xdd00 || address >= 0xd000 && address < 0xd030 ||
+    if (address === 0xcc || address === 0xdd00 || address >= 0xd000 && address < 0xd030 ||
         address >= 0xd800 && address < 0xdc00) return true
     if ((address >> 14) !== (~m[0xdd00] & 3)) return false
     const screen = screenStart(m)
@@ -260,7 +246,7 @@ export class C64 implements Micro {
       case 146: this.reverse = 0; break
       default:
         if (code < 32 || code >= 128 && code < 160) return
-        m[start + this.cursor] = (code < 96 ? code & 63 : 64 + (code & 63)) | this.reverse
+        m[start + this.cursor] = screenCode(code) | this.reverse
         m[0xd800 + this.cursor++] = m[0x286] & 15
     }
     if (this.cursor >= 1000) {
@@ -297,11 +283,10 @@ export class C64 implements Micro {
       cursor: n => n === undefined ? this.cursor : (this.cursor = n),
       overlay: n => { if (this.video.caret !== n) { this.video.caret = n; this.revision++ } },
       keycode: byte => { clock(); return this.input(byte) ? this.queue.shift() ?? 0 : 0 },
-      count: 198, buffer: 631,
+      count: 198, buffer: 631, pens: [...inks, 14, 142, 18, 146],
       scanAt: [197, 203],
       scan: code => {
-        const base = code === 145 || code === 157 || code >= 193 && code <= 218 ? code - 128 : code
-        const index = columns.flat().indexOf(base)
+        const index = columns.flat().indexOf(contact(code)?.key ?? NaN)
         return index < 0 ? [64, 64] : [index, index]
       },
     })

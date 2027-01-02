@@ -147,6 +147,7 @@ function monitor(body: T.Group, screen: HTMLCanvasElement) {
   texture.anisotropy = 4
   const glass = new T.MeshStandardMaterial({ color: 0x263033, roughness: .361, envMapIntensity: .38,
     emissiveMap: texture, emissive: 0xffffff, emissiveIntensity: 1.24 })
+  const lit = new T.Color(0x1a262b), cold = new T.Color(0x434538)
   const edge = new T.MeshStandardMaterial({ color: 0x202728, roughness: .361, envMapIntensity: .38, emissive: 0x050909 })
   const depth = (x: number, y: number) => -.037 - .04 * x * x - .045 * y * y
   const geo = new T.PlaneGeometry(2, 2, 52, 36)
@@ -167,9 +168,9 @@ function monitor(body: T.Group, screen: HTMLCanvasElement) {
   target(tube, 'screen', 0, 0, -.034, 4.289, 3.293, .071)
   return {
     refresh() { texture.needsUpdate = true },
-    power(on: boolean) {
-      glass.emissiveIntensity = on ? 1.24 : 0
-      glass.color.setHex(on ? 0x1a262b : 0x434538)
+    power(glow: number) {
+      glass.emissiveIntensity = 1.24 * glow
+      glass.color.copy(cold).lerp(lit, glow)
       edge.color.copy(glass.color)
     },
   }

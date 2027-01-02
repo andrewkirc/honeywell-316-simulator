@@ -8,7 +8,7 @@ export const programs: Program[] = [
     id: 'hello', name: 'Last light', medium: 'floppy', keys: 'AHD',
     description: 'Steer a striped balloon across a mountain sunset in color.',
     brief: 'Run to launch the balloon. Change the wind with A or D, or hover with H.',
-    instructions: 'Press Run to launch the balloon over the lake. A blows west, D blows east and H holds it in place. It turns back when it reaches the edge. To speed up the flight, reduce LDY #19 in the editor. Each byte of the landscape holds two colored blocks.',
+    instructions: 'Press Run to launch the balloon over the lake. A or the left arrow blows west, D or the right arrow blows east and H holds it in place. It turns back when it reaches the edge. To speed up the flight, reduce LDY #19 in the editor. Each byte of the landscape holds two colored blocks.',
     source: light,
   },
   {

@@ -568,3 +568,76 @@ HLT`)
   assert.equal(m.cpu.sp, 0xffe)
   assert.equal(m.cpu.a, 2)
 })
+
+test('Altair · EI then HLT waits with HLTA lit until a serial key interrupts', () => {
+  const m = machine(`LXI SP,1000H
+MVI A,80H
+OUT 10H
+EI
+HLT
+JMP 0
+ORG 38H
+IN 11H
+OUT 11H
+HLT`)
+  let printed = ''
+  m.output = b => printed += String.fromCharCode(b)
+  m.action('run')
+  for (let i = 0; i < 100; i++) m.step()
+  assert.ok(m.running && m.waiting)
+  assert.equal(m.pc, 9)
+  assert.equal(m.panel().lights.HLTA, 1)
+  // Stop and Run keep waiting.
+  m.action('stop')
+  m.action('run')
+  m.step()
+  assert.equal(m.pc, 9)
+  m.input(65)
+  for (let i = 0; i < 5; i++) m.step()
+  assert.equal(printed, 'A')
+  assert.ok(!m.running)
+})
+
+test('Altair · Set PC ends the wait after EI and HLT', () => {
+  const m = new Altair()
+  m.load(m.assemble(' EI\n HLT\n ORG 10H\n MVI A,7\n STA 40H\n DI\n HLT'))
+  m.action('run')
+  for (let i = 0; i < 5; i++) m.step()
+  assert.ok(m.waiting)
+  m.action('stop')
+  m.pc = 0x10
+  m.action('run')
+  for (let i = 0; i < 5; i++) m.step()
+  assert.equal(m.memory[0x40], 7)
+})
+
+test('Altair · a waiting processor still turns the disk for its sector interrupt', () => {
+  const m = machine(`LXI SP,1000H
+XRA A
+OUT 08H
+MVI A,14H
+OUT 09H
+EI
+HLT
+ORG 38H
+MVI A,7
+HLT`)
+  m.drive.mount()
+  run(m, 20000)
+  assert.ok(!m.running)
+  assert.equal(m.cpu.a, 7)
+})
+
+test('Altair · RESET leaves a running program running from 0000 and a stopped one stopped', () => {
+  const m = demo('lights')
+  m.action('run')
+  for (let i = 0; i < 20; i++) m.step()
+  m.action('reset')
+  assert.ok(m.running)
+  assert.equal(m.pc, 0)
+  m.action('stop')
+  m.action('reset')
+  assert.ok(!m.running)
+  assert.equal(m.panel().address, 0)
+  assert.equal(m.panel().lights.M1, 1)
+})

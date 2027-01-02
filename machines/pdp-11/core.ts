@@ -9,6 +9,8 @@ const N = 8, Z = 4, V = 2, C = 1, trace = 16
 const ready = 0o200, enable = 0o100
 const busError = 4, reserved = 0o10, fault = 0o250
 const signed = (n: number) => (n << 16) >> 16
+/** The general registers have one console address each. */
+export const isRegister = (address: number) => (address & ~7) === 0o777700
 
 /** Addresses on the CPU side are bytes. The debugger can look through the
  * current process map with peek() or inspect physical words directly in ram. */
@@ -19,8 +21,6 @@ export class PDP11 {
   halted = false
   waiting = false
   switches = 0
-  display = 0
-  displayWritten = false
   output: (code: number) => void = () => {}
 
   private readonly rk: RK11
@@ -59,8 +59,8 @@ export class PDP11 {
 
   /** Processor initialization preserves physical core, switch settings and pack. */
   reset() {
-    this.halted = this.waiting = this.displayWritten = false
-    this.ps = this.display = 0
+    this.halted = this.waiting = false
+    this.ps = 0
     this.r.fill(0)
     this.sp.fill(0)
     this.par.fill(0)
@@ -76,6 +76,8 @@ export class PDP11 {
     this.tick = this.rxInterrupt = this.txInterrupt = false
     this.rk.reset()
   }
+
+  get idle() { return this.waiting && !this.queue.length && !(this.rx & ready) }
 
   input(code: number) {
     if (this.queue.length >= 4096) return false
@@ -157,7 +159,10 @@ export class PDP11 {
   private writeIO(address: number, value: number) {
     switch (address) {
       case 0o177776: this.setPS(value); return
-      case 0o177570: this.displayWritten = true; this.display = value; return
+      // The DATA lamps follow the processor's data multiplexer. The switch
+      // register acknowledges a write, but nothing in the KY11-D holds it.
+      // DEC EK-KD11A-MM-001, sections 3.2.1 and 6.2.1.
+      case 0o177570: return
       case 0o177572: this.sr0 = value & 0xe17f; return
       case 0o177574: case 0o177576: return
       case 0o177546:
@@ -227,8 +232,7 @@ export class PDP11 {
     if (physical >= this.ram.byteLength && physical < 0x3e000) throw busError
     if (byte) {
       if ((physical & 1) && io === 0o177566 && physical >= 0x3e000) return
-      // 177570 has two distinct registers behind the read and write paths.
-      const old = physical < 0x3e000 ? this.ram[index] : io === 0o177570 ? this.display : this.readIO(io, true)
+      const old = physical < 0x3e000 ? this.ram[index] : this.readIO(io, true)
       value = physical & 1 ? (old & 255) | (value << 8) : (old & 0xff00) | (value & 255)
     }
     if (physical < 0x3e000) this.ram[index] = value
@@ -250,6 +254,26 @@ export class PDP11 {
       this.ram[p >> 1] = value
       return true
     } catch (e) { if (typeof e !== 'number') throw e; return false }
+  }
+
+  /** A console EXAM of an 18-bit physical address. R0 to R7 answer at 777700
+   * to 777707. Undefined means that nothing responded. */
+  examine(address: number) {
+    if (address < this.ram.byteLength) return this.ram[address >> 1]
+    if (isRegister(address)) return this.r[address & 7]
+    if (address < 0x3e000) return
+    try { return this.readIO(address & 0xfffe, true) }
+    catch (e) { if (typeof e !== 'number') throw e }
+  }
+
+  /** A console DEP. As on the KY11-D, a missing address raises no error. */
+  deposit(address: number, value: number) {
+    if (address < this.ram.byteLength) this.ram[address >> 1] = value
+    else if (isRegister(address)) this.r[address & 7] = value
+    else if (address >= 0x3e000) {
+      try { this.writeIO(address & 0xfffe, value) }
+      catch (e) { if (typeof e !== 'number') throw e }
+    }
   }
 
   private fetch() {

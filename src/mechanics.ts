@@ -37,7 +37,7 @@ const transport = new Set<HardwareEffect>(['seek', 'read', 'write', 'rewind', 's
 const intervals: Partial<Record<HardwareEffect, number>> = {
   key: .021, 'crt-key': .021, 'crt-bell': .22, 'paper-read': .068, 'paper-punch': .068,
   controller: .067, paddle: .079, joystick: .076, seek: .108, read: .19, write: .19, rewind: .22,
-  'case-open': .32, 'case-close': .32,
+  'case-open': .32, 'case-close': .32, 'crt-on': .05, 'crt-off': .05,
 }
 type SessionNavigator = Navigator & { audioSession?: { type: string } }
 
@@ -178,14 +178,17 @@ export class Mechanics {
     item.voice.stop(now + duration)
   }
 
-  silence() {
+  /** Stop everything, or all but one channel that belongs to another device. */
+  silence(except?: string) {
     // Ignore any slow sample decode that resolves after leaving an exhibit.
     this.generation++
     this.spinning = false
     this.motor = undefined
-    for (const item of this.voices) this.retire(item)
+    const kept = except && this.channels.get(except)
+    for (const item of this.voices) if (item !== kept) this.retire(item)
     this.last.clear()
     this.channels.clear()
+    if (kept) this.channels.set(except, kept)
   }
 
   private start(voice: AudioScheduledSourceNode, gain: GainNode, channel?: string) {
@@ -241,6 +244,9 @@ export class Mechanics {
    * alone must never create or resume a context in the background. */
   effect(name: HardwareEffect, value = 0, unit = 0) {
     if (!this.audible) return
+    // A tube also warms up when a link opens an exhibit. Without a gesture the
+    // browser would hold the sound back and play it late, so leave it out.
+    if (name === 'crt-on' && !this.context && !navigator.userActivation?.isActive) return
     if (!automatic.has(name)) this.unlock()
     if (name === 'tty-key') {
       const keys = ['key1', 'key4', 'key2', 'key5', 'key3'] as const
@@ -282,7 +288,8 @@ export class Mechanics {
     const adjustment = keyboard ? 1 + ((value % 11) - 5) * .004 : second ? 1.032 : 1
     if (name !== 'crt-bell') voice.playbackRate.value = adjustment * (transfer ? 1 : .992 + Math.random() * .016)
     voice.connect(gain)
-    this.start(voice, gain, transfer ? drive : undefined)
+    // Switching a tube off cuts its warm-up short.
+    this.start(voice, gain, transfer ? drive : name === 'crt-on' || name === 'crt-off' ? 'tube' : undefined)
   }
 
   tone(frequency: number, seconds: number, wave: OscillatorType = 'square', sid?: SIDGate) {

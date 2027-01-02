@@ -42,7 +42,7 @@ def bank(name, edits):
     clips = []
     pos = 0
     for label, ref, start, end, *filters in edits:
-        clip = cut(f'{ref}.mp3', start, end, *filters)
+        clip = cut(ref if isinstance(ref, str) else f'{ref}.mp3', start, end, *filters)
         assert label not in cues and len(clip) > 250
         cues[label] = [name, pos, len(clip)]
         clips.append(clip * .92)
@@ -73,7 +73,7 @@ bank('switches', [
     ('return', 91511, 5.063, 5.245), ('button1', 91510, .623, .755),
     ('button2', 91510, .898, 1.035), ('plastic1', 91509, 2.833, 3.043),
     ('plastic2', 91509, .875, 1.017), ('supply1', 586853, 1.176, 1.376),
-    ('supply2', 586853, 2.133, 2.288), ('crt', 415594, 1.908, 2.703, 105, 9800, .055),
+    ('supply2', 586853, 2.133, 2.288),
     ('joystick1', 761550, .890, 1.070), ('joystick2', 761550, 1.446, 1.615),
     ('catch1', 440710, .743, 1.093), ('catch2', 440710, 3.633, 3.805),
 ])
@@ -99,6 +99,14 @@ bank('tape', [
     ('reelFast', 135871, 24.0, 25.32, 48, 7100, .061),
     ('reelStop', 135871, 28.055, 28.47, 110),
     ('wind', 361058, 3.06, 4.354, 90, 6750, .068),
+])
+# Picture tubes. Color sets demagnetize the shadow mask at a cold start.
+# 415594 comes from 50 Hz mains. Playback raises it to the 60 Hz harmonics.
+bank('tube', [
+    ('degauss', 415594, .335, .78, 70, 1900, .12),
+    ('coil', 'commons-crt.ogg', 3.875, 4.60, 95, 900, .16),
+    ('thump', 415594, 1.895, 2.13, 62, 700, .08),
+    ('static', 415594, 2.19, 2.70, 900, 10800, .05),
 ])
 (output / 'cues.json').write_text(json.dumps(cues, indent=None).replace('], ', '],\n') + '\n', encoding='utf8')
 

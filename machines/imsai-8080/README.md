@@ -28,7 +28,7 @@ Stop the CPU and choose **Reset**. The address should be `0000`. Set the right e
 | 0003 | 11111111 | Deposit next | Select the CP-A |
 | 0004 | 01110110 | Deposit next | Halt |
 
-Press **Reset**, then **Run**. PROGRAMMED OUTPUT shows `A5H` because a zero bit lights the corresponding LED. Change the second byte and try another pattern. A physical CP-A can stop within an instruction. **Step** in this exhibit advances one complete instruction. The running panel samples the last bus transfer of an instruction. At a stop, the display shows the address and byte at the program counter.
+Press **Reset**, then **Run**. PROGRAMMED OUTPUT shows `A5H` because a zero bit lights the corresponding LED. Change the second byte and try another pattern. A physical CP-A can stop within an instruction. **Step** in this exhibit advances one complete instruction. The running panel samples the last bus transfer of an instruction. At a stop, the display shows the address and byte at the program counter. In **Try it**, the lamps over the paddles show the address, with data and status lamps listed beneath. **Restart** and a fresh **Run** rewind a paper tape that has reached its end.
 
 ## Installation and limits
 

@@ -158,8 +158,10 @@ export function createViewer(
     // the stage edges, including at high magnification.
     const mobile = matchMedia('(max-width:800px)').matches
     const short = !mobile && innerHeight <= 750
-    const safe = mobile ? 0.79 : short ? 0.83 : 0.86
-    const inset = mobile ? 0.095 : short ? 0.06 : 0.04
+    // On a landscape phone the controls stand beside the model.
+    const beside = mobile && innerHeight <= 500
+    const safe = beside ? 0.95 : mobile ? 0.79 : short ? 0.83 : 0.86
+    const inset = beside ? 0.03 : mobile ? 0.095 : short ? 0.06 : 0.04
     camera.setViewOffset(w, h * safe, 0, -h * inset, w, h)
     renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio, 1.55), 2))
     renderer.setSize(w, h, false)
@@ -280,9 +282,13 @@ export function createViewer(
     if (!instant) tty.press(key)
     invalidate()
   }
+  function key(action: string) {
+    invalidate()
+    return tty.key(action)
+  }
   function selector(mode: 'line' | 'local' | 'off') {
     tty.selector(mode)
     invalidate()
   }
-  return { display, lookAt, zoom, update, setCover, paper, tape, press, selector, reset: () => lookAt(view, detail), preview: deck.preview }
+  return { display, lookAt, zoom, update, setCover, paper, tape, press, key, selector, reset: () => lookAt(view, detail), preview: deck.preview }
 }

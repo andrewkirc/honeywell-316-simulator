@@ -6,18 +6,22 @@ import { setupGallery, startsInGallery } from './gallery'
 import { renderHistory } from './history'
 import { setupUpdates } from './updates'
 import { Mechanics } from './mechanics'
+import { addressTab } from './address'
 import { soundGuide } from './sound-guide'
 import { driveSound } from './media-sound'
 import { catalog, personal, readLink, type Entry, type LibraryEntry } from './catalog'
 import { sourceFrames } from '../machines/h316/tapes'
 import { setupLibrary, quickPicker, type Library } from './library-ui'
 import { terminalUI, keyLabel } from './crt-ui'
+import { controlCode, keepKeyboard, pastedText, typedInput } from './typing'
+import { ttyLabel, unfitted } from './tty-keys'
 import { setupTape } from './tape-controls'
 import { setupTranscript } from './printout'
 import kitchenPoster from './kitchen.png'
 import harvestPoster from './kitchen-harvest.png'
 import { covers, type CoverId } from './cookbook'
 import standardPoster from './standard.png'
+import './touch.css' // last, so it can adjust every exhibit
 import {
   createElement,
   type IconNode,
@@ -229,6 +233,10 @@ const source = $<HTMLTextAreaElement>('source')
 let customEntry: Entry | undefined
 let editorEntry: Entry | undefined
 let previousDraft: Entry | undefined
+// An assembled draft still exists only on this page. A download keeps a copy.
+let assembled: Entry | undefined, downloaded = ''
+const unsavedDraft = () => !!editorEntry && source.value !== downloaded &&
+  (editorEntry === assembled || source.value !== editorEntry.source)
 function loadedEntry() {
   return m.program === 'custom'
     ? (customEntry ??
@@ -358,7 +366,8 @@ const execution = runTools(document.querySelector('aside')!, icon, button('run')
   render()
 })
 m.crt.bell = () => mechanics.effect('crt-bell')
-const screen = terminalUI(icon, m.crt, $('h-terminal'), typeKey, useTerminal, () => viewer?.display.refresh())
+const screen = terminalUI(icon, m.crt, $('h-terminal'), typeText, useTerminal,
+  glow => viewer?.display.refresh(glow), on => mechanics.effect(on ? 'crt-on' : 'crt-off'))
 listen('crt-greeting', () => loadProgram('tty'))
 function useTerminal(crt: boolean) {
   m.crt.connected = crt
@@ -399,7 +408,7 @@ function showTab(name: string, device?: HistoryView) {
         cableMenu.selectSample()
         viewer?.lookAt('cable', cableMenu.selectedIndex)
       } else if (panelView(view)) look(view)
-    }), () => showTab('console'))
+    }), () => visitTab('console'))
   }
   if (name === 'memory') selectAddress(cpu.pc)
   if (name === 'tape') {
@@ -411,7 +420,11 @@ function showTab(name: string, device?: HistoryView) {
   if (name === 'editor' && lastSource !== m.source) edit(loadedEntry())
   render()
 }
-all('[data-tab]').forEach((el) => (el.onclick = () => showTab(el.dataset.tab === 'workbench' ? 'editor' : el.dataset.tab!)))
+function visitTab(name: string) {
+  showTab(name)
+  addressTab('h316', name)
+}
+all('[data-tab]').forEach((el) => (el.onclick = () => visitTab(el.dataset.tab === 'workbench' ? 'editor' : el.dataset.tab!)))
 
 const cableMenu = cablePicker($('line-info'), honeywellWiring.views, icon, i => viewer?.lookAt('cable', i))
 function changeView(view: View) {
@@ -522,16 +535,8 @@ function tip(action: string, x: number, y: number) {
     return
   }
   const t = $('tip')
-  const char = action.slice(7)
-  const special: Record<string, string> = {
-    '\r': 'Return',
-    '\n': 'Line feed',
-    ' ': 'Space',
-    '\x7f': 'Rub out',
-    '\x1b': 'Escape',
-  }
   t.textContent = action.startsWith('crt-key-') ? keyLabel(action) : action.startsWith('ttykey:')
-    ? special[char] || char
+    ? ttyLabel(action)
     : action === 'mode'
       ? modes[m.mode] + ' · change mode'
       : actionNames[action]
@@ -578,7 +583,11 @@ function physical(name: string) {
   if (name === 'line') return setMode(m.ttyMode === 'line' ? 'off' : m.ttyMode === 'off' ? 'local' : 'line')
   if (name.startsWith('ttykey:')) {
     if (m.crt.connected) return notify('Choose ASR-33 in Try it to use its keyboard.')
-    return typeKey(name.slice(7))
+    const key = viewer?.key(name)
+    if (key !== undefined) return typeKey(key)
+    const label = ttyLabel(name)
+    if (unfitted.includes(label)) return notify(label + ' has no function in this exhibit.')
+    return mechanics.effect('tty-key') // SHIFT and CTRL wait for the next key.
   }
   if (name === 'cover') {
     if (camera === 'book') coverDialog.showModal()
@@ -594,10 +603,7 @@ function physical(name: string) {
   animatePress(name)
   if (name === 'start' && m.won && m.power) m.reset()
   else notify(m.action(name))
-  if (name === 'power') {
-    if (!m.power) mechanics.silence()
-    mechanics.effect(m.power ? 'power-on' : 'power-off')
-  } else mechanics.effect(name === 'start' || name.startsWith('reg') ? 'button' : 'switch')
+  if (name !== 'power') mechanics.effect(name === 'start' || name.startsWith('reg') ? 'button' : 'switch')
   if ((name === 'mode' || name === 'fetch' || name === 'store' || name === 'increment') && camera !== 'panel')
     look('panel')
   render()
@@ -700,20 +706,24 @@ function programUI() {
     extra.append(line, keys)
   }
 }
-let normalSpeed: { value: string; fast: boolean } | undefined
+let normalSpeed: { value: string; fast: boolean; forced: boolean } | undefined
 function loadProgram(id: Job, custom?: string, boot = false, metadata?: Entry) {
   const kitchenChange = (id === 'kitchen') !== isKitchen()
   m.load(id, custom)
   if (id === 'custom' && custom !== undefined) customEntry = metadata
   const featured = teletypeProgram(id)
   const printerListing = id === 'custom' && !boot && [...m.image.words.values()].includes(0o170004)
-  if (featured || printerListing) {
-    normalSpeed ??= { value: field('speed').value, fast }
+  // The processor outruns the printer so the printer sets the pace. Only the
+  // long featured listings also switch it to 8×.
+  if (featured || printerListing || id === 'tty' || id === 'echo') {
+    normalSpeed ??= { value: field('speed').value, fast, forced: false }
     field('speed').value = String(rates.length - 1)
-    setFast(true)
+    if (featured) setFast(true)
+    else if (normalSpeed.forced) setFast(normalSpeed.fast)
+    normalSpeed.forced = !!featured
   } else if (normalSpeed) {
     field('speed').value = normalSpeed.value
-    setFast(normalSpeed.fast)
+    if (normalSpeed.forced) setFast(normalSpeed.fast)
     normalSpeed = undefined
   }
   field('speed').dispatchEvent(new Event('input'))
@@ -801,6 +811,7 @@ listen('tape-view', () => showTab('tape'))
 listen('tape-speed', () => button('fast').click())
 
 function typeKey(key: string) {
+  if (m.crt.connected && !m.crt.power) return notify('Turn on the terminal first.')
   if (m.crt.connected && m.crt.locked) return notify('The program locked the terminal keyboard.')
   if (!m.crt.connected && m.ttyMode === 'off') return notify('Set the teletype to Line or Local')
   if (
@@ -809,12 +820,17 @@ function typeKey(key: string) {
     (!m.running || !cpu.receiving || cpu.input)
   )
     return
+  if (key === '\b' && !m.crt.connected && !m.receives)
+    return notify('The Teletype cannot backspace. Printed characters stay on the paper.')
   if (!(document.activeElement instanceof HTMLInputElement)) $('model').focus({ preventScroll: true })
   if (m.crt.connected) viewer?.display.press(key.charCodeAt(0))
   else viewer?.press(key)
   m.ttyKey(key)
   mechanics.effect(m.crt.connected ? 'crt-key' : 'tty-key', key.charCodeAt(0))
   render()
+}
+function typeText(text: string) {
+  for (const key of text) typeKey(key)
 }
 function setMode(mode: Machine['ttyMode']) {
   const previous = m.ttyMode
@@ -870,14 +886,29 @@ for (const parent of [peripherals.tty, $('echo-keys')]) {
   form.className = 'row asr-input'
   form.innerHTML = '<input aria-label="ASR-33 keyboard" autocomplete="off" autocorrect="off" placeholder="Type to the ASR-33"><button class="outline">Return</button>'
   const input = form.querySelector('input')!
-  input.oninput = e => {
-    if ((e as InputEvent).isComposing) return
-    for (const key of input.value.toUpperCase()) typeKey(key)
+  const typed = typedInput(input, value => {
     input.value = ''
+    typeText(value.toUpperCase())
     input.focus({ preventScroll: true })
+  }, { erase: () => typeKey('\b') })
+  keepKeyboard(form)
+  input.onkeydown = e => {
+    if (e.keyCode === 229) return
+    const key = controlCode(e) ?? (e.key === 'Backspace' && !input.value ? '\b' : undefined)
+    if (!key) return
+    e.preventDefault()
+    typed.flush()
+    typeKey(key)
+  }
+  input.onpaste = e => {
+    const text = pastedText(e)
+    e.preventDefault()
+    typed.flush()
+    typeText(text.toUpperCase())
   }
   form.onsubmit = event => {
     event.preventDefault()
+    typed.flush()
     typeKey('\r')
     input.focus({ preventScroll: true })
   }
@@ -1072,13 +1103,16 @@ function showResults() {
       result.replaceChildren(page)
     }
     const paper = result.firstElementChild as HTMLElement
-    const value = cpu.output || program?.goal || 'Waiting for output'
+    // The paper prints nothing for control codes such as backspace, so neither does this.
+    const value = cpu.output.replace(/[\x00-\x08\x0b-\x1f\x7f]/g, '') || program?.goal || 'Waiting for output'
     if (paper.textContent !== value) {
       paper.textContent = value
       paper.scrollTop = paper.scrollHeight
     }
     return
   }
+  if (m.stoppedOutside && (isKitchen() || job === 'game' || job === 'fibonacci'))
+    html = 'Halted outside the program. Press Restart.'
   if (html !== lastResult) {
     lastResult = html
     result.innerHTML = html
@@ -1168,6 +1202,7 @@ function sync3d() {
   $('crt-suggestion').hidden = !m.crt.connected || m.program !== 'chase'
   viewer?.update(m.panel, isKitchen(), m.menu, m.crt.connected)
 }
+let powered = m.power
 function render() {
   sampleDrive()
   const status = !m.power ? 'off' : cpu.error ? 'error' : m.running ? 'running' : m.atBreakpoint ? 'breakpoint' : m.phase
@@ -1203,6 +1238,10 @@ function render() {
   pressed($('dec'), decimal)
   setText('lampSelect', 'Register ' + registers[m.register])
   setText('lampValue', m.power ? valueText(m.word) : '------')
+  // One button for both halves of the FETCH/STORE lever, labeled with its position.
+  button('fetch-store').dataset.action = m.store ? 'fetch' : 'store'
+  setText('fetch-store', m.store ? 'Store' : 'Fetch')
+  pressed(button('p-step'), m.increment)
   setText(
     'mode',
     m.mode === 2
@@ -1216,6 +1255,12 @@ function render() {
     pressed($('r' + i).parentElement!, m.register === [0, 1, 3, -1][i])
   })
   pressed($('power'), m.power)
+  if (powered !== m.power) {
+    // Loading a program also switches the computer on.
+    powered = m.power
+    if (!powered) mechanics.silence()
+    mechanics.effect(powered ? 'power-on' : 'power-off')
+  }
   $('power').lastElementChild!.textContent = m.power ? 'Power on' : 'Power off'
   setText('count', cpu.steps.toLocaleString('en-US') + (cpu.steps === 1 ? ' instruction' : ' instructions'))
   showResults()
@@ -1344,9 +1389,10 @@ listen('example', () => {
 })
 listen('assemble', () => {
   try {
-    const draft = draftEntry()
+    const draft = draftEntry(), changed = unsavedDraft()
     loadProgram(draft.id ?? 'custom', source.value, false, draft.id ? undefined : draft)
     edit(draft)
+    if (changed) assembled = draft
     notify('Loaded ' + m.image.words.size + ' words at ' + oct(cpu.pc, 4))
   } catch (e) {
     setText('report', e instanceof Error ? e.message : String(e))
@@ -1357,6 +1403,7 @@ listen('save', () => {
   a.href = URL.createObjectURL(new Blob([source.value], { type: 'text/plain;charset=utf-8' }))
   a.download = 'H316.asm'
   a.click()
+  downloaded = source.value
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 })
 $('send').onsubmit = (e) => {
@@ -1454,6 +1501,7 @@ const honeywell = setupGallery({
   },
   programs: () => button('browse').click(),
   tapes: () => showTab('peripherals'),
+  unsaved: () => !!previousDraft || unsavedDraft() || programs.unsaved(cpu.drive),
 })
 document.querySelector<HTMLButtonElement>('[data-tab="history"]')!.hidden = !honeywell.history
 // The legacy Honeywell console uses its own Job union and unprefixed links.

@@ -15,7 +15,7 @@ The model uses millimetres internally. One scene unit represents 127 mm, or five
 
 ## What moves
 
-* The 66 keycaps have individual dishes, skirts and travel. The printed front graphics share an atlas with the top legends. The exhibit treats Shift, Shift Lock, Control and the Commodore key as one-key modifiers.
+* The 66 keycaps have individual dishes, skirts and travel. The printed front graphics share an atlas with the top legends and use the same eight-dot shapes as the screen. The exhibit treats Shift, Shift Lock, Control and the Commodore key as one-key modifiers.
 * The host canvas supplies the full color raster, including overscan. The model maps it onto a bowed 4:3 face with edge falloff, a faint line mask and highlights. The front of the 1702 shows its control cover closed. The three rear cables carry luminance, chrominance and mono audio.
 * On the drive, the left side of the slot loads the mounted program, the center latch ejects, and the right side or case opens the media library. The jacket clears the door before moving between the drive and the lid. That movement stands in for the operator’s hand. Reduced motion switches directly between the two positions.
 * The joystick connects to control port 2. The stick can tilt diagonally while the fire button moves independently. The power switch, computer lamp and monitor switch share the exhibit’s power state.

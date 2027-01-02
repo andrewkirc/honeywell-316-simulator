@@ -111,11 +111,11 @@ function picture(tv: T.Group, screen: HTMLCanvasElement) {
   mask(aperture, trim,[[.526,.207,0],[.553,.224,0],[.578,.214,0]])
   return {
     refresh() { raster.needsUpdate = true },
-    power(on: boolean) {
-      image.color.setHex(on ? 0xffffff : 0x000000)
-      border.color.setHex(on ? 0x0a0a11 : 0x000000)
-      tint.opacity = on ? .055 : .86
-      scan.opacity = on ? .132 : 0
+    power(glow: number) {
+      image.color.setScalar(glow)
+      border.color.setHex(0x0a0a11).multiplyScalar(glow)
+      tint.opacity = .86 - .805 * glow
+      scan.opacity = .132 * glow
     }
   }
 }
@@ -288,8 +288,8 @@ export function display(root: T.Group, screen: HTMLCanvasElement) {
   disc(tv,powerLight,6.69,4.097,.04,.071,.099)
   target(tv,'power',5.10,-.793,.23,.89,.93,.47)
   const tube = picture(tv,screen)
-  return { refresh:tube.refresh, power(on:boolean) {
+  return { refresh:tube.refresh, power(on:boolean, glow:number) {
     powerLight.emissiveIntensity = on ? 1.7 : 0
-    tube.power(on)
+    tube.power(glow)
   } }
 }

@@ -6,10 +6,53 @@ import { Machine } from '../src/machine'
 import { createMachine as altair } from '../machines/altair-8800'
 import { createMachine as dec } from '../machines/pdp8e'
 import { createMachine as imsai } from '../machines/imsai-8080'
+import { typedInput } from '../src/typing'
 
 function write(terminal: ADM3A, text: string) {
   for (const ch of text) terminal.write(ch.charCodeAt(0))
 }
+
+test('keyboard field · composed words arrive once, in order and before Return', () => {
+  const field = Object.assign(new EventTarget(), { value: '' }) as HTMLInputElement
+  const event = (type: string, props = {}) => field.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), props))
+  let sent = '', shown = '', erased = 0
+  const typed = typedInput(field, value => { field.value = ''; sent += value },
+    { erase: () => erased++, preview: value => { shown = value } })
+  const compose = (...steps: string[]) => {
+    event('compositionstart')
+    for (const value of steps) {
+      field.value = value
+      event('input', { isComposing: true, inputType: 'insertCompositionText' })
+    }
+  }
+  const insert = (text: string) => { field.value += text; event('input', { inputType: 'insertText' }) }
+  insert('a')
+  insert('b ')
+  assert.equal(sent, 'ab ')
+  // Chrome and Safari end with compositionend. Firefox adds an input event.
+  compose('w', 'wh', 'who')
+  assert.deepEqual([sent, shown], ['ab ', 'who'])
+  event('compositionend')
+  assert.equal(sent, 'ab who')
+  event('input', { inputType: 'insertCompositionText' })
+  insert(' ')
+  assert.equal(sent, 'ab who ')
+  // Return may arrive while the last word is still underlined.
+  compose('am', 'am i')
+  typed.flush()
+  typed.flush()
+  event('compositionend')
+  assert.equal(sent, 'ab who am i')
+  compose('x', '')
+  event('compositionend')
+  assert.equal(sent, 'ab who am i')
+  // A touch keyboard can report Backspace as an edit of the empty field.
+  assert.equal(event('beforeinput', { inputType: 'deleteContentBackward' }), false)
+  assert.equal(erased, 1)
+  compose('ls')
+  assert.equal(event('beforeinput', { inputType: 'deleteContentBackward' }), true)
+  assert.equal(erased, 1)
+})
 
 test('ADM-3A · 7-bit data, nondestructive movement, bare LF, CR, home and clear', () => {
   const t = new ADM3A()

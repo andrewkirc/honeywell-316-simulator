@@ -10,18 +10,20 @@
 .terminal-select svg, .crt-head svg { width: 16px; height: 16px }
 #crt-suggestion { margin-bottom: 12px; font-size: 14px }
 #crt-greeting { color: var(--red); padding: 5px 0 }
-.crt-station { margin-bottom: 12px; color: var(--ink) }
+.crt-station { position: relative; margin-bottom: 12px; color: var(--ink) }
 .crt-head, .crt-input { display: flex; align-items: center; gap: 8px }
 .crt-head { color: var(--sub); font: 500 12px var(--mono); padding-block: 2px 6px }
-.crt-head b { letter-spacing: .06em; color: var(--ink) }
+.crt-head b { white-space: nowrap; letter-spacing: .06em; color: var(--ink) }
 .crt-head button { font: 550 13px Inter, sans-serif; height: 32px; padding: 0 4px; gap: 6px }
 .crt-head .crt-clear { margin-left: auto }
+@media (max-width: 355px) { .crt-head { gap: 4px } }
 .crt-head button:hover { color: var(--accent, var(--red)) }
 .crt-glass {
   position: relative; overflow: hidden; background: #0d211e; cursor: zoom-in; padding: 4% 4.5%;
   border: 5px solid #222b2a; box-shadow: 0 0 0 1px #151a19, 0 2px 3px #24190424;
-  border-radius: 14px / 10px;
+  border-radius: 14px / 10px; transition: background-color 1.5s .4s;
 }
+.crt-glass.dark { background: #101619; transition: background-color .4s }
 .crt-glass::after {
   content: ''; position: absolute; inset: 0; pointer-events: none;
   background: radial-gradient(ellipse at 26% -30%, #c6ffed14, transparent 60%),
@@ -43,7 +45,23 @@
 .crt-input { margin-top: 10px }
 .crt-input input { flex: 1; min-width: 0; font-size: 16px }
 .crt-input button { min-height: 38px }
+.crt-swipe { display: none; margin: 6px 0 0; text-align: center; font-size: 12.5px; color: var(--sub) }
+dialog.crt-pop:focus { outline: none }
+.crt-pop > :is(.command-guide, .play-keys) { margin: 0; padding: 0 clamp(10px, 2vw, 25px) 14px; background: #faf8f2 }
+.crt-pop .crt-station.reading pre.crt-text { white-space: pre-wrap; overflow-wrap: anywhere }
 dialog.crt-pop { width: min(96vw, 134dvh, 1200px); max-width: none; max-height: 96dvh; padding: 0; margin: auto; border: 0 }
+.crt-pop .command-guide .outline { max-width: 260px }
+dialog.crt-pop:has(> .command-guide) { width: min(96vw, 118dvh, 1200px) }
+/* A phone on its side has room for the shortcuts beside the screen. */
+@media (max-height: 480px) and (min-width: 560px) {
+  dialog.crt-pop:has(> .command-guide:not([hidden])) { width: min(96vw, 118dvh + 190px) }
+  dialog.crt-pop[open]:has(> .command-guide:not([hidden])) { display: flex }
+  .crt-pop:has(> .command-guide:not([hidden])) > .crt-station { flex: 1; min-width: 0 }
+  .crt-pop > .command-guide:not([hidden]) {
+    flex: none; width: 190px; flex-direction: column; flex-wrap: nowrap; align-items: stretch; justify-content: center; padding: 12px 12px 12px 0;
+  }
+  .crt-pop > .command-guide:not([hidden]) > * { flex: none; min-width: 0; max-width: 100% }
+}
 .crt-pop .crt-station { margin: 0; padding: 12px clamp(10px, 2vw, 25px) 18px; background: #faf8f2 }
 .crt-pop .crt-glass { cursor: auto; padding: 2% 3% }
 .crt-pop::backdrop { background: #101515c7 }
@@ -51,9 +69,13 @@ dialog.crt-pop { width: min(96vw, 134dvh, 1200px); max-width: none; max-height: 
   .crt-pop .crt-glass { overflow-x: auto }
   .crt-pop canvas { min-width: 635px }
   .crt-pop .crt-glass::after { display: none }
+  .crt-pop .crt-station:not(.reading) .crt-swipe { display: block }
+  /* Leave the lower half for the phone keyboard. */
+  dialog.crt-pop { margin-top: 2dvh }
+  .crt-pop .crt-station.reading pre.crt-text { height: 42dvh }
   .terminal-select button { font-size: 12px; padding-inline: 2px; gap: 5px }
 }
-@media (max-width: 370px) { .crt-head > span { display: none } }
+@media (max-width: 430px) { .crt-head > span { display: none } }
 .try-printer.using-crt .tty-station, #console:has(.using-crt) :is(#echo-keys, #print-status, #result:has(pre)) {
   display: none;
 }
@@ -71,15 +93,16 @@ dialog.crt-pop { width: min(96vw, 134dvh, 1200px); max-width: none; max-height: 
   border-radius: 4px;
 }
 [data-computer=imsai-8080] .wb-panel [data-bit] { --paddle: #ce342a }
-[data-computer=imsai-8080] .wb-panel [data-bit]:nth-child(6n+2),
-[data-computer=imsai-8080] .wb-panel [data-bit]:nth-child(6n+3),
-[data-computer=imsai-8080] .wb-panel [data-bit]:nth-child(6n+4) { --paddle: #307bb4 }
+/* A15-A12 and A7-A4 are blue. Keyed to the bit so that wrapping cannot move the colors. */
+[data-computer=imsai-8080] .wb-panel :is([data-bit="15"], [data-bit="14"], [data-bit="13"], [data-bit="12"],
+  [data-bit="7"], [data-bit="6"], [data-bit="5"], [data-bit="4"]) { --paddle: #307bb4 }
 [data-computer=imsai-8080] .wb-panel [data-bit]::after {
   height: 16px; border-radius: 2px; background: linear-gradient(#15171c 18%, var(--paddle) 25% 75%, #fff4 84%, var(--paddle));
   box-shadow: inset 0 -2px 1px #0005, 0 2px 2px #050606;
 }
 [data-computer=imsai-8080] .wb-panel [data-bit][aria-pressed=true]::after { transform: scaleY(-1) }
-.wb-po { display: flex; gap: 8px; align-items: center; font: 500 11px var(--mono); color: #e4e9e9; margin-top: 10px }
-.wb-po i { width: 9px; height: 9px; background: #661b19; border-radius: 50%; box-shadow: 0 0 0 1px #0a0d10 }
-.wb-po i.lit { background: #ff6244; box-shadow: 0 0 7px #ff493b }
-.wb-po i:first-child { margin-left: auto }
+.wb-po, .wb-data { display: flex; gap: 8px; align-items: center; font: 500 11px var(--mono); color: #e4e9e9; margin-top: 10px }
+.wb-po i, .wb-data i { width: 9px; height: 9px; background: #661b19; border-radius: 50%; box-shadow: 0 0 0 1px #0a0d10 }
+.wb-po i.lit, .wb-data i.lit { background: #ff6244; box-shadow: 0 0 7px #ff493b }
+.wb-po i:first-child, .wb-data i:first-child { margin-left: auto }
+.workbench [data-el=lamps] { font: 500 11px/1.5 var(--mono); text-align: center; color: #e4e9e9; margin-top: 6px }

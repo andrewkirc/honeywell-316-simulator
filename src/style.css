@@ -729,6 +729,8 @@ hr {
   display: flex;
   gap: clamp(2px, 0.22vw, 5px);
 }
+/* Running disables the keys. The lamps must stay bright. */
+#lamps button:disabled { opacity: 1 }
 #lamps button {
   border-radius: 3px;
   flex: 1;
@@ -812,9 +814,19 @@ hr {
   font-size: 12px;
   height: 30px;
 }
-.selector [aria-pressed='true'] {
+.selector [aria-pressed='true'],
+.panel-keys [aria-pressed='true'],
+.panel-keys .outline[aria-pressed='true']:hover {
   background: #393833;
   color: white;
+}
+.panel-keys {
+  margin-top: 6px;
+}
+@media (pointer: coarse) {
+  #mechanics .panel-keys button {
+    height: 40px;
+  }
 }
 .radix {
   background: #edece6;
@@ -1419,7 +1431,8 @@ kbd {
     display: none;
   }
   .stage {
-    height: clamp(385px, 57dvh, 640px);
+    /* A landscape phone keeps the tabs in view and room to scroll the page. */
+    height: min(clamp(385px, 57dvh, 640px), max(180px, calc(100dvh - 160px)));
     border-bottom: 1px solid #d4d1ca;
   }
   .configuration {
@@ -1656,7 +1669,7 @@ kbd {
   min-width: 0;
   height: 34px;
   text-align: center;
-  padding-inline: 2px;
+  padding: 0 2px;
 }
 #tty-tools .cable-picker button, .workbench .cable-picker button {
   width: 34px;
@@ -1665,6 +1678,10 @@ kbd {
   flex-shrink: 0;
 }
 @media (max-width: 430px) {
-  .cable-picker select { font-size: 11px; max-width: 40vw }
+  .cable-picker select { font-size: 11px; max-width: 48vw }
   #tty-tools .cable-picker button, .workbench .cable-picker button { width: 30px; height: 30px }
+}
+/* Messages sit above the camera bar when it shares the window with them. */
+@media (min-width: 801px) {
+  #toast { bottom: 104px }
 }

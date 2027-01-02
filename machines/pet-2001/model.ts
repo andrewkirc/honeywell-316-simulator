@@ -42,7 +42,7 @@ export function makeModel(screen: HTMLCanvasElement): MicroModel {
       if (Math.abs(angle - pivot.rotation.x) < .0002) pivot.rotation.x = angle
       lift(pivot.rotation.x)
       rocker.rotation.y = state.power ? .238 : -.238
-      crt.power(state.power)
+      crt.power(state.glow ?? Number(state.power))
       const keyTravel = keys(state, dt, instant)
       const tapeMotion = drive(state, dt, instant)
       return keyTravel || tapeMotion || pivot.rotation.x !== angle

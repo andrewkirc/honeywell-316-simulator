@@ -149,6 +149,7 @@ export function parse(text: string, number?: number): Line {
     if (eat('&H')) return { kind: 'literal', value: parseInt(read(/^[0-9A-F]+/), 16) }
     if (eat('&O')) return { kind: 'literal', value: parseInt(read(/^[0-7]+/), 8) }
     if (/[0-9.]/.test(upper[pos] ?? '')) return { kind: 'literal', value: Number(read(numberSyntax)) }
+    if (eat('π')) return { kind: 'call', fn: 'PI', args: [] }
     const name = eat('FN') ? 'FN' + identifier() : identifier()
     const indexed = eat('(')
     const params = indexed ? args(depth) : []

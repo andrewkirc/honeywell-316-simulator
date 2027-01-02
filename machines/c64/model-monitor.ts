@@ -39,7 +39,7 @@ function picture(base: T.Group, screen: HTMLCanvasElement) {
   map.minFilter = T.LinearMipmapLinearFilter
   map.anisotropy = 4
   const raster = new T.MeshBasicMaterial({ map, vertexColors: true, toneMapped: false })
-  const tube: T.Mesh = place(base, new T.Mesh(g, raster), 0, cy, 0)
+  const tube = place(base, new T.Mesh(g, raster), 0, cy, 0)
   tube.name = '1702 • phosphor raster'
   tube.userData.action = 'screen'
   // At normal viewing distances the optical mask averages away. Mipmaps
@@ -73,8 +73,19 @@ function picture(base: T.Group, screen: HTMLCanvasElement) {
   const cover = place(base, new T.Mesh(g, glaze), 0, cy, .18)
   cover.name = 'Anti-glare faceplate'
   cover.userData.action = 'screen'
-  const off = new T.MeshStandardMaterial({color: 0x353b3b, roughness: .24, metalness: .18, vertexColors: true})
-  return { refresh() { map.needsUpdate = true }, power(on: boolean) { tube.material = on ? raster : off } }
+  // Cold glass has its own mesh. The cabinet grain skips transparent materials.
+  // It would otherwise replace the picture's texture coordinates.
+  const off = new T.MeshStandardMaterial({
+    color: 0x353b3b, roughness: .24, metalness: .18, vertexColors: true, transparent: true,
+    depthWrite: false,
+  })
+  const cold = place(base, new T.Mesh(g, off), 0, cy, .06)
+  cold.raycast = () => {}
+  return { refresh() { map.needsUpdate = true }, power(glow: number) {
+    tube.visible = glow > 0
+    cold.visible = glow < 1
+    off.opacity = 1 - glow
+  } }
 }
 
 // Faceted inner chamfers trace the curved CRT edge on one side and the
@@ -294,8 +305,8 @@ export function monitor(root: T.Group, screen: HTMLCanvasElement) {
   target(g, 'power', 168, 49, .5, 22, 20, 15)
   return {
     refresh: video.refresh,
-    power(on: boolean) {
-      video.power(on)
+    power(on: boolean, glow: number) {
+      video.power(glow)
       pilot.emissive.setHex(on ? 0x95fa66 : 0)
     },
   }

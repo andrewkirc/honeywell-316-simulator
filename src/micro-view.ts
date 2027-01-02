@@ -23,7 +23,8 @@ export function pose(camera: T.PerspectiveCamera, view: View) {
 }
 
 export function microView(canvas: HTMLCanvasElement, model: MicroModel, state: MicroState, drives: MicroDrive[],
-  action: (key: string) => void, hover: (action: string, x: number, y: number) => void) {
+  action: (key: string) => void, hover: (action: string, x: number, y: number) => void,
+  grab?: (action: string) => ((dx: number, dy: number) => void) | undefined) {
   const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' })
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(25)
@@ -64,7 +65,8 @@ export function microView(canvas: HTMLCanvasElement, model: MicroModel, state: M
   scene.add(shadow)
   const instant = matchMedia('(prefers-reduced-motion: reduce)').matches
   const drivesInMotion = drives.map(d => driveMotion(d, instant))
-  let view = 'computer', raf = 0, previous = 0
+  let view = 'computer', raf = 0, previous = 0, narrow = false
+  const framing = (name: string) => narrow && views[name].narrow || views[name]
   const current = { ...views.computer }
   let goal = { ...current }
   let mirror: CanvasRenderingContext2D | null = null
@@ -74,7 +76,7 @@ export function microView(canvas: HTMLCanvasElement, model: MicroModel, state: M
     const dt = Math.min(.05, (now - previous) / 1000)
     previous = now
     let moving = false
-    for (const key of Object.keys(goal) as (keyof View)[]) {
+    for (const key of ['x','y','z','width','height','yaw','pitch'] as const) {
       const delta = goal[key] - current[key]
       if (instant || Math.abs(delta) < .0003) current[key] = goal[key]
       else {
@@ -94,10 +96,10 @@ export function microView(canvas: HTMLCanvasElement, model: MicroModel, state: M
     })
     if (model.update(state, dt, instant)) moving = true
     pose(camera, current)
-    light(view, views[view], Math.max(1.55, views[view].width * .76), true)
+    light(view, framing(view), Math.max(1.55, framing(view).width * .76), true)
     render()
     if (mirror) {
-      const target = mirror.canvas, focus = views[view]
+      const target = mirror.canvas, focus = framing(view)
       if (target.clientWidth && target.clientHeight) {
         const w = Math.round(target.clientWidth * Math.min(devicePixelRatio, 2))
         const h = Math.round(target.clientHeight * Math.min(devicePixelRatio, 2))
@@ -118,6 +120,11 @@ export function microView(canvas: HTMLCanvasElement, model: MicroModel, state: M
     renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio, 1.3), 2))
     renderer.setSize(w, h, false)
     camera.aspect = w / h
+    const small = w < 600
+    if (small !== narrow) {
+      narrow = small
+      if (views[view].narrow) look(view)
+    }
     invalidate()
   }
   new ResizeObserver(resize).observe(canvas)
@@ -125,13 +132,13 @@ export function microView(canvas: HTMLCanvasElement, model: MicroModel, state: M
   function look(name: string, cut = false) {
     const key = cameras[name] ?? name
     view = views[key] ? key : 'computer'
-    goal = { ...views[view] }
+    goal = { ...framing(view) }
     current.yaw = goal.yaw + Math.atan2(Math.sin(current.yaw - goal.yaw), Math.cos(current.yaw - goal.yaw))
     if (cut || Math.abs(current.yaw - goal.yaw) > 1.6) Object.assign(current, goal)
     invalidate()
   }
   function zoom(factor: number) {
-    const base = views[view]
+    const base = framing(view)
     const scale = T.MathUtils.clamp(goal.height * factor / base.height, .28, 2.4)
     goal.width = base.width * scale
     goal.height = base.height * scale
@@ -153,7 +160,7 @@ export function microView(canvas: HTMLCanvasElement, model: MicroModel, state: M
     }
     return ''
   }
-  cameraGestures(canvas, hit, hover, action, zoom, orbit)
+  cameraGestures(canvas, hit, hover, action, zoom, orbit, grab)
   function preview(unit: number, select: () => void): DrivePreview {
     const observer = new ResizeObserver(invalidate)
     const reset = () => look('media' + unit, true)

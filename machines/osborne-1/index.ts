@@ -103,6 +103,9 @@ class Pia {
     else this.direction[reg] = value
   }
 
+  // The monitor's own scrolling loads a data latch without touching direction.
+  set(reg: number, value: number) { this.latch[reg] = value }
+
   get a() { return this.latch[0] & this.direction[0] }
   get b() { return this.latch[2] & this.direction[2] }
 }
@@ -166,7 +169,10 @@ class Osborne implements Micro {
     return new OsborneDisplay(this, this.crt, {
       read: at => this.read(at),
       write: (at, byte) => this.write(at, byte),
-      overlay: n => { if (this.crt.caret !== n) { this.crt.caret = n; this.revision++ } },
+      overlay: n => {
+        const at = n < 0 ? -1 : Math.floor(n / 52) * 128 + n % 52
+        if (this.crt.caret !== at) { this.crt.caret = at; this.revision++ }
+      },
       next: () => this.inPort(0x10),
       invalidate: () => { this.revision++ },
     })
@@ -187,9 +193,30 @@ class Osborne implements Micro {
     return true
   }
 
+  readonly keyNames = { 9: 'Tab' }
+  repeats() { return !this.keys.length }
   shifted(byte: number) {
     const pos = plain.indexOf(String.fromCharCode(byte))
     return pos < 0 ? byte : shifted.charCodeAt(pos)
+  }
+
+  // CTRL with an arrow (28-31) slides the window, CTRL-] returns it home.
+  // The cap that prints ] sends [ unshifted, so both codes count.
+  pan(byte: number) {
+    let { left, top } = this.crt
+    if (byte === 91 || byte === 93) left = top = 0
+    else if (byte === 28 || byte === 8) left = (left + 127) & 127
+    else if (byte === 29) left = (left + 1) & 127
+    else if (byte === 30) top = (top + 31) & 31
+    else if (byte === 31) top = (top + 1) & 31
+    else return false
+    // Keep the display adapter latches in step with what the glass shows.
+    this.video.set(0, (((left - 11) & 127) << 1) | 1)
+    this.video.set(2, (this.video.b & ~31) | top)
+    this.crt.left = left
+    this.crt.top = top
+    this.revision++
+    return true
   }
 
   private inPort(port: number) {

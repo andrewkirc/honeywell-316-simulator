@@ -182,7 +182,7 @@ function modem(g: T.Group) {
 export function makeADM(canvas: HTMLCanvasElement) {
   const group = new T.Group()
   group.name = 'Lear Siegler ADM-3A'
-  const refresh = admCase(group, canvas)
+  const glass = admCase(group, canvas)
   const deck = place(group, new T.Group(), .108, .35, 0)
   deck.rotation.x = Math.atan(.165)
   const keyboard = admKeys(deck)
@@ -196,5 +196,5 @@ export function makeADM(canvas: HTMLCanvasElement) {
   rear(ports)
   modem(place(trim, new T.Group(), .3, .68, -3.865))
   batch(trim)
-  return { group, refresh, ...keyboard }
+  return { group, ...glass, ...keyboard }
 }

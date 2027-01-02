@@ -348,7 +348,7 @@ export function makeModel() {
       const up = id.startsWith('bit') ? !!(state.switches & (1 << Number(id.slice(3))))
         : id === 'sw' ? !!state.lights.sw
         : id === 'dep' ? state.pressed === id
-        : id === 'stop' ? !state.running
+        : id === 'stop' ? !state.lights.halt
         : state.pressed !== id
       lever.rotation.x = up ? 0.09 : 0.82
     }

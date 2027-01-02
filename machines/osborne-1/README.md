@@ -25,6 +25,8 @@ Start **Night ferry** and watch the towers slide by. In the debugger, X is the l
 
 Use the program library to inspect a listing, edit it and assemble it again. Each source is self-contained. The TypeScript helpers only prepare the listings and their initial screen data. Game logic, input processing, screen changes, arithmetic and disk transfers run on the shared [Z80](../../src/z80.ts). Animation and game timing use instruction loops tuned for about 100,000 instructions per second. Changing the host speed changes the pace.
 
+CTRL with an arrow slides the 52 × 24 window across the 128 × 32 display memory, and CTRL with the ] key returns it to the top left. On the model, tap CTRL and then the key. On a hardware keyboard, hold Ctrl. The chord sends no character. Text stays at its memory address, so BASIC output can land outside the window until you bring it home. A running listing that sets its own origin replaces your position on its next update. The [operator's guide, pages 10–13](https://bitsavers.org/pdf/osborne/osborne1/Osborne_1_Users_Reference_Guide_1981.pdf) describes the original control.
+
 ## A first experiment
 
 Load this listing and step through it. The first letter sits at the beginning of the first row. The second is 52 positions away, just off the right edge. The final write to the display adapter brings that second letter to the left edge. The two bytes stay at the same addresses.

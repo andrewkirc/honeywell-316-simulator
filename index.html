@@ -211,6 +211,11 @@
                 <button class="outline" data-action="clear">Clear</button>
                 <button class="outline" data-action="start">Start</button>
               </div>
+              <div class="row panel-keys">
+                <button class="outline" data-action="master">Master clear</button>
+                <button class="outline" data-action="store" id="fetch-store" title="Switch between Fetch and Store">Fetch</button>
+                <button class="outline" data-action="increment" id="p-step" aria-pressed="false" title="Increment the address before access">P + 1</button>
+              </div>
             </div>
             <hr />
             <details class="panel-more">
@@ -608,13 +613,14 @@
           <strong>Line</strong> for computer I/O. The printer accepts ten characters per second at 1×. The 8×
           setting speeds up the mechanism independently of CPU speed. Click the selector knob or use the list
           to choose <strong>Local</strong> for typing on paper, or <strong>Off</strong> to stop the printer. A
-          program retrying an output waits for Line.
+          program retrying an output waits for Line. The greeting, echo and your own printing programs run the
+          processor at 4,800 instructions per second, so the printer sets the pace.
         </p>
         <p>
           Run <strong>Teletype echo</strong> for a two-way line test. Click a letter on the 3D keyboard or
           type in the Teletype view. In Line, a program that has selected input receives your keys. Otherwise
-          they print locally. Use the Editor to queue a line of input in advance. Modifier keys and special
-          service keys are decorative.
+          they print locally. Use the Editor to queue a line of input in advance. On the model, tap SHIFT or
+          CTRL and then another key. The Teletype prints capitals only and cannot backspace.
         </p>
         <h4>Magnetic reel</h4>
         <p>Open Drive in Try it to mount a blank reel or a SIMH reel image. In Program library choose Mount reel to make a copy of a listing. Write editor appends another listing. Inspect data to try a CPU read from the reel. Save image before closing the page.</p>
@@ -706,7 +712,8 @@
           <p>
             Select A or B for arithmetic, OP for the operation display, P/Y for the address, or M for the
             buffer. Clear zeroes the selected writable register. MSTR CLEAR resets the processor while
-            retaining core. Power acts as a standby switch in this simulator.
+            retaining core. It leaves P at 0000, so press Restart to run the program again. Power acts as a standby switch
+            in this simulator.
           </p>
           <p>
             The mode lever cycles through RUN, SI and MA. The Start button runs, executes one instruction or
@@ -737,7 +744,7 @@
           <summary>History and simulation limits</summary>
           <p>
             Neiman Marcus offered the pedestal model for $10,600 in its 1969 Christmas catalog. The offer
-            included a programming course. Our menu cross-reference, dishes and book are an original
+            included a programming course. None are known to have been sold. Our menu cross-reference, dishes and book are an original
             reconstruction of the advertised idea. Both configurations use the same pedestal machine.
           </p>
           <p>
@@ -834,7 +841,7 @@
         <p>Switch to <strong>Try it</strong> and press <strong>Run</strong> to start the loaded program. Select a front panel to operate its switches, or use the equivalent controls beside the model.</p>
         <p>Press <strong>/</strong> or tap the search box. Try a year, model, processor or accessory. Choose a category to narrow the collection, or sort the exhibits by name or year.</p>
         <p>Each computer lists its own <strong>Programs</strong> and <strong>Peripherals</strong> when available. Use the controls on its card to go straight there. The same tape reader can serve different computers, but the recorded instructions and boot formats can differ.</p>
-        <p>Select <strong>3D Museum of Computing</strong> in the top bar to return to the computer list. Each built-in computer pauses and keeps its memory, mounted media and editor draft while you visit another. Save your source before closing the page.</p>
+        <p>Select <strong>3D Museum of Computing</strong> in the top bar, or use your browser’s <strong>Back</strong> button, to return to the computer list. Each built-in computer pauses and keeps its memory, mounted media and editor draft while you visit another. Save your source before closing the page.</p>
         <p>Open an exhibit’s <strong>Operator guide</strong> and choose <strong>Listen to the hardware</strong> to compare its sounds. The museum combines recordings of original equipment, similar mechanisms and simulated effects. See the <a href="https://github.com/andrewkirc/honeywell-316-simulator/blob/main/src/sounds/CREDITS.md" target="_blank" rel="noopener noreferrer">recording credits</a> for the sources and edits.</p>
         <p>Want to add a computer? A description and credit are enough for a first exhibit. Add a picture or a standalone simulator when it’s ready.</p>
         <a href="https://github.com/andrewkirc/honeywell-316-simulator" target="_blank" rel="noopener noreferrer">Project on GitHub</a>

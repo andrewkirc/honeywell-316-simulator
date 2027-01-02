@@ -1,8 +1,10 @@
 import type { Program } from '../computer'
+import type { Listing } from '../catalog'
 import type { MicroDrive } from '../micro-drive'
 import type { BasicDisplay } from './io'
 import { Basic } from './engine'
 import { maxLine } from './syntax'
+import { petscii, sign, untypeable } from '../petscii'
 
 export function userProgram(source: string, name = 'Untitled BASIC'): Program {
   return { language: 'basic', id: '', name, source, description: 'BASIC listing',
@@ -22,6 +24,7 @@ export class BasicConsole {
   private readonly apple: boolean
   private readonly ok: string
   private untilPrompt = false
+  private recent = '' // the C64's LOAD "*" repeats the last file
 
   constructor(readonly id: string, readonly io: BasicDisplay, private drives: MicroDrive[],
     private selected: () => number, private changed: (program: Program) => void) {
@@ -34,6 +37,8 @@ export class BasicConsole {
   get waiting() { return this.engine.state === 'input' }
   get busy() { return this.running || this.waiting }
   get dirty() { return this.current.source !== this.clean }
+  // A Commodore line holds graphic signs. The display takes PETSCII bytes.
+  private echo(text: string) { this.io.print(this.io.petscii ? petscii(text) : text.toUpperCase()) }
   private prompt() {
     if (this.io.column()) this.io.print('\n')
     this.io.print(this.ok)
@@ -47,7 +52,7 @@ export class BasicConsole {
     this.io.print(({ 'pet-2001': 'COMMODORE PET 2001', c64: 'COMMODORE 64',
       'apple-ii': 'APPLE II', 'osborne-1': 'OSBORNE 1' } as Record<string,string>)[this.id] +
       '  /  MUSEUM BASIC\n\n')
-    if (this.current.source) this.io.print(this.current.name.toUpperCase() + '\nTYPE RUN OR LIST.\n\n')
+    if (this.current.source) this.echo(this.current.name + '\nTYPE RUN OR LIST.\n\n')
     else this.io.print('TRY  PRINT 2+2\nOR ENTER A NUMBERED LINE.\n\n')
     this.prompt()
   }
@@ -60,7 +65,7 @@ export class BasicConsole {
     this.untilPrompt = false
     this.io.reset()
     this.changed(this.current)
-    if (this.current.source) this.io.print(this.current.name.toUpperCase() + '\nTYPE RUN OR LIST.\n\n')
+    if (this.current.source) this.echo(this.current.name + '\nTYPE RUN OR LIST.\n\n')
     this.prompt()
   }
   saved(program: Program) {
@@ -98,19 +103,20 @@ export class BasicConsole {
       const { source, author, instructions } = this.current
       volume.write({ language: 'basic', title: name, source, author: author ?? '', instructions })
       this.saved({ ...this.current, name, id: '' })
-      this.io.print('SAVED ' + name.toUpperCase() + '\n')
+      this.echo('SAVED ' + name + '\n')
     } else {
       const { files, error } = volume.catalog()
       if (error) throw Error('READ ERROR')
       const listings = files.filter(f => f.language === 'basic')
       if (op === 'LOAD' && name !== '$') {
-        const item = [...listings].reverse().find(f => !name || f.title.toUpperCase() === name.toUpperCase())
+        const item = [...listings].reverse().find(this.match(name, listings))
         if (!item) throw Error('FILE NOT FOUND')
+        this.recent = item.title
         this.load({ ...userProgram(item.source, item.title), author: item.author, instructions: item.instructions }, true)
         drive.seek(Math.min(drive.capacity - 1, item.start + item.blocks))
       } else {
         this.io.print('BASIC FILES\n')
-        for (const item of listings) this.io.print(' "' + item.title.toUpperCase() + '"\n')
+        for (const item of listings) this.echo(' "' + item.title + '"\n')
         if (!listings.length) this.io.print('NO BASIC FILES\n')
       }
       drive.transfers++
@@ -118,25 +124,58 @@ export class BasicConsole {
     return true
   }
 
+  // The 1541 takes the first name that fits a pattern. Text before the first
+  // star is a prefix and ? fits one character. Read the newest copy of it.
+  private match(name: string, listings: Listing[]) {
+    const same = (title: string) => (f: Listing) => f.title.toUpperCase() === title.toUpperCase()
+    if (!name) return () => true
+    if (this.id !== 'c64' || !/[*?]/.test(name)) return same(name)
+    if (name === '*' && listings.some(same(this.recent))) return same(this.recent)
+    const star = name.indexOf('*'), prefix = (star < 0 ? name : name.slice(0, star)).toUpperCase()
+    const first = listings.find(f => (star >= 0 || f.title.length === prefix.length) &&
+      [...prefix].every((c, i) => f.title.length > i && (c === '?' || c === f.title[i].toUpperCase())))
+    return first ? same(first.title) : () => false
+  }
+
   // Echo through the native screen editor, including changes made by a
   // mobile keyboard that replaces a whole word in one input event.
   edit(text: string) {
     if (this.running) return
-    const next = text.replace(/[^\x20-\x7e]/g, '').slice(0, maxLine)
+    const next = text.replace(this.io.petscii ? untypeable : /[^ -~]/g, '').slice(0, maxLine)
     let same = 0
     while (same < next.length && next[same] === this.input[same]) same++
-    this.io.print('\b'.repeat(this.input.length - same) + next.slice(same).toUpperCase())
+    this.io.print('\b'.repeat(this.input.length - same))
+    this.echo(next.slice(same))
     this.input = next
     this.io.cursor(true)
   }
 
-  key(byte: number) {
-    if (byte === 3 || byte === 27) return this.stop()
-    if (this.running) return this.io.key(byte)
+  /** Accept a key from any keyboard. Returns advice if the prompt cannot use it. */
+  key(byte: number): string | undefined {
+    // On the Apple II, ESC is an input code and CTRL-C alone breaks.
+    if (byte === 3 || (byte === 27 && !(this.apple && (this.running || this.waiting)))) { this.stop(); return }
+    if (this.running) { this.io.key(byte); return }
+    if (this.apple && byte === 27) return
+    if (this.apple && byte === 7) { this.io.device('BEEP', []); return }
+    const commodore = this.io.petscii
+    if (commodore) {
+      byte = commodore.translate(byte)
+      if (!byte) return // the Commodore key waits for the next one
+    }
     if (byte === 13) this.submit(this.input)
-    else if (byte === 8 || byte === 127 || byte === 20) this.edit(this.input.slice(0, -1))
-    else if (byte === 30 && !this.waiting) this.edit(this.previous)
+    // The Apple and Osborne left arrow is their backspace key.
+    else if (byte === 8 || byte === 127 || byte === 20 || !commodore && byte === 28) this.edit(this.input.slice(0, -1))
+    else if (byte === (commodore ? 145 : 30) && !this.waiting) this.edit(this.previous)
     else if (byte >= 32 && byte <= 126) this.edit(this.input + String.fromCharCode(byte))
+    else if (commodore && byte >= 160) this.edit(this.input + sign(byte))
+    else if (commodore && (byte === 147 || byte === 19 || commodore.pens.includes(byte))) {
+      // Inside quotes a Commodore stores the control code. Keep listings plain.
+      if (this.input.split('"').length % 2 === 0) return 'Close the quotes, then add CHR$(' + byte + ') for this key.'
+      if (byte === 147 || byte === 19) this.input = ''
+      this.io.print(String.fromCharCode(byte))
+      if (byte === 147 && !this.waiting) this.prompt()
+      this.io.cursor(true)
+    } else return 'Not used at the BASIC prompt. A program can read this key with GET.'
   }
 
   submit(line: string) {

@@ -198,8 +198,8 @@ test('Tile studio stamps two blocks of the selected color and clears', () => {
 
 test('Apple II shifted symbols follow the original keyboard legends', () => {
   const m = boot('echo')
-  const typed = [...'1234567890:-P;N,./'].map(c => String.fromCharCode(m.shifted!(c.charCodeAt(0)))).join('')
-  assert.equal(typed, '!"#$%&\'()0*=@+^<>?')
+  const typed = [...'1234567890:-P;N,./M'].map(c => String.fromCharCode(m.shifted!(c.charCodeAt(0)))).join('')
+  assert.equal(typed, '!"#$%&\'()0*=@+^<>?]')
   type(m, typed + '\r')
   assert.ok(m.text().includes(typed))
 })
@@ -276,4 +276,22 @@ test('Disk II teaching transfers reject absent or protected blocks', () => {
       unit === 0 && sector === 0 && data.length === 256 && data[0] === 65
   })
   assert.equal(m.registers().A, 0)
+})
+
+test('Last light steers with the arrows and ignores other keys', () => {
+  const m = boot('hello')
+  run(m, 20000)
+  const wind = (code: number) => {
+    assert.ok(m.input(code))
+    m.deposit!(0x10, 16) // stay clear of the edges, where it turns back
+    run(m, 30_000) // at least one whole frame
+    return m.memory[0x11]
+  }
+  assert.equal(wind(72), 0) // H hovers
+  for (const code of [32, 88, 13]) assert.equal(wind(code), 0, 'key ' + code)
+  assert.equal(wind(28), 255) // the model's left arrow
+  assert.equal(wind(88), 255)
+  assert.equal(wind(29), 1)
+  assert.equal(wind(65), 255)
+  assert.equal(wind(68), 1)
 })

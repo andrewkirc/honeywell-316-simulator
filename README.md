@@ -12,13 +12,15 @@ Explore nine working computers from 1969 to 1982. Operate front-panel switches, 
 
 Select **3D Museum of Computing** in the top bar to return to the [computer list](https://andrewkirc.github.io/honeywell-316-simulator/#gallery/list). Use the layout buttons to switch between model portraits and a compact list. The gallery remembers your choice when browser storage is available. The title link opens the list without changing that preference.
 
+The browser’s **Back** button also returns from a computer to the gallery, at the same place in the list. **Escape** closes an open window first, then leaves an idle computer. While a program runs or you type into a computer, Escape stays with it. The Apple II, Osborne 1 and ADM-3A receive it as their ESC key. The address follows the **History** tab, so you can bookmark a story.
+
 Press **/** or tap the search field. Try **UNIX**, **1977**, **Apple 2**, **Z80**, **cassette** or **ARPANET**. Filter by Minicomputers, Hobbyist, Personal or Portable, then sort by name or year. Search and filters carry across both layouts.
 
 Choose a computer in either gallery layout to open its **History** tab. Each story covers the computer and its accessories. Choose **View in 3D** to inspect one without loading a program. Expand **Sources** beneath a passage to see its references. The stories and citations are available offline. The linked documents open online in a new tab.
 
 **Try it** opens a program with a short introduction, illustrated sleeve and Run button. Choose **Peripherals** to inspect and operate the attached equipment or **Workbench** for the editor, memory and debugger. While a program runs, you can pause it from any tab.
 
-The gallery’s **Programs** and **Peripherals** shortcuts open those tools directly. Each computer has its own listings, saved programs and compatible media. Opening the gallery pauses the processor and active transfers. The built-in computers keep registers, memory, paper, mounted media and editor drafts until you close or reload the page. Choose **Resume** to continue a suspended transfer.
+The gallery’s **Programs** and **Peripherals** shortcuts open those tools directly. Each computer has its own listings, saved programs and compatible media. Opening the gallery pauses the processor and active transfers. The built-in computers keep registers, memory, paper, mounted media and editor drafts until you close or reload the page. The browser asks before closing when a draft or a changed disk has no saved copy. Choose **Resume** to continue a suspended transfer.
 
 | Simulator | Try it | Programs and media |
 | --- | --- | --- |
@@ -38,7 +40,7 @@ To [contribute a computer](CONTRIBUTING.md), run `npm run new:machine -- my-comp
 
 ## Boot UNIX on the PDP-11/40
 
-[Open the 11/40](https://andrewkirc.github.io/honeywell-316-simulator/#pdp-11/program=unix) and select **Run program**. Use the **rkunix** shortcut at the @ prompt and **root** at login. When # appears, type **banner unix** and press Return. Try **ls /bin | wc** or choose **Try a command**. On a small display, **Text** enlarges the characters.
+[Open the 11/40](https://andrewkirc.github.io/honeywell-316-simulator/#pdp-11/program=unix) and select **Run program**. Use the **rkunix** shortcut at the @ prompt and **root** at login. When # appears, type **banner unix** and press Return. Try **ls /bin | wc** or choose **Try a command**. **Backspace** sends `#`, the erase character of 1975. **Interrupt** and **End input (Ctrl-D)** are beside the screen. On a small display, **Text** enlarges the characters.
 
 [![Sixth Edition UNIX running on the PDP-11/40](docs/pdp-11.png)](machines/pdp-11/README.md)
 
@@ -88,7 +90,7 @@ Choose **Peripherals** and a drive to inspect its blocks, mount a copy of a prog
 
 Open **IMSAI 8080 → Try it → Run program**. The 8080 sends characters and cursor commands over the SIO 2. Watch the probe move around Saturn. Select **Setup** to see the screen and the programmable LEDs together. Try **Field notes** with **Peripherals → Paper tape → Record device** to write your own observation log. The [operator notes](machines/imsai-8080/README.md) cover panel entry, recording and playback.
 
-The Honeywell, DEC, Altair and IMSAI have **ASR-33** and **CRT terminal** choices in **Try it**. The IMSAI starts on the screen. The others start on paper. Switch before running a program to redirect its keyboard and subsequent output. Switching preserves existing paper and screen contents. Choose **Enlarge** for a closer view or **Clear** to erase the display. Drag the enlarged screen sideways on a phone. On the Honeywell, choose **Teletype greeting** or **Teletype echo** for terminal output. A panel-only light pattern will leave the screen blank.
+The Honeywell, DEC, Altair and IMSAI have **ASR-33** and **CRT terminal** choices in **Try it**. The IMSAI and PDP-11 start on the screen. The others start on paper. Switch before running a program to redirect its keyboard and subsequent output. Switching preserves existing paper and screen contents. Choose **Enlarge** for a closer view or **Clear** to erase the display. Drag the enlarged screen sideways on a phone. It follows the cursor while you type. Paste several lines at once and each one ends with Return. On the Honeywell, choose **Teletype greeting** or **Teletype echo** for terminal output. A panel-only light pattern will leave the screen blank.
 
 The [terminal notes](docs/ADM3A.md) explain the 80-column display, keyboard and connection choices. The Honeywell uses a reconstructed adapter for a later terminal.
 
@@ -101,7 +103,7 @@ Press **Run program** for the greeting, then **Setup** to see the computer along
 1. Select **Browse programs**, choose a listing and press **Load program**. Choose **Run program** in Try it or **Step** in Workbench → Debugger. Use **Restart** to restore the loaded image and clear the paper. The physical **Clear** or **Reset** follows that computer's hardware behavior.
 2. In **Workbench → Debugger**, enter an address and choose **Set breakpoint** to stop before execution reaches it. Choose **Trace** to record the most recent instructions. In **Memory**, select an address. **Set PC** changes the next address and **Deposit** changes one word or byte while stopped. The PDP-8/E shows octal and the Altair shows hexadecimal.
 3. Use **Editor** to edit the listing. **Assemble & load** replaces memory only after a successful assembly. Save a local copy, download source or share a link. Custom links open for review. **Punch tape** makes an object tape from the draft.
-4. In **Peripherals → Paper tape**, choose a reel and **Load program**, then **Run**. Use **Print listing** for text. **Record ASR** captures the teletype. **Record device** captures dedicated punch instructions. Choose **Stop tape** to keep the recording and **Save tape** to export it. Print strips or save an SVG to make a physical copy.
+4. In **Peripherals → Paper tape**, choose a reel and **Load program**, then **Run**. Use **Print listing** for text. **Record ASR** captures the teletype when **ASR-33** is selected in **Try it**. **Record device** captures dedicated punch instructions. Choose **Stop tape** to keep the recording and **Save tape** to export it. Print strips or save an SVG to make a physical copy.
 
 ![Altair 8800 console and teletype](docs/altair-8800.png)
 
@@ -116,7 +118,7 @@ Use the 16 switches, step through assembly in core memory, or plan dinner on the
 ### First two minutes
 
 1. In **Try it**, press **Run program** on the loaded Light chaser. The yellow lights display A. Press sense switch **1** to reverse the pattern. Pause and use **Workbench → Debugger → Step** to follow the machine one instruction at a time.
-2. Click **Panel** to move the camera to the controls. Select a register, then press any of the 16 data keys. The leftmost key toggles bit 1. Use the black lamp bank in the sidebar for the same operation. **Restart** restores the original program and data.
+2. Click **Panel** to move the camera to the controls. Select a register, then press any of the 16 data keys. The leftmost key toggles bit 1. Use the black lamp bank in the sidebar for the same operation. **Restart** restores the original program and data. With the panel in view, the sidebar also has **Master clear**, **Fetch/Store** and **P + 1**. Master clear sets P to 0000, so press **Restart** before running the program again.
 3. Click the program title to load another example. Run **Fibonacci sequence** repeatedly for the next term or try **Guess the number**. The game chooses a secret from 1 to 63. Enter decimal guesses or key them into A. With each reply, cut the remaining range in half to win in at most six guesses.
 4. Switch to **Kitchen Computer**. Pick an entrée and press **Run**. Choose **View menu & recipe** for a readable recipe or **Cookbook** to see the index card on the counter. The eight recipes each serve four.
 5. Try **Teletype greeting**. Press **Run** and watch the printer. To change the greeting, edit the TEXT line in **Editor**, choose **Assemble & load** and press **Run**.
@@ -166,7 +168,7 @@ Open **Browse programs**, choose **Dock 9** on the Altair, **Vault 8** on the PD
 
 ![The drive window with Lunar landing on a mounted Honeywell reel](docs/drive.png)
 
-- **Drive** in **Try it** pauses the processor. **Blank** mounts an empty medium. **Write editor** appends the current listing, including unassembled edits. Select a listing to view its source or assemble and load it. Opening the gallery preserves mounted media for this session.
+- **Drive** in **Try it** pauses the processor. The Altair, PDP-8/E and PDP-11 continue when you close the window without changing the medium. **Blank** mounts an empty medium. **Write editor** appends the current listing, including unassembled edits. Select a listing to view its source or assemble and load it. Opening the gallery preserves mounted media for this session.
 - **Save image** downloads the entire medium, including changes made by a program. Save before reloading or leaving the page. **Open image** mounts a file with **Write protect** enabled. Clear the checkbox to edit the in-memory copy. On Honeywell, use **Drive** for magnetic images and **Peripherals → Paper tape** for raw paper-tape files, even though both can end in `.tap`.
 - **Inspect data** shows the same bytes or words the controller reads. Seek by decimal sector, block or record number from zero. Honeywell tape writes from the CPU replace the rest of the reel from the current position. Use a blank medium for experiments.
 
@@ -184,6 +186,8 @@ These four listings are original programs written for this simulator. The H316 e
 | [Prime numbers](https://andrewkirc.github.io/honeywell-316-simulator/#program=primes) | Watch the processor divide each candidate by trial factors and print 25 primes through 100. | Edit the decimal LIMIT in the source to a value from 2 through 999. Assemble and run again. |
 
 These listings start at 4,800 instructions per second and 8× paper speed. Use the speed slider or switch the teletype to 1× to follow the mechanism. **Replay** starts a fresh run with the current sense switches. The paper stays on the roll.
+
+Teletype greeting, Teletype echo and your own listings that print also start at 4,800 instructions per second, but leave the paper speed as you set it, so at 1× the printer runs at ten characters a second.
 
 ### Save and share
 
@@ -214,7 +218,7 @@ Select **Peripherals → ASR-33 Teletype** or click the printer in Setup. Select
 
 The normal **1×** setting allows ten characters per second. **8×** accelerates the mechanism. The CPU speed slider sets a separate instruction rate. Click the roll or **Read paper** to read the last 400 lines. **Finish** advances the queued impressions, **Save text** downloads a plain text file and **Print** opens the browser's print dialog. Saving and printing include the pending queue. **New roll** clears the paper and pending characters. Reset keeps the paper. Loading another program finishes the previous job when the printer is on. Reloading the page starts a new session.
 
-The greeting and echo listings execute device instructions, as can your own programs. Try it and the editor show raw processor output for the current listing. The roll also records local typing and guided results. When a program has not requested input, typing in the Teletype or Tape view prints locally. The Editor's input field lets you queue data for a later read. Modifier and service keys are visual details.
+The greeting and echo listings execute device instructions, as can your own programs. Try it and the editor show raw processor output for the current listing. The roll also records local typing and guided results. When a program has not requested input, typing in the Teletype or Tape view prints locally. The Editor's input field lets you queue data for a later read. On the model, tap **SHIFT** or **CTRL** and then another key. The Model 33 prints capitals only and cannot backspace.
 
 The installation represents a two-wire current loop at 110 baud. Eleven bit times make a character. The simulator models the resulting delay and the processor's ready and busy tests at the character level. It does not model electrical signals. The exposed cable length, slack and cabinet entries are illustrative. The physical routing follows the related 516 installation manual, since the exact exits on a 316 pedestal could not be established. [See the rear connection](docs/connection.png).
 
@@ -236,7 +240,9 @@ The reader and punch share one simulated path. Software threads the strip and ad
 
 ## Mechanical sounds
 
-The [audio guide](docs/AUDIO.md) describes the nine hardware profiles. Try toggling a switch on each front panel, typing on a PET and an Osborne, lifting the PET hood, or seeking a sector on the Apple II. Open **Operator guide → Listen to the hardware** on any exhibit to hear three examples. The museum combines recordings of the ASR-33 and C64 keyboard with recordings of similar switches, keyboards, tape decks and disk drives. Simulated mechanisms fill the gaps. Program sound includes the C64’s three SID voice channels, Apple speaker, Osborne alarm and an optional amplifier on the PET.
+The [audio guide](docs/AUDIO.md) describes the nine hardware profiles. Try toggling a switch on each front panel, typing on a PET and an Osborne, lifting the PET hood, or seeking a sector on the Apple II. Open **Operator guide → Listen to the hardware** on any exhibit to hear four examples. The museum combines recordings of the ASR-33 and C64 keyboard with recordings of similar switches, keyboards, tape decks and disk drives. Simulated mechanisms fill the gaps. Program sound includes the C64’s three SID voice channels, Apple speaker, Osborne alarm and an optional amplifier on the PET.
+
+Every [picture tube](docs/AUDIO.md#picture-tubes) warms up and collapses to a fading spot with its **Power** button, including the ADM-3A terminal. All of them crackle. The color screens of the Apple II and C64 also hum as a coil demagnetizes the tube.
 
 The sound button controls the entire mechanism. Printer strikes, keys, spacing, carriage return, platen, bell and motor use modern recordings of a working ASR-33 by [Hugh Pyle](https://github.com/hughpyle/ASR33/tree/master/sounds). The punch layers a spacing cycle and a key strike. The reader uses a [Lorenz Lo 133 reading punched tape](https://www.soundsofchanges.eu/sound/konrad-gutkowski-63/) recorded by Konrad Gutkowski for Sounds of Changes. Those recordings follow the Teletype across exhibits. The ADM-3A keyboard and buzzer have separate effects. All clips play locally. The simulator works silently when Web Audio is unavailable.
 

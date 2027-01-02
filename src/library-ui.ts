@@ -101,7 +101,7 @@ function download(app: Library, entry: Entry, tape: boolean) {
 // One set of native dialogs serves every machine. A new route closes any
 // active dialog before it can apply changes to the next computer.
 export function setupLibrary() {
-  const drive = setupDrive(open)
+  const { open: drive, unsaved } = setupDrive(open)
   let app: Library
   const incoming = new Map<string, Entry>()
   const key = () => app.id + '.library.v1'
@@ -353,5 +353,5 @@ export function setupLibrary() {
     for (const modal of [dialog('drive-dialog'), dialog('package-dialog'), share, save, browser]) if (modal.open) modal.close()
   }
   window.addEventListener('hashchange', close)
-  return { open, keep, share: shareProgram, close, drive }
+  return { open, keep, share: shareProgram, close, drive, unsaved }
 }

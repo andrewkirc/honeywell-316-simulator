@@ -29,10 +29,10 @@ const definitions: Record<Exclude<typeof panelIds[number], 'h316'>, Definition> 
     dialect: 'PDP-11 · Octal', switchName: bit => String(bit), reset: 'Initialize',
     consoleGuide: unixGuide, rate: 500000,
     syntax: 'Use octal byte addresses. Each word occupies two bytes. Try MOV #12345,R0 then HALT on the next line. Use # for an immediate value and @# for an absolute address. A trailing dot means decimal. Memory follows the current virtual map. The panel addresses physical core.',
-    devices: 'Try it starts with the RK05 bootstrap. Run it, then type rkunix at @ and root at login. Press Return after each. The CRT accepts lowercase. UNIX uses # to erase a character, @ to erase the line and Delete to interrupt. Run sync before saving a disk image. Restart resets memory and keeps the disk. Use Drive to restore a fresh pack.',
+    devices: 'Try it starts with the RK05 bootstrap. Run it, then type rkunix at @ and root at login. Press Return after each. The CRT accepts lowercase. UNIX uses # to erase a character and @ to erase the line. Backspace sends # while UNIX runs. Delete interrupts a command and Ctrl-D ends input. Log in from the ASR-33 to use it, because it types capitals only. Run sync before saving a disk image. Restart resets memory and keeps the disk. Use Drive to restore a fresh pack.',
   },
   'imsai-8080': {
-    monitor: { primary: true, lead: ims.monitorLead }, tapeChannel: true,
+    monitor: { primary: true, lowerCase: true, lead: ims.monitorLead }, tapeChannel: true,
     terminalOutlet: ims.terminalOutlet,
     wiring: {
       guide: 'The two DB-25 plugs lead to the ADM-3A and the ASR-33. The cable layout is a reconstruction.',

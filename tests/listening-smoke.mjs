@@ -32,6 +32,7 @@ try {
     const panel = '.workbench[open][data-computer="' + id + '"] '
     const command = name => page.locator(id === 'h316' ? '#' + name : panel + '[data-cmd="' + name + '"]').tap()
     await page.goto(site + '#' + id + '/history')
+    await page.locator(id === 'h316' ? '#guide' : panel + '[data-cmd=guide]').waitFor()
     await page.evaluate(() => { window.played = [] })
     await command('guide')
     const details = page.locator((id === 'h316' ? '#guide-dialog' : panel + '[data-el="guide"]') + '[open] .sound-guide')
@@ -39,13 +40,13 @@ try {
     assert.deepEqual(await page.evaluate(() => window.played), [])
     assert.ok(await details.evaluate(el => el.scrollWidth <= el.clientWidth + 1))
     const examples = await details.locator('button').all()
-    assert.equal(examples.length, 3)
+    assert.equal(examples.length, 4)
     for (const [i, button] of examples.entries()) {
       await button.tap()
       await page.waitForFunction(n => window.played.length >= n, i + 1)
     }
     const levels = await page.evaluate(() => window.played)
-    assert.ok(levels.length === 3 && levels.every(x => x > .001 && x <= 1), id + ' ' + levels)
+    assert.ok(levels.length === 4 && levels.every(x => x > .001 && x <= 1), id + ' ' + levels)
     assert.ok((await details.locator('a').getAttribute('href')).endsWith('/src/sounds/CREDITS.md'))
     await page.keyboard.press('Escape')
     if (id === 'pdp-11') {
@@ -65,5 +66,5 @@ try {
     }
   }
   assert.deepEqual(errors, [])
-  console.log(3 * exhibits.length + ' hardware previews passed at 320px, including ASR-33, mute and silent guide entry')
+  console.log(4 * exhibits.length + ' hardware previews passed at 320px, including ASR-33, mute and silent guide entry')
 } finally { await browser.close() }

@@ -8,6 +8,7 @@ const { outputFiles } = await build({
   stdin: { contents: `export * as T from 'three'
     export { micros } from './src/micros'
     export { makeADM } from './src/adm-model'
+    export { applyFinishes } from './src/finishes'
     export { pose } from './src/micro-view'`, resolveDir: process.cwd() },
   loader: { '.webp': 'dataurl', '.png': 'dataurl', '.jpg': 'dataurl' },
   bundle: true, write: false, globalName: 'CRT',
@@ -19,11 +20,20 @@ try {
   await page.addScriptTag({ content: outputFiles[0].text })
   for (const id of ['apple-ii', 'pet-2001', 'osborne-1', 'c64', 'adm-3a']) {
     const result = await page.evaluate(id => {
-      const { T, micros, makeADM, pose } = CRT
+      const { T, micros, makeADM, applyFinishes, pose } = CRT
       const screen = document.createElement('canvas')
       const adm = id === 'adm-3a'
       const model = adm ? makeADM(screen) : micros[id].makeModel(screen)
       const group = model.group
+      if (!adm) {
+        // Exhibits open with a cold tube, and the cabinet grain goes on then.
+        // It must leave the picture's own texture coordinates alone.
+        const state = { power: true, running: false, media: Array.from({ length: 2 }, () =>
+          ({ mounted: true, active: false, position: 0, writing: false })), paddle: 127, joystick: 0, open: false }
+        model.update({ ...state, glow: 0 }, 0, true)
+        applyFinishes(group)
+        model.update({ ...state, glow: 1 }, 0, true)
+      }
       group.updateMatrixWorld(true)
       let raster
       group.traverseVisible(node => {

@@ -26,6 +26,15 @@ function mix(seconds: number, read: Recording) {
     const layer = mechanicalBuffer(machine, action, variant)
     for (let i = 0; i < Math.min(layer.length, out.length); i++) out[i] += layer[i] * amount
   }
+  // Degaussing current from a 60 Hz supply. The steel pulls on each half cycle.
+  function hum(at: number, level: number, decay: number) {
+    const first = Math.round(at * effectRate)
+    for (let i = 0; first + i < out.length; i++) {
+      const t = i / effectRate, a = 2 * Math.PI * 120 * t
+      out[first + i] += level * Math.min(1, t / .012) * Math.exp(-t / decay) *
+        (Math.sin(a) + .62 * Math.sin(2 * a) + .27 * Math.sin(3 * a) + .16 * Math.sin(5 * a))
+    }
+  }
   function finish() {
     let peak = .42
     for (const value of out) peak = Math.max(peak, Math.abs(value))
@@ -33,7 +42,7 @@ function mix(seconds: number, read: Recording) {
       out[i] *= .42 / peak * Math.min(1, i / 16, (out.length - i - 1) / 90)
     return out
   }
-  return { add, body, finish }
+  return { add, body, hum, finish }
 }
 
 const keys: Record<string, Take[]> = {
@@ -98,11 +107,34 @@ export function hardwareBuffer(machine: string, action: HardwareEffect, variant:
       : machine === 'h316' ? (on ? 'plunger' : 'return') : (on ? 'supply1' : 'supply2')
     add(power, 0, .32, pet ? .92 : osborne ? .83 : 1)
     if (eleven) add(on ? 'toggle1' : 'toggle2', .035, .14, .86)
-    // Only the PET and Osborne have a CRT on the computer's power switch.
-    if (on && (pet || osborne)) add('crt', .083, .109, pet ? .98 : 1.1)
-    if (panels[machine] || osborne)
+    // The PET, Apple II, Osborne and C64 cool by convection, without a fan.
+    if (panels[machine])
       add('pcFan', .024, .058, altair ? 1 : .88, on ? .79 : .51, 0, on ? .19 : .015, on ? .38 : .45)
     body(machine, action, 0, .24)
+    return finish()
+  }
+  if (action === 'crt-on' || action === 'crt-off') {
+    // A monochrome tube has no shadow mask to demagnetize, so it only crackles
+    // as the face charges. Both color sets fire a degaussing coil first. Its
+    // hum sits on even harmonics of 60 Hz mains and dies in about half a second.
+    const on = action === 'crt-on', color = apple || machine === 'c64'
+    const { add, hum, finish } = mix(on ? 1.9 : .62, read)
+    // Less glass holds less charge: 5, 9, 12 and 13 inches.
+    const face = osborne ? .66 : pet ? .87 : 1
+    if (panels[machine]) add('rocker', 0, .2, on ? 1.08 : .95) // The ADM-3A has its own switch.
+    if (on) {
+      if (color) {
+        add('thump', .022, apple ? .26 : .40, apple ? .92 : 1.08)
+        add('degauss', .035, .25, 1.2)
+        add('coil', .035, .15)
+        hum(.03, .085, .2)
+      }
+      // Timed to the first light and the settling picture in tube.ts.
+      const start = color ? .6 : .4
+      add('static', start, .42 * face, .97, .34, 0, .05, .08)
+      add('static', start + .3, .36 * face, 1.09, .31, .02, .03, .1)
+      add('static', start + .58, .19 * face, .89, .57, 0, .05, .3)
+    } else add('static', .045, .24 * face, 1.07, .33, 0, .01, .2)
     return finish()
   }
   if (action === 'case-open' || action === 'case-close') {

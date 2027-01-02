@@ -277,25 +277,22 @@ export function makeModel() {
   const functions = controls.map(({ x, up, down }) => {
     const toggle = lever(x, 345)
     toggle.name = up + (up !== down ? ' / ' + down : '')
-    const latching = up === 'power' || up === 'stop' || up === 'protect'
-    const d = latching ? 10 : 44
+    // Only OFF/ON latches. The other levers rest level and spring back.
+    const d = up === 'power' ? 10 : 44
     target(live, up, x, -322, d / 2, 86, 46, d)
     target(live, down, x, -368, d / 2, 86, 46, d)
-    return { toggle, up, down, latching }
+    return { toggle, up, down }
   })
   batch(fixed)
   function update(state: PanelState) {
     illuminate(state)
     for (const { bit, toggle } of data) toggle.rotation.x = state.switches & (1 << bit) ? -0.48 : 0.48
-    for (const { toggle, up, down, latching } of functions) {
+    for (const { toggle, up, down } of functions) {
       const direction = up === 'power' ? state.power ? 1 : -1
-        : up === 'stop' ? state.running ? 1 : -1
-        : up === 'protect' ? state.lights.PROT ? -1 : 1
         : state.pressed === up ? -1 : state.pressed === down ? 1 : 0
       toggle.rotation.x = direction * 0.48
-      // A tap on the handle throws it the other way, while either printed
-      // legend still commands the direction it names.
-      if (latching) toggle.userData.action = direction === 1 ? up : down
+      // A tap on the power handle throws it the other way.
+      if (up === 'power') toggle.userData.action = up
     }
   }
   return { group, update }

@@ -320,5 +320,7 @@ export function workbenchView(
         mode: asr && s.punching ? 'punch' : 'read', running: asr && (s.busy || !!s.recording) }, instant)) invalidate()
     }
   }
-  return { look, zoom, update, display, preview: deck?.preview, press: (key: string) => { if (!instant) tty.press(key); invalidate() } }
+  return { look, zoom, update, display, preview: deck?.preview,
+    key: (action: string) => { invalidate(); return tty.key(action) },
+    press: (key: string) => { if (!instant) tty.press(key); invalidate() } }
 }

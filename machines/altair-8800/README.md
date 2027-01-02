@@ -4,7 +4,7 @@ Press **Run** with **First transmission** loaded. The teletype prints `ALTAIR 88
 
 ## Enter a program by hand
 
-Stop the machine and press **Reset** to address `0000`. Make sure **PROT** is dark. Set A7 through A0 from left to right using the table. Up means one. The sequence overwrites the first five bytes in RAM.
+Stop the machine and press **Reset** to address `0000`. Make sure **PROT** is dark. In **Try it**, the status line under the switches names the lit lamps. Set A7 through A0 from left to right using the table. Up means one. The sequence overwrites the first five bytes in RAM.
 
 | Address | A7 through A0 | Control | Result |
 | --- | --- | --- | --- |
@@ -14,7 +14,7 @@ Stop the machine and press **Reset** to address `0000`. Make sure **PROT** is da
 | 0003 | 00010001 | Deposit next | Select the ASR-33 data port |
 | 0004 | 01110110 | Deposit next | Halt |
 
-Press **Reset** and **Run**. The printer types one A. To repeat, press **Reset** and then **Single step** three times. **Examine** sets the program counter from all sixteen switches. **Examine next** increments it before reading. **Protect** and **Unprotect** act on the entire installed 4 KB board when its address is selected. **CLR** resets the disk controller and both serial channels, including queued input. The AUX switches open the museum tools.
+Press **Reset** and **Run**. The printer types one A. To repeat, press **Reset** and then **Single step** three times. **Examine** sets the program counter from all sixteen switches. **Examine next** increments it before reading. **Protect** and **Unprotect** act on the entire installed 4 KB board when its address is selected. **RESET** returns the program counter to zero. A running program carries on from there, as the RUN/STOP latch is separate. Only OFF/ON stays thrown; the other levers spring back. **CLR** resets the disk controller and both serial channels, including queued input. The AUX switches open the museum tools.
 
 ## Explore the programs
 
@@ -24,13 +24,13 @@ Press **Reset** and **Run**. The printer types one A. To repeat, press **Reset**
 | Dock 9 | Unload one to three crates each turn. Take the last crate to win against the 8080. |
 | Walking light | Watch the data lamps at 100,000 instructions per second. Replace `RRC` with `RLC` to reverse direction. |
 | Switch translator | Run, then flip A15 through A8 to print the new setting in hex. |
-| Tape typist | Choose **Record device** and run. Type a message and press Enter. Stop recording and rewind. |
-| Tape dispatch | Select the **Harbor report** text tape or the rewound recording, then run. The program reads the mounted tape until byte `04`. |
-| Decimal register | Step through a decimal adjustment and inspect byte `0080`. The expected packed result is `75`. |
+| Tape typist | In **Peripherals → Paper tape** press **Record device**, then run from **Try it**. Type a message and press Enter. Press **Stop tape** and **Rewind**. |
+| Tape dispatch | Opening it mounts **Harbor report** if a program tape was loaded. You can select a rewound recording instead. The program reads the mounted tape until byte `04`. **Restart** rewinds a tape that has run out. |
+| Decimal register | Open **Workbench → Debugger** and step through the decimal adjustment, then inspect byte `0080`. The expected packed result is `75`. |
 
 ## Configuration and limits
 
-[The processor](cpu.ts) implements Intel 8080 registers, flags, all 244 documented opcode encodings, stack operations, interrupt acknowledgement and instruction clock counts. The twelve extra byte values execute as opcode aliases. [The disassembler](opcodes.ts) preserves those bytes as `DB`. The instruction scheduler uses the selected instruction rate. Lamps sample a bus transfer per instruction while running and show the addressed byte when stopped. A hardware halt pauses execution. Run or Step resumes at the following byte.
+[The processor](cpu.ts) implements Intel 8080 registers, flags, all 244 documented opcode encodings, stack operations, interrupt acknowledgement and instruction clock counts. The twelve extra byte values execute as opcode aliases. [The disassembler](opcodes.ts) preserves those bytes as `DB`. The instruction scheduler uses the selected instruction rate. Lamps sample a bus transfer per instruction while running and show the addressed byte when stopped. Single step runs one whole instruction; the original advanced one machine cycle. A halt with interrupts disabled pauses execution, and Run or Step resumes at the following byte. After `EI`, `HLT` instead keeps the machine running with **HLTA** lit until an interrupt arrives.
 
 [The console](index.ts) has one 4 KB memory board at `0000H–0FFFH`. Addresses wrap at 16 bits. Unpopulated memory reads as `FFH` and ignores writes. Reset returns PC to zero and disables interrupts. Power cycling preserves the visitor's RAM and releases write protection. Loading a listing or a validated program tape clears RAM and the registers. The configuration includes one floppy drive. No boot ROM or commercial software is bundled.
 

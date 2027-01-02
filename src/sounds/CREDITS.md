@@ -67,7 +67,8 @@ The recordists released these sounds under [CC0 1.0](https://creativecommons.org
 - TheTechTinkerer, [toggle switch 1](https://freesound.org/people/TheTechTinkerer/sounds/795663/) (metal1–2).
 - Joao_Janz, [Amplifier Snap Button 1_4](https://freesound.org/people/Joao_Janz/sounds/477510/) (snap1), [Amplifier Snap Button 1_3](https://freesound.org/people/Joao_Janz/sounds/477511/) (snap2) and [Sony Vintage Casette Player Button Snap 1_1](https://freesound.org/people/Joao_Janz/sounds/477684/) (record).
 - FOSSarts, [switch on power surge outlet 1](https://freesound.org/people/FOSSarts/sounds/740268/) (rocker).
-- corkob, [CRT computer monitor startup](https://freesound.org/people/corkob/sounds/415594/) (crt).
+- corkob, [CRT computer monitor startup](https://freesound.org/people/corkob/sounds/415594/) (degauss, thump and static).
+- Darklanlan, [CRT monitor turns on.ogg](https://commons.wikimedia.org/wiki/File:CRT_monitor_turns_on.ogg) on Wikimedia Commons (coil). The editing script expects it as `commons-crt.ogg`.
 - KlickQuik, [JoyStick Sound](https://freesound.org/people/KlickQuik/sounds/761550/) (joystick1–2).
 - micropolis, [Inserting 8-inch floppy-disk and closing drive-latch](https://freesound.org/people/micropolis/sounds/637059/) (slide8, shut8 and fan8) and [Inserting floppy disk and closing drive latch](https://freesound.org/people/micropolis/sounds/636260/) (slide5, shut5 and load5).
 - nakkivene66, [Old PC startup, idle & shutdown](https://freesound.org/people/nakkivene66/sounds/551405/) (pcSeek and pcFan).

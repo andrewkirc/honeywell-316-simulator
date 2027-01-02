@@ -34,7 +34,7 @@ export function makeModel(screen: HTMLCanvasElement): MicroModel {
     },
     refresh: crt.refresh,
     update(state, dt, instant) {
-      crt.power(state.power)
+      crt.power(state.power, state.glow ?? Number(state.power))
       const typing = keys(state, dt, instant)
       const transfer = disk(state, dt, instant)
       const moving = stick(state, dt, instant)

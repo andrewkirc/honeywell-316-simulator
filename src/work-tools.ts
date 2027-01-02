@@ -130,7 +130,7 @@ export function mountDebugger(page: HTMLElement, state: Machine | Execution, dis
   let listed = ''
 
   function value() {
-    const raw = input.value.trim()
+    const raw = radix === 16 ? input.value.trim().replace(/^0x|h$/i, '') : input.value.trim()
     if ((radix === 8 ? /^[0-7]+$/ : /^[0-9a-f]+$/i).test(raw)) {
       const n = parseInt(raw, radix)
       if (n <= max && n % stride === 0) return n

@@ -62,14 +62,18 @@ export class Machine {
     this.load('chase')
   }
 
+  /** Buffer type-ahead while the echo listing briefly reverses the line. */
+  get receives() {
+    return this.ttyMode === 'line' && (this.cpu.receiving || this.program === 'echo')
+  }
+
   ttyKey(char: string) {
     if (this.crt.connected) {
       if (!this.crt.locked) this.cpu.input += char
       return
     }
     if (this.ttyMode === 'off') return
-    // Buffer type-ahead while the echo listing briefly reverses the line.
-    if (this.ttyMode === 'line' && (this.cpu.receiving || this.program === 'echo')) this.cpu.input += char
+    if (this.receives) this.cpu.input += char
     else this.paper.enqueue(char === '\r' ? '\n' : char)
   }
 
@@ -121,6 +125,10 @@ export class Machine {
   }
   get input() {
     return this.cpu.memory[this.image.labels.INPUT]
+  }
+  /** The halt word lies outside the loaded program, as in empty core at 0000 after master clear. */
+  get stoppedOutside() {
+    return this.phase === 'halted' && !this.image.words.has((this.cpu.pc - 1) & 4095)
   }
   get won() {
     return this.program === 'game' && this.attempts.at(-1)?.result === 3
@@ -232,7 +240,7 @@ export class Machine {
     this.running = false
     const input = this.submitted
     this.submitted = undefined
-    if (c.error) return
+    if (c.error || this.stoppedOutside) return
     if (this.program === 'game' && input !== undefined) {
       this.attempts.push({ value: input, result: c.a })
       const hint = ['INVALID - USE 1 TO 63', 'TRY HIGHER', 'TRY LOWER', 'CORRECT'][c.a]
@@ -302,7 +310,7 @@ export class Machine {
       this.mode = mode
       this.attempts = []
       this.terms = []
-      return 'Master clear · core retained'
+      return 'Master clear · P is 0000. Press Restart to run the program again.'
     }
     if (key === 'increment' || key === 'store' || key === 'fetch') {
       this.mode = 2

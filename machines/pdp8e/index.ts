@@ -39,6 +39,8 @@ export class PDP8E implements Computer {
   reader?: () => number | undefined
   punch?: (byte: number) => void
   private select = 2
+  /** The HALT key stays down until the operator lifts it. HLT never moves it. */
+  private halt = false
   private sw = 0
   private enabled = false
   private delay = false
@@ -74,7 +76,8 @@ export class PDP8E implements Computer {
     const data = [state, this.status, this.ac, this.md, this.mq, this.md][this.select]
     return {
       power: this.power, running: this.running, address: this.pc, switches: this.switches,
-      data, lights: { select: this.select, sw: this.sw, link: this.link },
+      data, display: ['STATE', 'STATUS', 'AC', 'MD', 'MQ', 'BUS'][this.select],
+      lights: { select: this.select, sw: this.sw, link: this.link, halt: +this.halt },
     }
   }
   disassemble(address: number) {
@@ -105,7 +108,7 @@ export class PDP8E implements Computer {
   }
   load(image: Assembly) {
     this.power = true
-    this.running = false
+    this.running = this.halt = false
     this.clear()
     this.memory.fill(0)
     for (const [address, word] of image.words) this.memory[address & MASK] = word & MASK
@@ -116,7 +119,7 @@ export class PDP8E implements Computer {
   }
   action(name: string) {
     if (name === 'power') {
-      this.running = false
+      this.running = this.halt = false
       this.power = !this.power
       if (this.power) this.clear()
     } else if (/^bit(?:[0-9]|1[01])$/.test(name)) this.switches ^= 1 << Number(name.slice(3))
@@ -124,9 +127,10 @@ export class PDP8E implements Computer {
     else if (name === 'select') this.select = (this.select + 1) % 6
     else if (this.power) {
       switch (name) {
-        case 'run': this.running = true; break
-        case 'stop': this.running = false; break
-        case 'reset': this.running = false; this.clear(); break
+        case 'run': this.running = true; this.halt = false; break
+        case 'stop': this.running = false; this.halt = true; break
+        // Like the other keys, CLEAR is locked out by RUN. It starts no timing cycle.
+        case 'reset': if (!this.running) this.clear(); break
         case 'step': this.running = false; this.step(); break
         case 'load': if (!this.running) this.pc = this.switches & MASK; break
         case 'exam':

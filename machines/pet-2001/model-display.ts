@@ -136,6 +136,7 @@ export function monitor(hood: T.Group, screen: HTMLCanvasElement) {
   map.colorSpace = T.SRGBColorSpace
   map.anisotropy = 4
   const raster = new T.MeshBasicMaterial({ map, toneMapped: false })
+  const lit = new T.Color(0x0b1419), cold = new T.Color(0x526166)
   const backing = new T.MeshBasicMaterial({ color: 0x0b1419 })
   const bulb = new T.Mesh(glass(199, 153, -9.6), backing)
   const picture = new T.Mesh(crtRaster(172, 129, tubeDepth), raster)
@@ -179,9 +180,14 @@ export function monitor(hood: T.Group, screen: HTMLCanvasElement) {
   target(g, 'screen', 0, 0, -9, 190, 144, 19).rotation.x = -Math.atan(rake)
   return {
     refresh() { map.needsUpdate = true },
-    power(on: boolean) {
-      picture.visible = on
-      backing.color.setHex(on ? 0x0b1419 : 0x526166)
+    power(glow: number) {
+      // The dark picture goes first. The glass around it pales afterward, so
+      // the edge of the raster never shows.
+      const level = Math.max(0, 2 * glow - 1)
+      picture.visible = level > 0
+      raster.transparent = level < 1
+      raster.opacity = level
+      backing.color.copy(cold).lerp(lit, Math.min(1, 2 * glow))
     },
   }
 }

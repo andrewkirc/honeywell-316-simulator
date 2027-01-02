@@ -49,9 +49,12 @@ try {
     const root = page.locator(host ? 'aside' : '.workbench[open][data-computer="' + id + '"]')
     const bit = root.locator(host ? '[data-action=bit0]' : '[data-bit="0"]')
     await bit.waitFor()
-    assert.deepEqual(await sounds(), [], id + ' opened silently')
+    // Only the IMSAI starts with its terminal connected, so its tube warms up.
+    assert.equal((await sounds()).length, id === 'imsai-8080' ? 1 : 0, id + ' opening')
     signatures.add(await single(() => bit.click(), false))
+    await reset()
     await root.locator('[data-terminal=crt]').click()
+    assert.equal((await sounds()).length, id === 'imsai-8080' ? 0 : 1, id + ' terminal warms up')
     await single(() => root.getByLabel('CRT keyboard').fill('A'), false)
     if (host) continue
     const command = name => root.locator('[data-cmd="' + name + '"]').click()

@@ -15,7 +15,7 @@
   "history": [
     {
       "title": "From the living room to the office",
-      "text": "In 1977 you could unpack an Apple II, connect it to a suitable television and write a program in BASIC. Steve Wozniak designed the computer to share its memory with the screen. Changing a single byte could put two patches of color on the glass.\n\nThen the audience changed. The Disk II drive arrived in 1978, followed by the VisiCalc spreadsheet in 1979. A shopkeeper could change a price and see the whole budget respond. Try Market math for a small example of that idea.\n\nThis setup pairs an original Apple II expanded to 48 KB with a later disk drive. Try Ice giant in Museum BASIC to draw a planet with horizontal lines. Switch to Programs for the 6502 listings.",
+      "text": "In 1977 you could unpack an Apple II, connect it to a suitable television and write a program in BASIC. The first machines had Wozniak's Integer BASIC in ROM, with a > prompt. Museum BASIC follows the later Applesoft style, with its ] prompt and decimal math. Steve Wozniak designed the computer to share its memory with the screen. Changing a single byte could put two patches of color on the glass.\n\nThen the audience changed. The Disk II drive arrived in 1978, followed by the VisiCalc spreadsheet in 1979. A shopkeeper could change a price and see the whole budget respond. Try Market math for a small example of that idea.\n\nThis setup pairs an original Apple II expanded to 48 KB with a later disk drive. Try Ice giant in Museum BASIC to draw a planet with horizontal lines. Switch to Programs for the 6502 listings.",
       "sources": [
         {
           "label": "Computer History Museum · Apple II, 1977",
@@ -28,6 +28,14 @@
         {
           "label": "Steve Wozniak · Apple II Computer System Description, BYTE, May 1977",
           "url": "https://www.callapple.org/docs/ap2/Woz_System_Description.pdf#page=4"
+        },
+        {
+          "label": "Steven Weyhrich · Apple II History, Integer BASIC in ROM",
+          "url": "https://www.apple2history.org/history/ah03/"
+        },
+        {
+          "label": "Apple Computer · Apple II Reference Manual, 1978, the > prompt",
+          "url": "https://apple2history.org/dl/Apple_II_Redbook.pdf#page=117"
         }
       ]
     },
@@ -64,7 +72,7 @@
     {
       "title": "Disk II",
       "view": "transport",
-      "text": "Apple president Mike Markkula had to wait several minutes for a cassette recorder to load his checkbook program and its records. A disk could go straight to a selected track. Early Disk II software divided each of the 35 tracks into 13 sectors of 256 bytes each.\n\nSector lens reads one such block at a time. The museum uses its own file format and a teaching interface for the drive. Look for MC01 at the start of the first program.",
+      "text": "Apple chairman Mike Markkula had to wait several minutes for a cassette recorder to load his checkbook program and its records. A disk could go straight to a selected track. Early Disk II software divided each of the 35 tracks into 13 sectors of 256 bytes each.\n\nSector lens reads one such block at a time. The museum uses its own file format and a teaching interface for the drive. Look for MC01 at the start of the first program.",
       "sources": [
         {
           "label": "Steven Weyhrich · Apple II History, the checkbook and the Disk II",
@@ -73,6 +81,10 @@
         {
           "label": "Steven Weyhrich · Apple II History, tracks, sectors and DOS",
           "url": "https://www.apple2history.org/history/ah14/"
+        },
+        {
+          "label": "Wikipedia · Mike Markkula, chairman of Apple from 1977",
+          "url": "https://en.wikipedia.org/wiki/Mike_Markkula"
         }
       ]
     },

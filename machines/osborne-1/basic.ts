@@ -34,7 +34,8 @@ export class OsborneDisplay extends Terminal {
     return byte ? String.fromCharCode(byte) : ''
   }
   protected bell() { this.machine.tone?.(1562.5, .085, 'square') }
-  private addr(offset: number) { return this.crt.address(offset % cols, Math.floor(offset / cols)) }
+  // Text keeps its place in memory. The window only chooses what the glass shows.
+  private addr(offset: number) { return Math.floor(offset / cols) * 128 + offset % cols }
   private store(pos: number, value: number, light = 128) {
     const at = this.addr(pos)
     this.machine.memory[0xf000 + at] = value

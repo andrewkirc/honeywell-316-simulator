@@ -416,10 +416,13 @@ CLEAR:
   LDX #0
 HEADER:
   LDA MSG,X
-  BEQ READ
+  BEQ WRITE
   JSR $FFD2
   INX
   BNE HEADER
+WRITE:
+  LDA #0
+  STA $CC       ; show the cursor
 READ:
   JSR $FFE4
   BEQ READ
@@ -649,10 +652,10 @@ export const programs: Program[] = [
     instructions: 'Turn museum sound on. Choose 1 for triangle, 2 for sawtooth or 3 for pulse. Press + or - to change frequency. Space repeats the test and Q stops. The meter shows the high frequency byte. The museum approximates these SID gate pulses with browser oscillators.',
   },
   {
-    id: 'post', name: 'Seaside post', medium: 'listing', source: postcard,
+    id: 'post', name: 'Seaside post', medium: 'listing', source: postcard, cursor: true,
     description: 'Write a colorful postcard with the keyboard and the screen editor.',
     brief: 'Type a postcard. Press * for another ink color, Return for a new line and @ to clear.',
-    instructions: 'Type a note. Return starts a line, Backspace erases, * changes ink and @ clears the page. Use the arrows to reposition the cursor. The next character appears where you moved. The message lasts until you restart or load another program.',
+    instructions: 'Type a note. Return starts a line, Backspace erases, * changes ink and @ clears the page. The block marks the cursor. Use the arrows on your keyboard or below the screen to move it. The next character appears there. The message lasts until you restart or load another program.',
   },
   {
     id: 'disk', name: 'Disk lens', medium: 'floppy', source: disk, keys: 'NPRQ',

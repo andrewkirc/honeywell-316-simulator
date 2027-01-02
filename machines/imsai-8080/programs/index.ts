@@ -307,7 +307,7 @@ CRLF:   DB 13,10,0`,
     name: 'Field notes',
     art: 'echo',
     description: 'Echo a line to the terminal while punching a paper copy.',
-    instructions: 'Choose Record device in Paper tape, then Run. Type a note and press Return. Stop recording and rewind the tape. Load and run Readback to see the note again.',
+    instructions: 'In Peripherals > Paper tape, press Record device. Return to Try it, run the program, type a note and press Return. Then press Stop tape and Rewind, and run Readback to see the note again.',
     source: `; SIO 2 channel A serves the terminal.
 ; Channel B sends a second copy to the punch.
 START:  LXI SP,1000H

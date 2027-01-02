@@ -2,6 +2,7 @@ import { setPoster } from './placeholder'
 import { renderHistory } from './history'
 import { indexCollection } from './collection'
 import './gallery.css'
+import { fromGallery, pushHash, replaceHash } from './address'
 import { definition } from './builtins'
 import { workbench, type Museum } from './workbench'
 import type { Exhibit, MachineTool } from './exhibits-registry'
@@ -10,9 +11,10 @@ const el = (id: string) => document.getElementById(id)!
 const dialog = (id: string) => el(id) as HTMLDialogElement
 const route = () => location.hash.slice(1).split('/')
 const listHash = '#gallery/list'
-const inGallery = () => location.hash === '#gallery' || location.hash === listHash
-export const startsInGallery = !!definition(route()[0]) ||
-  inGallery() || (import.meta.env.MODE === 'gallery' && !location.hash)
+// The gallery edition also opens here without a fragment.
+const inGallery = () => location.hash === '#gallery' || location.hash === listHash ||
+  (import.meta.env.MODE === 'gallery' && !location.hash)
+export const startsInGallery = !!definition(route()[0]) || inGallery()
 
 function span(className: string, text = '') {
   const item = document.createElement('span')
@@ -160,6 +162,7 @@ export function setupGallery(app: Museum & {
   history: () => void
   programs: () => void
   tapes: () => void
+  unsaved: () => boolean
 }) {
   const gallery = dialog('gallery')
   const guide = dialog('museum-guide')
@@ -174,33 +177,45 @@ export function setupGallery(app: Museum & {
   let built = false
   const sessions = new Map<string, ReturnType<typeof workbench>>()
   let active: ReturnType<typeof workbench> | undefined
-  function replace(hash: string) {
-    try { history.replaceState(null, '', hash) }
-    catch { location.hash = hash }
+  let scroll = 0
+  // Set while the browser steps back to the gallery's own history entry.
+  let returning: { list: boolean } | undefined
+  const go = (hash: string) => (inGallery() ? pushHash : replaceHash)(hash)
+  function goHome(list = false) {
+    if (returning) return
+    if (!fromGallery()) return returnToGallery(list)
+    returning = { list }
+    history.back()
   }
-  function returnToGallery(list = false) {
+  function returnToGallery(list = false, top = list) {
     active?.close()
     app.mechanics.select('gallery')
     active = undefined
     if (guest.open) guest.close()
     enter()
     document.title = museumTitle
-    const hash = list ? listHash : '#gallery'
-    if (location.hash !== hash) replace(hash)
-    if (list) {
-      // A trip home should not overwrite the visitor's saved layout preference.
-      layout(true)
+    replaceHash(list ? listHash : '#gallery')
+    // A trip home should not overwrite the visitor's saved layout preference.
+    if (list) layout(true)
+    if (top) {
       gallery.scrollTop = 0
       el('gallery-heading').focus({ preventScroll: true })
     }
   }
+
+  // Ask before closing a page that holds unsaved work. Visitors who stay in
+  // the gallery never register the handler, which can disable page caching.
+  function warn(event: BeforeUnloadEvent) {
+    if (app.unsaved() || [...sessions.values()].some(s => s.unsaved())) event.preventDefault()
+  }
+  const guardWork = () => window.addEventListener('beforeunload', warn)
 
   // Reuse the gallery's title and artwork in every full-screen exhibit.
   const home = gallery.querySelector<HTMLAnchorElement>('.museum-name')!
   home.onclick = event => {
     if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
     event.preventDefault()
-    returnToGallery(true)
+    goHome(true)
   }
   function museumLink() {
     const link = home.cloneNode(true) as HTMLAnchorElement
@@ -214,11 +229,12 @@ export function setupGallery(app: Museum & {
 
   function openMachine(entry: Exhibit, tool?: MachineTool, link?: string) {
     const def = definition(entry.id)!
+    guardWork()
     active?.close()
-    active = sessions.get(entry.id) ?? workbench(app, entry, def, returnToGallery, museumLink())
+    active = sessions.get(entry.id) ?? workbench(app, entry, def, goHome, museumLink())
     sessions.set(entry.id, active)
     document.title = entry.name + ' · ' + museumTitle
-    if (!link && location.hash !== '#' + entry.id) replace('#' + entry.id)
+    if (!link) go('#' + entry.id)
     active.open(tool, link)
   }
 
@@ -231,7 +247,7 @@ export function setupGallery(app: Museum & {
   for (const mode of ['grid', 'list']) {
     el('gallery-' + mode).onclick = () => {
       layout(mode === 'list')
-      if (mode === 'grid' && location.hash === listHash) replace('#gallery')
+      if (mode === 'grid' && location.hash === listHash) replaceHash('#gallery')
       try {
         localStorage.setItem(storageKey, mode)
       } catch {
@@ -304,7 +320,7 @@ export function setupGallery(app: Museum & {
         return
       }
       // Selecting a card opens the story. Bare machine links still open the console.
-      if (entry.history) replace('#' + entry.id + '/history')
+      if (entry.history) go('#' + entry.id + '/history')
       if (host) leave(entry.history ? app.history : app.console)
       else openMachine(entry, undefined, entry.history ? 'history' : undefined)
     }
@@ -326,6 +342,8 @@ export function setupGallery(app: Museum & {
 
   function enter() {
     if (gallery.open) return
+    // Browser Back can leave the Honeywell console with a dialog in front.
+    for (const open of document.querySelectorAll<HTMLDialogElement>('dialog[open]')) open.close()
     if (!built) {
       setupCollection(gallery, machines, card, app.icon)
       try {
@@ -337,6 +355,7 @@ export function setupGallery(app: Museum & {
     }
     document.title = museumTitle
     gallery.showModal()
+    gallery.scrollTop = scroll
     app.pause()
     app.mechanics.select('gallery')
   }
@@ -344,31 +363,46 @@ export function setupGallery(app: Museum & {
   function leave(next?: () => void) {
     active?.close()
     active = undefined
+    guardWork()
+    if (gallery.open) scroll = gallery.scrollTop
     for (const d of [guide, details, guest, gallery]) if (d.open) d.close()
     document.title = consoleTitle
-    if (inGallery()) replace('#h316')
+    if (inGallery()) pushHash('#h316')
     app.returnToHost()
     next?.()
   }
 
   el('gallery-guide').onclick = () => guide.showModal()
-  gallery.oncancel = (event) => {
+  // The gallery is the front door, so Escape has nowhere to go. An idle exhibit
+  // returns here. Nested dialogs, and exhibits that use the key, come first.
+  // closedby also stops browsers that force a dialog shut on a second Escape.
+  gallery.setAttribute('closedby', 'none')
+  gallery.oncancel = event => event.preventDefault()
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || event.defaultPrevented || !gallery.open) return
+    const exhibit = document.querySelector('.workbench[open]')
+    for (const open of document.querySelectorAll('dialog[open]')) if (open !== gallery && open !== exhibit) return
     event.preventDefault()
-    leave()
-  }
+    if (exhibit) goHome()
+  })
   function visit() {
     const [id, link] = route()
+    const home = returning
+    returning = undefined
     const entry = machines.find(m => m.id === id && definition(id))
     if (entry) {
       enter()
       openMachine(entry, undefined, link)
-    } else if (inGallery()) returnToGallery(location.hash === listHash)
-    else if (gallery.open) leave()
+    } else if (inGallery()) {
+      // Stepping back with the browser keeps the visitor's place in the list.
+      if (home) returnToGallery(home.list)
+      else returnToGallery(location.hash === listHash, location.hash === listHash && !active && gallery.open)
+    } else if (gallery.open) leave()
   }
   window.addEventListener('hashchange', visit)
   if (startsInGallery) {
     enter()
     if (location.hash) visit()
-  }
+  } else guardWork()
   return machines.find(m => m.id === 'h316')!
 }

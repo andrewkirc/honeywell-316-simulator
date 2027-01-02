@@ -56,13 +56,16 @@ try {
   }
   await page.goto(site + '#gallery')
   for (const id of ['pet-2001', 'apple-ii', 'osborne-1', 'c64']) {
-    await reset()
+    // Evaluating a script counts as a gesture, so leave the first visit alone.
+    if (id !== 'pet-2001') await reset()
     await page.goto(site + '#' + id + '/basic')
     const host = page.locator('.workbench[open].basic-mode[data-computer="' + id + '"]')
     const cmd = name => host.locator('[data-cmd="' + name + '"]').tap()
     const keys = host.locator('[data-el=key]')
     await keys.waitFor()
-    assert.deepEqual(await sounds(), [], id + ' opened silently')
+    // A gesture on an earlier exhibit unlocked audio. The tube warms up once.
+    assert.equal((await sounds()).length, id === 'pet-2001' ? 0 : 1, id + ' picture tube')
+    await reset()
     signatures.add(await effect(() => keys.fill('SOUND 720,2')))
     await keys.press('Enter')
     await page.waitForFunction(() => window.events.some(voice => voice.type === 'oscillator' && voice.hz === 720))

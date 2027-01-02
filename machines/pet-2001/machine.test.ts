@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Pet, createMachine } from './index'
 import { glyph, character } from './video'
+import { screenCode } from '../../src/petscii'
 
 const cell = (row: number, col: number) => 0x8000 + row * 40 + col
 function execute(p: Pet, keys = '', budget = 10000) {
@@ -73,10 +74,13 @@ test('PET · all 256 graphics codes, drawing joins, inverse attributes and case 
     const marks = glyph(i, lower)
     assert.equal(marks.length, 8)
     assert.deepEqual(glyph(i | 128, lower), marks.map(b => 255 - b))
-    assert.equal(character(i, lower).length, 1)
+    assert.equal([...character(i, lower)].length, 1)
     if (i !== 32 && i !== 96) assert.ok(marks.some(b => b !== 0))
   }
   assert.equal(glyph(64, false)[4], 255)
+  // The alternate set has a checkerboard, two sets of stripes and a check mark.
+  assert.deepEqual([94, 95, 105, 122].map(n => character(n, true).codePointAt(0)), [0x1fb95, 0x1fb98, 0x1fb99, 0x2713])
+  assert.notDeepEqual(glyph(94, true), glyph(94, false))
   const p = listing('LDA #65\nSTA $8000\nLDA #14\nSTA $E84C\nLDA #52\nSTA $E811\nBRK\nLDA #61\nSTA $E811')
   execute(p, '', 4)
   assert.equal(p.text()[0], 'a')
@@ -220,4 +224,20 @@ test('PET · block writes use a private 256-byte copy and report write protectio
   p.writeBlock = () => false
   execute(p)
   assert.equal(p.memory[0xe901], 255)
+})
+
+test('PET · every Shift code types the graphic printed above its key', () => {
+  const p = new Pet()
+  const io = p.basicDisplay()
+  for (const key of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ!"#$%\'&\\()^:,;?@[]<>0123456789/*+.-=') {
+    const byte = key.charCodeAt(0)
+    // The keycap drawing uses these screen codes, with π and ← spelled out.
+    const printed = byte < 64 ? byte + 64 : byte
+    assert.equal(screenCode(p.shifted(byte)), printed, key)
+    io.reset()
+    io.print(String.fromCharCode(p.shifted(byte)))
+    assert.equal(p.memory[0x8000], printed)
+    assert.equal(p.text(), character(printed, false).trimEnd())
+  }
+  assert.equal(character(screenCode(p.shifted(94)), false), 'π')
 })

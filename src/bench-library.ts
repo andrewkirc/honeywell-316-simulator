@@ -41,8 +41,11 @@ export function benchLibrary(ui: BenchUI, s: Execution, entry: Exhibit, app: Mus
   const file = el<HTMLInputElement>('sourceFile')
   const programs = basic ? [...s.cpu.programs, ...basic.programs] : s.cpu.programs
   let original = s.program
+  // Assembling keeps the draft in memory only. Downloads count as a copy.
+  let assembled = false, downloaded = ''
   function edit(p: Program) {
     original = p
+    assembled = false
     title.value = p.name
     source.value = p.source
     el('error').textContent = ''
@@ -77,7 +80,7 @@ export function benchLibrary(ui: BenchUI, s: Execution, entry: Exhibit, app: Mus
     storage: s.cpu.drive && {
       get drive() { return s.cpu.drive! }, get unit() { return ui.unit?.() },
       button: cmd('drive'), draft: () => listing(basic?.active ? basic.draft() : draft()), preview: ui.preview,
-      pause() { if (basic?.active) basic.pause(); else s.pause(); ui.sync() },
+      pause() { if (basic?.active) basic.pause(); else if (ui.suspend) ui.suspend(); else s.pause(); ui.sync() },
     },
     tape: s instanceof Session ? source => s.cpu.encodeTape(s.cpu.assemble(source)) : undefined,
     load: item => replace(program(item), true),
@@ -114,15 +117,20 @@ export function benchLibrary(ui: BenchUI, s: Execution, entry: Exhibit, app: Mus
   on('assemble', () => {
     try {
       const p = draft()
+      const changed = assembled || p !== original
       s.load(p)
       edit(p)
+      assembled = changed
       showPage('console')
       notice('Loaded at ' + s.address(s.cpu.pc) + '.')
     } catch (e) {
       el('error').textContent = (e as Error).message
     }
   })
-  on('download', () => download(draft().name + '.asm', source.value))
+  on('download', () => {
+    download(draft().name + '.asm', source.value)
+    downloaded = source.value
+  })
   on('file', () => file.click())
   file.onchange = async () => {
     const f = file.files?.[0]
@@ -150,6 +158,8 @@ export function benchLibrary(ui: BenchUI, s: Execution, entry: Exhibit, app: Mus
     } else if (link) throw Error('Unknown program link.')
   }
   return { open, visit, draft, closeList, replace,
+    unsaved: () => ((assembled || draft() !== original) && source.value !== downloaded) ||
+      (!!library.storage && programsUI.unsaved(library.storage.drive)),
     saveBasic: (p: Program) => programsUI.keep(library, listing(p)),
     shareBasic: (p: Program) => programsUI.share(library, listing(p)),
   }

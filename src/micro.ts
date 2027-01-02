@@ -30,6 +30,12 @@ export interface Micro {
   control?: (name: string, value: number) => void
   shifted?: (byte: number) => number
   controlled?: (byte: number) => number
+  // CTRL chords that move the display window. Return true to send no character.
+  pan?: (byte: number) => boolean
+  readonly latched?: string // one-key modifier waiting for its key, held by the machine
+  // A held key may repeat now. Omit it on a keyboard without automatic repeat.
+  repeats?(): boolean
+  readonly keyNames?: Record<number, string> // legends that differ from the character sent
   deposit?: (address: number, value: number) => boolean
   revision?: number // bump for visible changes, optional
 }
@@ -37,6 +43,7 @@ export interface Micro {
 export interface MicroState {
   pressed?: string // action name e.g. key-65
   power: boolean
+  glow?: number // light left in the picture tube, 0..1. Follows power when absent
   running: boolean
   media: { mounted: boolean; active: boolean; position: number; writing: boolean }[]
   paddle: number // 0..255
@@ -49,6 +56,7 @@ export interface MicroState {
 export interface View {
   x: number; y: number; z: number; width: number; height: number
   yaw: number; pitch: number // radians, 0/0 straight on, positive pitch looks down
+  narrow?: View // framing for canvases under 600 CSS pixels wide
 }
 export interface MicroModel {
   group: Group

@@ -5,7 +5,10 @@ export function cameraGestures(
   click: (action: string) => void,
   zoom: (factor: number) => void,
   orbit: (dx: number, dy: number) => void,
+  // A drag that starts on a control such as a dial turns it instead of the camera.
+  grab?: (action: string) => ((dx: number, dy: number) => void) | undefined,
 ) {
+  let turn: ((dx: number, dy: number) => void) | undefined
   const touches = new Map<number, [number, number]>()
   let dragged = false,
     dist = 0
@@ -18,6 +21,7 @@ export function cameraGestures(
     touches.set(e.pointerId, [e.clientX, e.clientY])
     dragged = touches.size > 1
     if (dragged) dist = pinchDistance()
+    turn = dragged ? undefined : grab?.(hit(e))
     hover('', 0, 0)
     canvas.style.cursor = 'grabbing'
   })
@@ -40,7 +44,7 @@ export function cameraGestures(
       if (next && dist) zoom(dist / next)
       dist = next
     } else {
-      orbit(dx, dy)
+      ;(turn ?? orbit)(dx, dy)
     }
   })
   canvas.addEventListener('pointerup', (e) => {

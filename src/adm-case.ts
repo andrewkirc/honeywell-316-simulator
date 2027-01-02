@@ -225,5 +225,14 @@ export function admCase(parent: T.Group, canvas: HTMLCanvasElement) {
   const text = patch(parent, phosphor, 38, 28, (u, v) =>
     glass((u - .5) * 1.66, (v - .5) * 1.16).add(new T.Vector3(0, 0, .0012)))
   text.name = '80 × 24 · raster'
-  return () => { map.needsUpdate = true }
+  const lit = phosphor.color.clone(), cold = new T.Color(0x3b4644)
+  return {
+    refresh() { map.needsUpdate = true },
+    glow(level: number) {
+      phosphor.emissiveIntensity = 1.18 * level
+      border.emissiveIntensity = level
+      phosphor.color.copy(cold).lerp(lit, level)
+      border.color.copy(phosphor.color)
+    },
+  }
 }

@@ -124,6 +124,26 @@ test('the PDP-8/E copies a reel through the PC8-E without duplicating the telety
   assert.match(s.paper.text, /NIGHT LOG/)
 })
 
+test('recording the teletype needs the console line, and an empty reel says so', () => {
+  const s = new Session(altair())
+  const notes: string[] = []
+  s.onNotice = text => notes.push(text)
+  const reels = s.reels.length
+  s.crt.connected = true
+  assert.throws(() => s.record('asr'), /Choose ASR-33/)
+  s.crt.connected = false
+  s.mode = 'off'
+  assert.throws(() => s.record('asr'), /Turn the teletype on/)
+  assert.equal(s.recording, false)
+  s.mode = 'line'
+  s.record('asr')
+  s.stopTransfer()
+  assert.deepEqual(notes, ['Nothing was recorded.'])
+  assert.equal(s.reels.length, reels)
+  s.stopTransfer()
+  assert.equal(notes.length, 1)
+})
+
 test('isolated libraries and inert shared text, even with identical titles', () => {
   const store = new Map<string, string>()
   const storage = { getItem: (key: string) => store.get(key) ?? null,
@@ -138,4 +158,44 @@ test('isolated libraries and inert shared text, even with identical titles', () 
   assert.equal(readLink('#' + shareSource(custom))?.source, custom.source)
   assert.doesNotMatch(tapeSvg([1], 'demo', 'Altair 8800'), /Honeywell/)
   assert.match(tapeSvg([2], 'demo', 'DEC PDP-8/E'), /DEC PDP-8\/E/)
+})
+
+test('Tape dispatch mounts the text reel, says when a tape ends and starts it again', () => {
+  const s = new Session(altair())
+  const notices: string[] = []
+  s.onNotice = text => notices.push(text)
+  const reader = s.cpu.programs.find(p => p.id === 'reader')!
+  s.load(reader)
+  assert.equal(s.tape.name, 'Harbor report')
+  s.action('run')
+  drain(s)
+  assert.match(s.paper.text, /HARBOR REPORT/)
+  assert.equal(s.position, s.tape.bytes.length)
+  s.restart()
+  s.rewindEnded()
+  s.action('run')
+  drain(s)
+  assert.match(s.paper.text, /HARBOR REPORT/)
+  // A reel with no end marker runs out, and the visitor is told once.
+  s.mount(0)
+  s.restart()
+  s.action('run')
+  for (let i = 0; i < 400; i++) s.advance(.05)
+  assert.equal(notices.filter(text => /End of tape/.test(text)).length, 1)
+  // A visitor's own text recording stays mounted.
+  s.addReel({ name: 'Mine', description: 'Recorded output', bytes: Uint8Array.of(72, 73, 4) })
+  s.load(reader)
+  assert.equal(s.tape.name, 'Mine')
+})
+
+test('A processor waiting for an interrupt runs no instructions in the debugger', () => {
+  const s = new Session(altair())
+  s.load({ id: 'wait', name: 'Wait', description: '', instructions: '', source: 'EI\nHLT\nNOP' })
+  s.tracing = true
+  s.breakpoints.add(2)
+  s.action('run')
+  for (let i = 0; i < 20; i++) s.advance(.05)
+  assert.equal(s.status, 'Running')
+  assert.equal(s.executed, 2)
+  assert.equal(s.trace.length, 2)
 })

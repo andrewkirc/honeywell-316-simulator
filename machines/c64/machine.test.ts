@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { C64 } from './index'
-import { width } from './video'
+import { capitals, width } from './video'
+import { columns, contact, fronts, logoKey, shifted } from './keys'
+import { graphics, petscii, screenCode, sign } from '../../src/petscii'
 import type { SIDGate } from '../../src/acoustics'
 
 function program(id: string) {
@@ -321,4 +323,96 @@ test('C64 · Prism switches bitmap interpretation without changing pixel data', 
   assert.equal(pixel(m, 0, 0), pixel(m, 1, 0))
   type(m, 'Q')
   assert.equal(m.running, false)
+})
+
+// Strokes meet the middle dots (3 and 4) of an edge when they reach it.
+const edges = (code: number) => {
+  const row = Array.from(capitals.slice(code * 8, code * 8 + 8))
+  return (row[0] === 24 ? 'N' : '') + (row[7] === 24 ? 'S' : '') +
+    ((row[3] & row[4] & 128) ? 'W' : '') + ((row[3] & row[4] & 1) ? 'E' : '')
+}
+
+test('C64 · lines, corners, tees and blocks match their screen codes and the transcript', () => {
+  const joins: Record<string, string> = { '─': 'WE', '│': 'NS', '┌': 'SE', '┐': 'SW', '└': 'NE', '┘': 'NW',
+    '├': 'NSE', '┤': 'NSW', '┬': 'SWE', '┴': 'NWE', '┼': 'NSWE' }
+  const codes = { '─': 64, '│': 93, '┌': 112, '┐': 110, '└': 109, '┘': 125, '├': 107, '┤': 115, '┬': 114, '┴': 113, '┼': 91 }
+  for (const [s, code] of Object.entries(codes)) {
+    assert.equal(graphics[code - 64], s)
+    assert.equal(edges(code), joins[s], s)
+  }
+  const shape = (code: number) => Buffer.from(capitals.slice(code * 8, code * 8 + 8)).toString('hex')
+  assert.equal(shape(95), 'ff7f3f1f0f070301')
+  assert.equal(shape(127), 'f0f0f0f00f0f0f0f')
+  assert.equal(shape(108), '000000000f0f0f0f')
+  for (let code = 64; code < 128; code++) if (code !== 96) assert.ok(/[1-9a-f]/.test(shape(code)), 'blank ' + code)
+  // Every sign is distinct and survives the trip through a listing.
+  assert.equal(new Set(graphics).size, 64)
+  for (let byte = 161; byte < 224; byte++) assert.equal(petscii(sign(byte)), String.fromCharCode(byte))
+  assert.equal(petscii('π and £'), '\xde AND \\')
+  const m = new C64()
+  const io = m.basicDisplay()
+  io.print('\xb0\xc0\xae\xad\xbd')
+  assert.equal(m.text(), '┌─┐└┘')
+  assert.equal(m.memory[0x400], 112)
+})
+
+test('C64 · keycap fronts, both modifiers and the switch matrix share one table', () => {
+  const legends: Record<string, string> = { A: '┌♠', S: '┐♥', Z: '└♦', X: '┘♣', Q: '├●', W: '┤○', E: '┴⎺', R: '┬⎽', D: '▗⎻', F: '▖⎼', C: '▝━', V: '▘╳',
+    N: '┃╱', M: '▕╲', '@': '▁⎦', '+': '▒┼', '-': '░│', '\\': '▓◤', '*': '◥─' }
+  for (const [key, pair] of Object.entries(legends)) {
+    const byte = key.charCodeAt(0)
+    assert.equal(fronts(byte)!.map(sign).join(''), pair, key)
+    const m = program('post')
+    m.input(18)
+    m.input(byte)
+    m.input(m.shifted(byte))
+    execute(m)
+    assert.ok(m.text().endsWith(pair), key + m.text().slice(-4))
+  }
+  assert.equal(fronts(49), undefined)
+  assert.equal(shifted(94), 222)
+  assert.equal(logoKey(94), 222)
+  const used = columns.flat()
+  for (const key of '+-*@\\^AZ') for (const [modifier, code] of [['shift', shifted(key.charCodeAt(0))], ['commodore', logoKey(key.charCodeAt(0))]] as const) {
+    const at = contact(code)!
+    assert.equal(at.key, key.charCodeAt(0))
+    assert.ok(used.includes(at.key))
+    if (key !== '^') assert.equal(at.modifier, modifier)
+  }
+  // A direct scan of $DC01 sees the base key with its modifier held down.
+  const scan = (row: number, byte: number, logo = false) => {
+    const m = new C64()
+    m.load(m.assemble(`.org $0801\nLDA #$${(255 ^ (1 << row)).toString(16)}\nSTA $DC00\nLDA $DC01\nBRK`))
+    if (logo) m.input(18)
+    m.input(byte)
+    execute(m)
+    return m.registers().A
+  }
+  assert.equal(scan(5, shifted(43)), 254)
+  assert.equal(scan(1, shifted(43)), 127)
+  assert.equal(scan(5, 45, true), 247)
+  assert.equal(scan(7, 45, true), 223)
+  assert.equal(scan(6, 92), 254)
+  assert.equal(screenCode(255), 94)
+})
+
+test('C64 · the arrows move a visible cursor in Seaside post without storing it on screen', () => {
+  const m = program('post')
+  assert.equal(m.programs.find(p => p.id === 'post')!.cursor, true)
+  type(m, 'ABC\x1c\x1c')
+  const at = m.memory.indexOf(1, 0x400 + 120) - 0x400
+  assert.equal(m.memory[0xcc], 0)
+  assert.equal(m.video.cursor, at + 1)
+  assert.equal(m.memory[0x400 + at + 1], 2)
+  const corner = (cell: number) => pixel(m, cell % 40 * 8, Math.floor(cell / 40) * 8)
+  m.video.render(m.memory)
+  assert.notEqual(corner(at + 1), 6)
+  assert.equal(corner(at), 6)
+  type(m, 'Q')
+  assert.match(m.text(), /\nAQC$/)
+  m.load(m.assemble('.org $0801\nBRK'))
+  assert.equal(m.memory[0xcc], 1)
+  assert.ok(m.repeats())
+  m.input(65)
+  assert.equal(m.repeats(), false)
 })

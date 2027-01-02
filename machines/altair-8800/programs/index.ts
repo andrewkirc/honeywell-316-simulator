@@ -178,7 +178,7 @@ ${newline}`,
     id: 'echo',
     name: 'Tape typist',
     description: 'Send the same keystroke to the printer and the paper tape punch.',
-    instructions: 'Select Record device, run, and type a line. Enter punches a new line and an end marker, then halts. Stop recording and rewind to try Tape dispatch.',
+    instructions: 'In Peripherals > Paper tape press Record device, return to Try it, run and type a line. Enter punches a new line and an end marker, then halts. Then press Stop tape and Rewind to try Tape dispatch.',
     source: `        LXI SP,1000H
 TYPE:   CALL GETKEY
         CPI 13
@@ -208,7 +208,7 @@ ${keyboard}`,
     art: 'tape',
     name: 'Tape dispatch',
     description: 'Route the second serial channel to the teletype, byte by byte.',
-    instructions: 'Select and rewind Harbor report or a Tape typist recording, then press Run. The program reads the mounted tape directly and halts at 04H.',
+    instructions: 'In Peripherals > Paper tape, choose Harbor report or a Tape typist recording and press Rewind. Then press Run. The program reads the mounted tape directly and halts at 04H.',
     source: `; Ports 12H and 13H serve the second channel.
 WAIT:   IN 12H
         ANI 1
@@ -226,7 +226,7 @@ DONE:   HLT
     medium: 'floppy',
     name: 'Decimal register',
     description: 'Follow a packed-decimal addition and see how DAA corrects the result.',
-    instructions: 'Step through 28 + 47. A becomes 6FH after ADD, then 75H after DAA. The result goes to address 0080H. Change the operands to try another sum under 100.',
+    instructions: 'Open Workbench > Debugger and press Step to follow 28 + 47. A becomes 6FH after ADD, then 75H after DAA. The result goes to address 0080H. Change the operands to try another sum under 100.',
     source: `; Each nibble holds one decimal digit.
         MVI A,28H
         MVI B,47H

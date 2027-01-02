@@ -35,6 +35,36 @@ test('11/40 byte instructions use the selected half of a word and sign-extend on
   assert.equal(cpu.r[6], 0o4002)
 })
 
+test('11/40 console cycles reach registers and devices without side effects or traps', () => {
+  const cpu = cpuWith()
+  for (let i = 0; i < 8; i++) {
+    cpu.deposit(0o777700 + i, 0o1000 + i * 2)
+    assert.equal(cpu.r[i], 0o1000 + i * 2)
+    assert.equal(cpu.examine(0o777700 + i), 0o1000 + i * 2)
+  }
+  cpu.switches = 0o212345
+  assert.equal(cpu.examine(0o777570), 0o12345)
+  cpu.deposit(0o777570, 0o7777) // Acknowledged. The console has no display latch.
+  assert.equal(cpu.examine(0o777570), 0o12345)
+  cpu.r[7] = 0o1000
+  cpu.ram[0o400] = 0o777 // BR .
+  cpu.input(65)
+  for (let i = 0; i < 5010; i++) cpu.step()
+  assert.equal(cpu.examine(0o777562), 65)
+  assert.equal(cpu.examine(0o777560), 0o200) // Reading the buffer left Done set.
+  assert.equal(cpu.examine(0o777404), 0o200)
+  const before = [cpu.ps, ...cpu.r]
+  for (const missing of [0o400000, 0o757776, 0o760000, 0o777710]) {
+    assert.equal(cpu.examine(missing), undefined)
+    cpu.deposit(missing, 1)
+  }
+  assert.deepEqual([cpu.ps, ...cpu.r], before)
+  let sent = 0
+  cpu.output = code => { sent = code }
+  cpu.deposit(0o777566, 0o102)
+  assert.equal(sent, 66)
+})
+
 test('11/40 computes autoincrement and autodecrement destinations before sampling a register source', () => {
   const cpu = cpuWith(0o010020, 0o010040, 0o000120)
   cpu.r[0] = 0o2000

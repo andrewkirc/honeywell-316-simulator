@@ -119,6 +119,64 @@ try {
   assert.equal(await gallery.evaluate(el => el.scrollTop), offset)
   assert.deepEqual(await ids(), alphabetical)
   assert.equal(await gallery.locator('#gallery-list').getAttribute('aria-pressed'), 'true')
+
+  // The gallery is the top of the museum. Escape must not reveal the page below it.
+  const hash = () => new URL(page.url()).hash
+  const exhibit = page.locator('.workbench[open]')
+  const depth = () => page.evaluate(() => history.length)
+  for (let i = 0; i < 3; i++) await page.keyboard.press('Escape')
+  assert.ok(await gallery.isVisible())
+
+  // Opening a card adds one history entry. Back, Forward and the title reuse it.
+  const top = await depth()
+  await item.click()
+  await exhibit.waitFor()
+  const opened = await depth()
+  assert.ok(opened <= top + 1)
+  await exhibit.locator('[data-cmd=console]').click()
+  assert.equal(hash(), '#imsai-8080')
+  await exhibit.locator('[data-cmd=history]').click()
+  assert.equal(hash(), '#imsai-8080/history')
+  await page.goBack()
+  await exhibit.waitFor({ state: 'hidden' })
+  assert.ok(await gallery.isVisible())
+  assert.equal(await gallery.evaluate(el => el.scrollTop), offset)
+  await page.goForward()
+  await exhibit.waitFor()
+  assert.equal(await exhibit.getAttribute('data-computer'), 'imsai-8080')
+  await exhibit.locator('[data-cmd=gallery]').click()
+  await exhibit.waitFor({ state: 'hidden' })
+  assert.equal(await depth(), opened)
+
+  // Enter opens an exhibit. A second press must not land on the way out.
+  await item.focus()
+  await page.keyboard.press('Enter')
+  await exhibit.waitFor()
+  assert.ok(await exhibit.evaluate(el => el === document.activeElement))
+  assert.equal(await exhibit.evaluate(el => getComputedStyle(el).outlineStyle), 'none')
+  await page.keyboard.press('Enter')
+  assert.ok(await exhibit.isVisible())
+
+  // Escape steps out of a text field before it leaves, and the draft warns on unload.
+  const unload = () => page.evaluate(() => !window.dispatchEvent(new Event('beforeunload', { cancelable: true })))
+  await exhibit.locator('[data-cmd=workbench]').click()
+  assert.equal(await unload(), false)
+  const source = exhibit.locator('[data-page=editor] textarea')
+  await source.fill('        ORG 0\n        HLT\n')
+  assert.equal(await unload(), true)
+  await page.keyboard.press('Escape')
+  assert.ok(await exhibit.isVisible())
+  await page.keyboard.press('Escape')
+  await exhibit.waitFor({ state: 'hidden' })
+  assert.equal(await unload(), true)
+
+  // The Honeywell is the page itself, and Back leaves it even under a dialog.
+  await gallery.locator('[data-machine=h316] .gallery-action').click()
+  await gallery.waitFor({ state: 'hidden' })
+  await page.locator('[data-tab=console]').click()
+  assert.equal(hash(), '#h316')
+  await page.goBack()
+  await gallery.waitFor()
   assert.deepEqual(problems, [])
   console.log('Offline collection passed · search, categories, sorting, layouts, keyboard, scroll and resume')
 } finally {

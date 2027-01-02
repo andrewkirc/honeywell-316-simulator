@@ -88,6 +88,8 @@ export class Basic {
       for (const s of row.code) if (s.op === 'DATA')
         for (const value of s.values) this.data.push({ line, value })
     })
+    // Each stored line has a link, a number and a closing zero.
+    this.values.stored = lines.reduce((n, line) => n + line.text.length + 5, 0)
     this.clear()
     this.pc = first([])
     this.error = ''

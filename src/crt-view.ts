@@ -59,7 +59,7 @@ export function installMonitor(
       unit.visible = full || close
       return unit.visible && adm.update(dt)
     },
-    refresh() { adm.refresh(); if (unit.visible) invalidate() },
+    refresh(level = 1) { adm.refresh(); adm.glow(level); if (unit.visible) invalidate() },
     key(action: string) { invalidate(); return adm.key(action, position.lowerCase) },
     press(code: number) { adm.press(code); if (unit.visible) invalidate() },
   }

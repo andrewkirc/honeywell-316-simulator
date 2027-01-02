@@ -207,6 +207,19 @@ test('Osborne BASIC · virtual display stride, ESC addressing, scrolling, attrib
   assert.deepEqual(audio,[1562.5])
 })
 
+test('Osborne BASIC · ESC S moves the window without moving the text or its address', () => {
+  const { m, display: io } = enter('osborne-1')
+  io.print('HOME\n\x1bS' + String.fromCharCode(33, 42))
+  io.cursor(true)
+  io.print('FAR')
+  io.cursor(false)
+  assert.equal(io.peek(0xf000 + 128), 70)
+  assert.equal(io.peek(0xf000 + 128 + 10), 32)
+  assert.equal(m.text().trim(), '')
+  io.print('\x1b[')
+  assert.match(m.text(), /^HOME +\nFAR/)
+})
+
 test('C64 BASIC · screen and color RAM, joystick, keyboard queue and SID register parameters', () => {
   const { m, display: io, run } = enter('c64')
   run('10 PRINT CHR$(147):POKE 53280,2:POKE 53281,0\n20 PRINT CHR$(5);"WHITE ON BLACK"')

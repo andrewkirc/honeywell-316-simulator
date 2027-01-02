@@ -709,5 +709,5 @@ export function makeTeletype() {
     printMotion()
     return moving || feeding || advancing || head.position.x !== destination || impact > 0
   }
-  return { group, setPaper, setTape: tape.set, update, press: keys.press, selector }
+  return { group, setPaper, setTape: tape.set, update, press: keys.press, key: keys.key, selector }
 }

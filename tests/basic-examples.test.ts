@@ -91,6 +91,11 @@ test('PET mirrors the moth, plays the last diamond and shows the bits of a byte'
   const lamps = run('pet-2001', 2)
   lamps.enter(42)
   assert.match(lamps.screen(), /0 +0 +1 +0 +1 +0 +1 +0/)
+  // Each label starts over its lamp and 128 centers on it.
+  const rows = lamps.screen().split('\n'), at = rows.findIndex(x => /[●○]/.test(x))
+  const labels = rows.slice(0, at).filter(x => x.trim()).at(-1)!, lights = rows[at]
+  const columns = Array.from(lights.matchAll(/[●○]/g), x => x.index)
+  assert.deepEqual(Array.from(labels.matchAll(/\d+/g), x => x.index + Number(x[0] === '128')), columns)
   lamps.enter(-1)
   assert.equal(lamps.basic.state, 'ready')
 })

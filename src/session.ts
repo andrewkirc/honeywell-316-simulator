@@ -8,7 +8,7 @@ const capacity = 128 * 1024
 
 type Processor = Pick<Computer, 'programs' | 'memory' | 'registers' | 'action' | 'step' | 'load' | 'assemble' |
   'disassemble' | 'power' | 'running' | 'pc' | 'radix' | 'addressBits' | 'wordBits' | 'deposit' | 'drive' |
-  'memoryStride' | 'readMemory'>
+  'memoryStride' | 'readMemory' | 'waiting'>
 
 /** Shared execution clock, listing and debugger. Native video needs no serial peripherals. */
 export class Execution<C extends Processor = Processor> {
@@ -89,6 +89,8 @@ export class Execution<C extends Processor = Processor> {
     this.cpuTime -= budget
     // Back pressure keeps an infinite print loop responsive without dropping characters.
     for (let i = 0; i < budget && cpu.running && this.ready(); i++) {
+      // A processor waiting for an interrupt executes no instructions.
+      if (cpu.waiting) { cpu.step(); continue }
       if (this.breakpoints.has(cpu.pc) && this.skipBreak !== cpu.pc) {
         this.action('stop')
         this.status = 'Breakpoint'
@@ -124,7 +126,10 @@ export class Session extends Execution<Computer> {
   onNotice?: (s: string) => void
   onFrame?: (effect: 'punch' | 'read') => void
   onStrike?: (byte: number) => void
+  /** Console bytes on their way to the selected terminal. */
+  onOutput?: (byte: number) => void
 
+  private tapeEnded = false
   private nextImage?: Assembly
   private recordingBytes: number[] = []
 
@@ -134,6 +139,7 @@ export class Session extends Execution<Computer> {
     super(cpu)
     this.reels = [...cpu.tapes]
     cpu.output = byte => {
+      this.onOutput?.(byte & 127)
       if (this.crt.connected) this.crt.write(byte)
       else if (this.mode === 'line') this.paper.enqueueFrame(byte)
     }
@@ -142,7 +148,12 @@ export class Session extends Execution<Computer> {
       this.onStrike?.(byte)
     }
     cpu.reader = () => {
-      if (!this.readerEnabled || this.activity || this.position >= this.tape.bytes.length) return
+      if (!this.readerEnabled || this.activity) return
+      if (this.position >= this.tape.bytes.length) {
+        if (!this.tapeEnded && cpu.tapeFormat === 'Intel HEX') this.onNotice?.('End of tape. Rewind in Peripherals > Paper tape.')
+        this.tapeEnded = true
+        return
+      }
       this.lastASR = false
       this.onFrame?.('read')
       return this.tape.bytes[this.position++]
@@ -150,9 +161,24 @@ export class Session extends Execution<Computer> {
     cpu.punch = byte => this.recordByte(byte, 'device')
   }
 
+  load(p: Program, image?: Assembly) {
+    super.load(p, image)
+    // Tape dispatch and Readback expect text, so swap a program reel for the text reel.
+    if (p.id === 'reader' && this.cpu.tapeFormat === 'Intel HEX' && this.tape.bytes.find(b => b > 32) === 58) {
+      const text = this.reels.findIndex(r => r.bytes.at(-1) === 4)
+      if (text >= 0) this.mount(text)
+    }
+  }
+
+  /** Put a reel that has run out back at its start. Recordings in progress are left alone. */
+  rewindEnded() {
+    if (this.position >= this.tape.bytes.length && !this.activity && !this.recording) this.mount(this.reel)
+  }
+
   protected ready() { return this.crt.connected || this.paper.pending < 96 }
   protected resetDevices() {
     this.stopTransfer()
+    this.tapeEnded = false
     this.paper.clear()
     this.crt.clear()
     this.deviceTime = 0
@@ -191,7 +217,7 @@ export class Session extends Execution<Computer> {
     if (!this.reels[index]) throw Error('Choose a tape.')
     this.stopTransfer()
     this.reel = index
-    this.lastASR = false
+    this.lastASR = this.tapeEnded = false
     this.cpu.clearReader?.()
     this.position = 0
   }
@@ -224,6 +250,9 @@ export class Session extends Execution<Computer> {
 
   record(source: 'asr' | 'device') {
     if (this.activity || this.recording) throw Error('Stop the transfer before recording.')
+    // The ASR-33 punches what it prints, so it needs the console line and power.
+    if (source === 'asr' && this.crt.connected) throw Error('Choose ASR-33 in Try it before recording the teletype.')
+    if (source === 'asr' && this.mode === 'off') throw Error('Turn the teletype on first.')
     this.recording = source
   }
 
@@ -261,6 +290,7 @@ export class Session extends Execution<Computer> {
     }
     this.activity = this.nextImage = undefined
     this.paused = false
+    if (this.recording && !this.recordingBytes.length) this.onNotice?.('Nothing was recorded.')
     this.recording = false
     if (this.recordingBytes.length) {
       const bytes = Uint8Array.from(this.recordingBytes)

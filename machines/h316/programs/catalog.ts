@@ -17,7 +17,7 @@ const guide = {
   chase: {
     goal: 'Follow a rotating pattern across the sixteen lamps.',
     instructions:
-      'Press Run. Toggle sense switch 1 to reverse the rotation. Pause and Step to follow the shifts in register A.',
+      'Press Run. Toggle sense switch 1 to reverse the rotation. Pause, then use Step in Workbench → Debugger to follow the shifts in register A.',
   },
   fibonacci: {
     goal: 'Build a sequence one addition at a time.',

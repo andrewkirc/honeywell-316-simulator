@@ -259,6 +259,44 @@ test('8/E: panel deposit, examine, step and master clear preserve core', () => {
   assert.equal(cpu.panel().data & 8, 8)
 })
 
+test('8/E: HALT stays down until the operator resumes and CLEAR waits for a stop', () => {
+  const { cpu } = boot('CLA IAC\nHLT\nIAC\nJMP .-1')
+  const halt = () => cpu.panel().lights.halt
+  assert.equal(halt(), 0)
+  cpu.action('run')
+  cpu.step()
+  cpu.step()
+  assert.equal(cpu.running, false)
+  assert.equal(halt(), 0) // HLT stops the processor. The key stays up.
+  cpu.action('run')
+  cpu.step()
+  cpu.action('reset')
+  assert.equal(cpu.running, true)
+  assert.equal(cpu.ac, 2)
+  cpu.action('stop')
+  assert.equal(halt(), 1)
+  cpu.action('reset')
+  assert.equal(cpu.ac, 0)
+  assert.equal(halt(), 1)
+  cpu.action('run')
+  assert.equal(halt(), 0)
+  cpu.action('stop')
+  cpu.action('power')
+  cpu.action('power')
+  assert.equal(halt(), 0)
+})
+
+test('8/E: the panel names the register on the data lamps', () => {
+  const { cpu } = boot('HLT')
+  const names = ['AC', 'MD', 'MQ', 'BUS', 'STATE', 'STATUS', 'AC']
+  for (const name of names) {
+    assert.equal(cpu.panel().display, name)
+    cpu.action('select')
+  }
+  cpu.action('exam')
+  assert.equal(cpu.panel().display, 'MD')
+})
+
 test('8/E: every bundled listing can be punched and reloaded, including sparse origins', () => {
   for (const program of programs) {
     const image = assemble(program.source)

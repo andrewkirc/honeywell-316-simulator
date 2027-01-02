@@ -1,4 +1,5 @@
 import { letters } from '../../src/phosphor'
+import { graphics } from '../../src/petscii'
 
 // Keep the VIC's pixels separate from CSS and the curved 3D picture tube.
 // A 32-pixel horizontal and 24-pixel vertical overscan frame surrounds the
@@ -10,17 +11,34 @@ const colors = [
   0xdf8742, 0x96501c, 0xff8685, 0x42434c, 0x777780, 0xb0ed99, 0x868dff, 0xb8b7bf,
 ]
 const rgb = colors.map(c => [c >>> 16, (c >> 8) & 255, c & 255])
-const symbols: Record<number, string> = {
-  28: '£', 30: '↑', 31: '←', 64: '─', 65: '♠', 66: '│', 73: '╮', 74: '╰',
-  75: '╯', 77: '╲', 78: '╱', 81: '●', 83: '♥', 85: '╭', 87: '○', 88: '♣', 90: '♦', 91: '┼',
-  93: '│', 97: '▌', 98: '▄', 99: '▔', 100: '▁', 102: '▒', 105: '◤', 116: '▎', 127: '◥',
+// Codes 28, 30 and 31, then 64-127, one byte per row from the top. Two-dot
+// strokes meet at the cell edges, so neighboring lines and corners join.
+const punctuation: Record<number, string> = {
+  28: '1c36307c30307e00', 30: '183c7e1818181818', 31: '0010307f7f301000',
 }
+const shapes = `
+000000ffff000000 183c7effff183c00 1818181818181818 000000ffff000000 0000ffff00000000 00ffff0000000000 00000000ffff0000 3030303030303030
+0c0c0c0c0c0c0c0c 000000f0f8181818 1818181f0f000000 181818f8f0000000 c0c0c0c0c0c0ffff c06030180c060301 03060c183060c080 ffffc0c0c0c0c0c0
+ffff030303030303 003c7e7e7e7e3c00 0000000000ffff00 0066ffff7e3c1800 6060606060606060 0000000f1f181818 c3663c183c66c381 003c666666663c00
+183c187eff66183c 0606060606060606 183c7effff7e3c18 181818ffff181818 a050a050a050a050 1818181818181818 00037ef636366300 ff7f3f1f0f070301
+0000000000000000 f0f0f0f0f0f0f0f0 00000000ffffffff ff00000000000000 00000000000000ff 8080808080808080 aa55aa55aa55aa55 0101010101010101
+00000000aa55aa55 fffefcf8f0e0c080 0303030303030303 1818181f1f181818 000000000f0f0f0f 1818181f1f000000 000000f8f8181818 000000000000ffff
+0000001f1f181818 181818ffff000000 000000ffff181818 181818f8f8181818 c0c0c0c0c0c0c0c0 e0e0e0e0e0e0e0e0 0707070707070707 ffff000000000000
+ffffff0000000000 0000000000ffffff 030303030303ffff 00000000f0f0f0f0 0f0f0f0f00000000 181818f8f8000000 f0f0f0f000000000 f0f0f0f00f0f0f0f
+`.trim().split(/\s+/)
+
+// In the lowercase set, four graphics give way to fills and a check mark.
+const alternate: Record<number, [string, string]> = {
+  94: ['\u{1fb96}', '3333cccc3333cccc'], 95: ['\u{1fb98}', '3399cc663399cc66'],
+  105: ['\u{1fb99}', 'cc993366cc993366'], 122: ['\u2713', '0103066c78706000'],
+}
+
 function character(code: number, lower: boolean) {
+  if (lower && alternate[code]) return alternate[code][0]
   if (lower && code >= 65 && code <= 90) return String.fromCharCode(code)
   if (code >= 1 && code <= 26) return String.fromCharCode(code + (lower ? 96 : 64))
-  if (code in symbols) return symbols[code]
-  if (code >= 64) return '·'
-  return String.fromCharCode(code < 32 ? code + 64 : code)
+  if (code >= 64) return graphics[code - 64]
+  return code === 28 ? '£' : code === 30 ? '↑' : code === 31 ? '←' : String.fromCharCode(code < 32 ? code + 64 : code)
 }
 
 // An original, slightly heavy adaptation of the museum's bitmap lettering.
@@ -28,47 +46,14 @@ function character(code: number, lower: boolean) {
 function font(lower: boolean) {
   const bank = new Uint8Array(2048)
   for (let code = 0; code < 128; code++) {
-    const glyph = letters[character(code, lower).charCodeAt(0) - 32]
     const index = code * 8
-    if (glyph) {
+    const shape = code < 64 ? punctuation[code] : lower && alternate[code] ? alternate[code][1] : lower && code >= 65 && code <= 90 ? undefined : shapes[code - 64]
+    if (shape) for (let y = 0; y < 8; y++) bank[index + y] = parseInt(shape.slice(y * 2, y * 2 + 2), 16)
+    else {
+      const glyph = letters[character(code, lower).charCodeAt(0) - 32]
       for (let x = 0; x < 5; x++) {
         const col = parseInt(glyph.slice(x * 2, x * 2 + 2), 16)
         for (let y = 0; y < 7; y++) if (col & (1 << y)) bank[index + y] |= 0x60 >> x
-      }
-    } else {
-      // Geometric line and block characters for the graphics keyboard.
-      for (let y = 0; y < 8; y++) {
-        const bar = y === 3 || y === 4 ? 255 : 0
-        switch (code) {
-          case 28: bank[index + y] = [28,54,48,124,48,48,126,0][y]; break
-          case 30: bank[index + y] = [24,60,126,24,24,24,24,24][y]; break
-          case 31: bank[index + y] = [0,16,48,127,127,48,16,0][y]; break
-          case 64: bank[index + y] = bar; break
-          case 65: bank[index + y] = [24,60,126,255,255,24,60,0][y]; break
-          case 66: case 93: bank[index + y] = 24; break
-          case 73: bank[index + y] = [0,0,0,240,248,24,24,24][y]; break
-          case 74: bank[index + y] = [24,24,24,31,15,0,0,0][y]; break
-          case 75: bank[index + y] = [24,24,24,248,240,0,0,0][y]; break
-          case 77: bank[index + y] = 192 >> y; break
-          case 78: bank[index + y] = 3 << y; break
-          case 81: bank[index + y] = [0,60,126,126,126,126,60,0][y]; break
-          case 83: bank[index + y] = [0,102,255,255,126,60,24,0][y]; break
-          case 85: bank[index + y] = [0,0,0,15,31,24,24,24][y]; break
-          case 87: bank[index + y] = [0,60,102,102,102,102,60,0][y]; break
-          case 88: bank[index + y] = [24,60,24,126,255,102,24,60][y]; break
-          case 90: bank[index + y] = [24,60,126,255,255,126,60,24][y]; break
-          case 91: bank[index + y] = 24 | bar; break
-          case 97: bank[index + y] = 240; break
-          case 98: bank[index + y] = y >= 4 ? 255 : 0; break
-          case 99: bank[index + y] = y ? 0 : 255; break
-          case 100: bank[index + y] = y === 7 ? 255 : 0; break
-          case 102: bank[index + y] = y & 1 ? 85 : 170; break
-          case 105: bank[index + y] = (255 << y) & 255; break
-          case 116: bank[index + y] = 192; break
-          case 127: bank[index + y] = 255 >> y; break
-          default: bank[index + y] = (code & (1 << (y < 4 ? 0 : 2)) ? 240 : 0) |
-            (code & (1 << (y < 4 ? 1 : 3)) ? 15 : 0)
-        }
       }
     }
     for (let y = 0; y < 8; y++) bank[index + y + 1024] = bank[index + y] ^ 255
@@ -102,6 +87,7 @@ export function transcript(m: Uint8Array) {
 
 export class Video {
   caret = -1
+  cursor = 0 // CHROUT position, drawn while BLNSW at $CC is zero
   private image?: ImageData
   readonly pixels = new Uint8Array(width * height)
   readonly underIO = new Uint8Array(4096)
@@ -122,8 +108,9 @@ export class Video {
     const rom = (offset & 0x7000) === 0x1000 ? glyphs[(offset >> 11) & 1] : undefined
     const bitmap = bank + ((m[0xd018] & 8) << 10)
     const ink = [bg, 0, 0, 0]
+    const caret = m[0xcc] ? this.caret : this.cursor
     for (let cell = 0; cell < 1000; cell++) {
-      const code = data(start + cell) ^ (!bitmapped && cell === this.caret ? 128 : 0)
+      const code = data(start + cell) ^ (!bitmapped && cell === caret ? 128 : 0)
       const color = m[0xd800 + cell] & 15
       const wide = multi && (bitmapped || (color & 8))
       const letter = (extended ? code & 63 : code) << 3

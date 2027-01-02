@@ -13,6 +13,7 @@ dialog.workbench {
   border-radius: 0;
   background: var(--paper);
   overscroll-behavior: contain;
+  outline: none;
 }
 .workbench[data-computer="pdp-11"] {
   --accent: #952350;
@@ -66,7 +67,14 @@ dialog.workbench {
   mask-image: linear-gradient(90deg, #000, transparent 55%, #000);
 }
 .wb-stage canvas, .wb-stage img { flex: 1; display: block; width: 100%; min-height: 0; object-fit: contain; z-index: 0 }
-.wb-stage canvas { cursor: grab; touch-action: none; outline-offset: -4px }
+.wb-stage canvas {
+  cursor: grab; touch-action: none; outline: none;
+  /* Close views and floor shadows run past the canvas. Fade them out. */
+  mask-image: linear-gradient(transparent, #000 var(--fade-top, 32px), #000 calc(100% - var(--fade, 48px)), transparent);
+}
+.wb-stage:has(> canvas:focus-visible)::after {
+  content: ''; position: absolute; inset: 3px; border: 2px solid #bf412a; border-radius: 3px; pointer-events: none;
+}
 .wb-stage img { max-width: 85%; padding-block: 40px }
 .wb-views, .wb-zoom {
   position: relative;
@@ -95,6 +103,8 @@ dialog.workbench {
   font-size: 13px; pointer-events: none; z-index: 5;
 }
 .workbench [data-el=notice] { left: 50%; transform: translateX(-50%); bottom: 24px; width: max-content; max-width: 92vw }
+/* Keep messages off the zoom buttons where the model has its own column. */
+@media (min-width: 801px) and (min-height: 501px) { .workbench [data-el=notice] { bottom: 90px } }
 .wb-controls { display: flex; flex-direction: column; min-height: 0; min-width: 0; border-left: 1px solid #cbc8bf }
 .wb-tabs { justify-content: space-between; padding: 0 var(--inset); border-bottom: 1px solid var(--rule) }
 .wb-tabs button { height: 54px; color: #68645c; border-radius: 0; position: relative }
@@ -113,6 +123,9 @@ dialog.workbench {
 .wb-panel .wb-kicker, .wb-panel button { color: #dcd7cc; font-size: 11px }
 .wb-panel [data-cmd=power][aria-pressed=true] svg { color: #abcf8f }
 .workbench [data-el=bits] { display: flex; gap: 1px; margin: 5px -5px 10px }
+.workbench { --bits: 8 } /* switches in each of two rows on a phone */
+.workbench[data-computer=pdp-11] { --bits: 9 }
+.workbench[data-computer=pdp8e] { --bits: 6 }
 .workbench [data-bit] {
   flex: 1; display: flex; flex-direction: column; gap: 5px; border-radius: 3px;
   font: 500 11px var(--mono); color: #dedacf;
@@ -127,6 +140,7 @@ dialog.workbench {
 }
 .workbench [data-bit][aria-pressed=true]::after { background: var(--rocker); box-shadow: inset 0 -4px 0 #0004, 0 -2px 3px #000a }
 .workbench [data-bit]:hover::after { outline: 1px solid white }
+.wb-data + [data-el=values] { margin-top: 6px }
 .workbench [data-el=values] { font: 500 12px var(--mono); white-space: pre; text-align: center; color: #fff1d4 }
 .wb-buttons { flex-wrap: wrap; gap: 6px }
 .wb-buttons[data-el=readerTools] { margin-bottom: 6px }
@@ -146,7 +160,6 @@ dialog.workbench {
   border: 1px solid #dcd3be; background: #f6efdc; border-radius: 6px; overflow: auto;
   line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; scrollbar-width: thin;
 }
-.workbench [data-el=roll]:empty::after { content: 'ASR-33  /  Ready'; color: #827965 }
 .wb-transport { flex: none; padding: 11px var(--inset) 18px; border-top: 1px solid var(--rule); background: #f6f5f0 }
 .wb-transport .wb-row + .wb-row { margin-top: 10px }
 .wb-transport button { flex: 1; padding-inline: 10px }
@@ -201,7 +214,11 @@ dialog.workbench {
   .wb-links { gap: 2px }
   .wb-links button { min-width: 33px; padding-inline: 4px }
   .wb-links [data-cmd=guide] span { display: none }
-  .wb-stage { height: clamp(235px, 82vw, 435px); border-bottom: 1px solid #cbc8bf }
+  /* A landscape phone keeps the tabs in view and room to scroll the page. */
+  .wb-stage {
+    --fade-top: 14px; --fade: 24px;
+    height: min(clamp(235px, 82vw, 435px), max(180px, calc(100dvh - 160px))); border-bottom: 1px solid #cbc8bf;
+  }
   .wb-views { margin-top: 9px; padding: 2px }
   .wb-views button { padding-inline: 7px; height: 31px; font-size: 12px }
   .wb-hint { padding: 0 12px 7px; font-size: 11px }

@@ -58,7 +58,7 @@
     {
       "title": "Keyboard and graphic symbols",
       "view": "keyboard",
-      "text": "Look at the little pictures on the fronts of the keys. Commodore put lines, corners and even playing-card suits within reach of a typist. The computer checked a grid of switches to find the key that had gone down.\n\nTry Seaside post. Tap Ctrl on the model, then 3, then a letter to print in red. Tap Shift, then S, for a heart. The museum uses its own lettering and a selection of graphic symbols.",
+      "text": "Look at the little pictures on the fronts of the keys. Commodore put lines, corners and even playing-card suits within reach of a typist. The computer checked a grid of switches to find the key that had gone down.\n\nTry Seaside post. Tap Ctrl on the model, then 3, then a letter to print in red. Tap Shift, then S, for a heart. The Commodore key picks the picture on the left of a key and Shift the one on the right. These keys also work at the BASIC prompt. The museum draws its own lettering and symbols.",
       "sources": [
         {
           "label": "Commodore · Programmer’s Reference Guide, keyboard and character sets",

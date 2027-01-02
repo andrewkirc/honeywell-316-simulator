@@ -4,7 +4,7 @@ This exhibit models a single field of 4,096 twelve-bit words, an ASR-33 connecte
 
 ## First visit
 
-Press **Run**. The printer writes `HELLO FROM THE PDP-8/E!` and the accumulator holds `5252`. Choose **Read paper** for a larger view. Press **Restart** to reload the listing and begin again. **Clear** resets AC, Link, interrupt logic and I/O flags while preserving the program counter and core.
+Press **Run**. The printer writes `HELLO FROM THE PDP-8/E!` and the accumulator holds `5252`. Choose **Read paper** for a larger view. Press **Restart** to reload the listing and begin again. With the processor stopped, **Clear** resets AC, Link, interrupt logic and I/O flags while preserving the program counter and core. It has no effect during a run.
 
 | Program | What to try |
 | --- | --- |
@@ -115,7 +115,7 @@ The model transfers a block at a time with instruction-based delays. It supports
 
 ## Scope and verification
 
-The model steps complete instructions. It approximates device timing and panel signals. Printer and punch flags return after two instruction ticks, while the host controls visible paper speed. STATE samples the fetch boundary and BUS shows the last memory transfer. Exam and Dep select MD automatically. The single-step control advances an instruction. EXTD ADDR has no effect in field zero. SW appears in STATE. There is no memory extension, time sharing, EAE, bootstrap ROM or operating system. Uninstalled IOT devices ignore requests and the optional SGT condition is always false.
+The model steps complete instructions. It approximates device timing and panel signals. Printer and punch flags return after two instruction ticks, while the host controls visible paper speed. STATE samples the fetch boundary and BUS shows the last memory transfer. Exam and Dep select MD automatically. The readout names the register chosen by the selector. The HALT key stays down after **Pause** and comes up with **Run**, **Restart** or a power cycle, where the operator of a real machine would lift it. An `HLT` instruction leaves it up. The single-step control advances an instruction. EXTD ADDR has no effect in field zero. SW appears in STATE. There is no memory extension, time sharing, EAE, bootstrap ROM or operating system. Uninstalled IOT devices ignore requests and the optional SGT condition is always false.
 
 From the project root, run `node --import tsx --test machines/pdp8e/machine.test.ts`. The [tests](machine.test.ts) exercise every bundled listing, all 4,096 disassembly inputs, instruction semantics, device flags, interrupts, panel entry and tape validation.
 

@@ -12,7 +12,6 @@ export function tapeDeck(ui: BenchUI, s: Session, { name, id }: Exhibit, draft: 
   const file = el<HTMLInputElement>('tapeFile')
   const strip = el<HTMLCanvasElement>('strip').getContext('2d')!
   const format = s.cpu.tapeFormat
-  el('format').textContent = format + ' · paper tape'
   function refresh() {
     reel.replaceChildren(...s.reels.map((r, i) => new Option(r.name, String(i))))
     reel.selectedIndex = s.reel
@@ -40,17 +39,34 @@ export function tapeDeck(ui: BenchUI, s: Session, { name, id }: Exhibit, draft: 
     strip.fillRect(350, 0, 3, 160)
     strip.fillRect(367, 0, 3, 160)
   }
+  // Object tapes on the 8080 machines are readable text that starts with a colon.
+  let checked: Uint8Array | undefined, listing = false
+  function textTape() {
+    if (checked !== s.tape.bytes) {
+      checked = s.tape.bytes
+      const first = checked.find(b => b > 32 && b !== 127)
+      listing = format === 'Intel HEX' && first !== 58
+    }
+    return listing
+  }
+  const readback = s.cpu.programs.find(p => p.name === 'Readback')
+  const advice = readback ? 'Load Readback, then press Run.' : 'Choose Print listing to read it.'
   function render() {
     if (reel.length !== s.reels.length) refresh()
     reel.selectedIndex = s.reel
     const busy = !!s.activity || !!s.recording
     reel.disabled = busy
-    el('tapeNotes').textContent = s.tape.description
+    const text = textTape()
+    el('format').textContent = (text ? 'Text' : format) + ' · paper tape'
+    el('tapeNotes').textContent = s.tape.description +
+      (!text || s.recording || /^Text/.test(s.tape.description) ? '' : ' · Text tape. ' + advice)
     el('activity').textContent = s.paused ? 'Paused' : s.recording ? 'Recording ' + s.recording :
       s.activity ? ({ input: 'Feeding', punch: 'Punching', print: 'Printing', load: 'Loading' })[s.activity] : 'Mounted'
     el('counter').textContent = s.cursor + (s.recording ? '' : ' / ' + s.tape.bytes.length)
     for (const key of ['read', 'feed', 'printReel', 'punch', 'asr', 'device', 'mount', 'export', 'svg', 'printStrips', 'rewind'])
       cmd(key).disabled = busy
+    cmd('read').disabled = busy || text
+    cmd('read').title = text ? 'Text tape. ' + advice : ''
     cmd('stopTape').disabled = !busy
     cmd('reader-toggle').textContent = s.readerEnabled ? 'Reader on' : 'Reader off'
     cmd('reader-toggle').setAttribute('aria-pressed', String(s.readerEnabled))

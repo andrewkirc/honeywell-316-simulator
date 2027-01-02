@@ -4,8 +4,10 @@ import type { MicroDrive } from '../micro-drive'
 import type { BenchUI, Museum } from '../workbench'
 import { download, type benchLibrary } from '../bench-library'
 import { BasicConsole, userProgram } from './console'
+import { composing } from '../typing'
 import { basicExamples } from './examples'
 import { makeDisplay } from './host'
+import { petscii } from '../petscii'
 import './workspace.css'
 
 type Shelf = ReturnType<typeof benchLibrary>
@@ -29,7 +31,8 @@ export class BasicWorkspace {
   private savedDraft?: Program
 
   constructor(private root: HTMLDialogElement, id: string, readonly machine: Micro, drives: MicroDrive[],
-    private ui: BenchUI, app: Museum, library: () => Shelf, private activate: (on: boolean) => void) {
+    private ui: BenchUI, app: Museum, library: () => Shelf, private activate: (on: boolean) => void,
+    private powerOn: () => void) {
     const { el, cmd, on } = ui
     this.programs = basicExamples(id)
     this.keys = el('key')
@@ -145,6 +148,9 @@ export class BasicWorkspace {
       <pre>10 FOR I=1 TO 5\n20 PRINT I,I*I\n30 NEXT I\nRUN</pre>
       <p>LIST shows the program. Enter 20 by itself to delete line 20. Use Edit for a full listing or to open a .bas file. Break interrupts a program and CONT continues it.</p>
       <p>On the mounted medium, SAVE "DEMO" appends a copy. DIR lists BASIC files and LOAD "DEMO" reads the latest copy. Save the image to keep those files after closing the page.</p>`
+    if (this.terminal.io.petscii) tips.insertAdjacentHTML('beforeend', '<p>' + (id === 'c64'
+      ? 'On the 3D keyboard, tap Shift or the Commodore key before a letter to type its graphic. Ctrl or the Commodore key with a number from 1 to 8 changes the ink. Shift with CLR/HOME clears the screen. LOAD "*",8 loads the first BASIC listing on the disk.'
+      : 'On the 3D keyboard, tap Shift before a key to type its graphic. Shift with CLR/HOME clears the screen. OFF/RVS starts reverse letters, and Shift with OFF/RVS ends them.') + '</p>')
     root.querySelector('.try-printer')!.append(tips)
     cmd('basic-disk').textContent = drives[0].kind === 'cassette' ? 'Cassette' : 'Disk'
     this.keys.maxLength = 1024
@@ -174,11 +180,11 @@ export class BasicWorkspace {
     this.root.querySelector('.basic-strip strong')!.textContent = p.source ? p.name : 'BASIC prompt'
     this.note.textContent = p.source ? p.brief ?? p.instructions : help
   }
-  private discard() {
-    const clean = this.edited ? this.savedDraft?.source === this.source.value && this.savedDraft.name === this.title.value
-      : !this.terminal.dirty
-    return clean || confirm('Replace the unsaved BASIC listing?')
+  unsaved() {
+    return this.edited ? this.savedDraft?.source !== this.source.value || this.savedDraft.name !== this.title.value
+      : this.terminal.dirty
   }
+  private discard() { return !this.unsaved() || confirm('Replace the unsaved BASIC listing?') }
   draft() {
     return this.edited ? userProgram(this.source.value, this.title.value.trim() || 'Untitled BASIC')
       : this.terminal.current
@@ -197,8 +203,10 @@ export class BasicWorkspace {
   }
   replace(p: Program, load: boolean) {
     if (!this.discard()) return false
-    if (load) this.terminal.load(p, true)
-    else {
+    if (load) {
+      this.powerOn()
+      this.terminal.load(p, true)
+    } else {
       this.pause()
       this.edit(p)
       this.edited = true
@@ -247,6 +255,7 @@ export class BasicWorkspace {
     if (!this.apply()) return
     if (!this.terminal.current.source) { this.error.textContent = 'Start each BASIC line with a number.'; return }
     if (this.terminal.busy) this.terminal.stop()
+    this.powerOn()
     this.ui.showPage('console')
     if (run) this.command('RUN')
     this.focus()
@@ -264,13 +273,15 @@ export class BasicWorkspace {
     this.focus()
   }
   key(byte: number) {
-    if (this.apply()) this.terminal.key(byte)
+    const advice = this.apply() && this.terminal.key(byte)
+    if (advice) this.ui.notice(advice)
   }
   input(value: string) {
     if (!this.apply()) return
-    const next = value.toUpperCase().replace(/[“”]/g,'"').replace(/[‘’]/g,"'")
+    // Only fold ASCII. Full case mapping would turn π into another letter.
+    const next = value.replace(/[a-z]/g, c => c.toUpperCase()).replace(/[“”]/g,'"').replace(/[‘’]/g,"'")
     if (this.terminal.running) {
-      for (const c of next.slice(0,128)) this.terminal.key(c.charCodeAt(0))
+      for (const c of (this.terminal.io.petscii ? petscii(next) : next).slice(0,128)) this.terminal.key(c.charCodeAt(0))
     } else this.terminal.edit(next)
   }
   update(power: boolean) {
@@ -279,7 +290,7 @@ export class BasicWorkspace {
       this.ui.cmd('basic-list').disabled = !power || t.busy
       this.ui.cmd('shareLoaded').disabled = !this.source.value.trim()
       this.keys.placeholder = t.waiting ? 'Type your answer' : t.running ? 'Type to the program' : 'Type a BASIC command'
-      if (this.keys.value !== t.input) this.keys.value = t.input
+      if (this.keys.value !== t.input && !composing(this.keys)) this.keys.value = t.input
     } else this.ui.cmd('shareLoaded').disabled = false
     const show = power && this.active && !this.terminal.running && this.root.open
     if (show && !this.blink) {

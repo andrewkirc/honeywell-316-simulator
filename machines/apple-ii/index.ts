@@ -122,8 +122,9 @@ class AppleII implements Micro {
   }
   shifted(byte: number) {
     // Match the legends on the Datanetics keyboard, including P and N.
-    const index = '123456789:-P;N,./'.indexOf(String.fromCharCode(byte))
-    return index === -1 ? byte : '!"#$%&\'()*=@+^<>?'.charCodeAt(index)
+    // Shift-M types ] although the cap does not print it.
+    const index = '123456789:-P;N,./M'.indexOf(String.fromCharCode(byte))
+    return index === -1 ? byte : '!"#$%&\'()*=@+^<>?]'.charCodeAt(index)
   }
   control(name: string, value: number) {
     const channel = name.endsWith('2') ? 1 : 0

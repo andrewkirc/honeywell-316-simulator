@@ -1,7 +1,10 @@
 import './workbench.css'
+import { addressTab } from './address'
 import { microBench } from './micro-bench'
 import type { MicroDefinition } from './micros'
 import { terminalUI, keyLabel } from './crt-ui'
+import { controlCode, keepKeyboard, pastedText, typedInput } from './typing'
+import { ttyLabel, unfitted } from './tty-keys'
 import type { MonitorPosition } from './crt-view'
 import { setupWorkTools } from './work-tools'
 import { setupPeripherals, runTools, programArt } from './exhibit-ui'
@@ -34,6 +37,8 @@ export interface BenchUI {
   sync(): void
   preview(): DrivePreview | undefined
   unit?(): number
+  /** Pause for the drive window, and continue after it when possible. */
+  suspend?(): void
   focusTape(asr: boolean): void
 }
 export interface Museum {
@@ -44,10 +49,23 @@ export interface Museum {
   sound(): boolean
   toggleSound(): void
 }
+/** Prompts for one program on the console, such as the UNIX shell. */
+export interface ConsoleGuide {
+  bar: HTMLElement
+  sync(): void
+  /** The processor restarted without the software that was running. */
+  reset(): void
+  /** What the host Backspace key sends. */
+  erase(): string
+  /** Take over a paste, or return false to send it all at once. */
+  paste(text: string): boolean
+  /** Advice after moving the console to the other terminal. */
+  switched(): string | undefined
+}
 export interface Definition {
   createMachine(): Computer
   rate?: number
-  consoleGuide?(host: HTMLElement, session: Session, send: (text: string) => void): () => void
+  consoleGuide?(host: HTMLElement, session: Session, send: (text: string) => void): ConsoleGuide
   makeModel?(): Cabinet
   wiring?: Wiring
   monitor?: MonitorPosition
@@ -84,6 +102,7 @@ function panelBench(app: Museum, entry: Exhibit, def: Definition, back: () => vo
   const sampleDrive = cpu.drive && driveSound(cpu.drive, mechanics)
   const root = document.createElement('dialog')
   root.className = 'workbench'
+  root.tabIndex = -1
   root.dataset.computer = entry.id
   root.setAttribute('aria-label', entry.name)
   root.innerHTML = template
@@ -119,7 +138,7 @@ function panelBench(app: Museum, entry: Exhibit, def: Definition, back: () => vo
   function focusTape(asr: boolean) {
     if (viewer && def.reader && view !== 'desk') look(asr ? 'asrTape' : 'tape')
   }
-  const ui = { el, on, cmd, notice, showPage, sync, focusTape, preview: () => viewer?.preview }
+  const ui = { el, on, cmd, notice, showPage, sync, focusTape, suspend, preview: () => viewer?.preview }
   const debug = debuggerUI(ui, s)
   const library = benchLibrary(ui, s, entry, app)
   const tape = tapeDeck(ui, s, entry, library.draft, mechanics)
@@ -127,12 +146,21 @@ function panelBench(app: Museum, entry: Exhibit, def: Definition, back: () => vo
   const execution = runTools(root, icon, cmd('go'), () => physical('stop'))
   s.crt.connected = !!def.monitor?.primary
   s.crt.bell = () => mechanics.effect('crt-bell')
-  const screen = def.monitor && terminalUI(icon, s.crt, get('.try-printer'), key => attempt(() => type(key)),
-    useTerminal, () => viewer?.display?.refresh(), def.monitor.lowerCase)
+  let prompts: ConsoleGuide | undefined
+  const pad = el('choices')
+  const screen = def.monitor && terminalUI(icon, s.crt, get('.try-printer'), text => attempt(() => type(text)),
+    useTerminal, glow => viewer?.display?.refresh(glow),
+    on => mechanics.effect(on ? 'crt-on' : 'crt-off'), def.monitor.lowerCase, {
+      erase: () => prompts?.erase() ?? '\b', paste: text => !!prompts?.paste(text),
+      beside: () => prompts ? [prompts.bar, pad] : [pad],
+    })
+  const keyboard = () => s.crt.connected && screen ? screen.field : keys
   function useTerminal(crt: boolean) {
     s.crt.connected = crt
     if (page !== 'console') showPage('console')
     look(crt ? 'crt' : 'printer')
+    const advice = prompts?.switched()
+    if (advice) notice(advice)
     sync()
   }
   const station = get('.tty-station')
@@ -144,17 +172,47 @@ function panelBench(app: Museum, entry: Exhibit, def: Definition, back: () => vo
     po.append('Programmed output', ...Array.from({ length: 8 }, () => document.createElement('i')))
     get('.wb-panel').append(po)
   }
-  const pad = el('choices')
-  const guideCommands = def.consoleGuide?.(get('.try-printer'), s, text => attempt(() => type(text)))
+  // On the 8080 panels the lamps over the switches show the address. Data and status get their own rows.
+  const s100 = entry.id === 'altair-8800' || entry.id === 'imsai-8080'
+  const data = document.createElement('div'), lamps = document.createElement('div')
+  if (s100) {
+    data.className = 'wb-data'
+    data.append('Data D7–D0', ...Array.from({ length: 8 }, () => document.createElement('i')))
+    lamps.dataset.el = 'lamps'
+    el('values').before(data)
+    el('values').after(lamps)
+  }
+  prompts = def.consoleGuide?.(get('.try-printer'), s, text => attempt(() => type(text)))
+  for (const area of [pad, el('keys'), prompts?.bar]) if (area) keepKeyboard(area)
+  // A prompt button can disappear when pressed. Carry on typing in the field.
+  prompts?.bar.addEventListener('click', e => {
+    if ((e.target as HTMLElement).closest('button') && matchMedia('(pointer: fine)').matches) keyboard().focus({ preventScroll: true })
+  })
   const disk = cpu.drive
   let mounts = disk?.mounts
+  let resume: (() => void) | undefined
+  // Opening the drive window pauses the computer. Closing it continues,
+  // provided the medium is still the one the program was using.
+  function suspend() {
+    const wasRunning = cpu.running, feeding = s.busy, { program } = s
+    const medium = () => [disk?.mounts, disk?.revision, disk?.system ? disk.system.ready() && !disk.protected : disk?.position].join()
+    const before = medium()
+    s.pause()
+    resume = !wasRunning && !feeding ? undefined : () => {
+      if (medium() !== before || s.program !== program || !cpu.power) return
+      if (feeding && s.activity) s.paused = false
+      if (wasRunning && s.status === 'Stopped') s.action('run')
+    }
+  }
   document.getElementById('drive-dialog')!.addEventListener('close', () => {
+    const proceed = resume
+    resume = undefined
     if (!root.open) return
     if (disk?.system && mounts !== disk.mounts) {
       mounts = disk.mounts
       // A suspended kernel has cached data for the previous cartridge.
       if (s.program.id === disk.system.program) s.restart()
-    }
+    } else proceed?.()
     sync()
   })
   const peripherals = setupPeripherals(icon, {
@@ -225,7 +283,7 @@ function panelBench(app: Museum, entry: Exhibit, def: Definition, back: () => vo
       if (!historyPage.childElementCount) renderHistory(historyPage, entry, icon, viewer && (view => {
         if (view === 'cable') cableMenu?.selectSample()
         if (panelView(view)) look(view)
-      }), () => showPage('console'))
+      }), () => visitTab('console'))
     } else if (next === 'tapes') look('tape')
     else if (next === 'peripherals') {
       peripherals.show(device)
@@ -236,8 +294,12 @@ function panelBench(app: Museum, entry: Exhibit, def: Definition, back: () => vo
     if (primary !== 'workbench' && matchMedia('(max-width: 800px)').matches) root.scrollTop = 0
     sync()
   }
-  for (const tab of ['history', 'console', 'peripherals'] as const) on(tab, () => showPage(tab))
-  on('workbench', () => showPage('editor'))
+  function visitTab(tab: 'history' | 'console' | 'peripherals' | 'editor') {
+    showPage(tab)
+    addressTab(entry.id, tab)
+  }
+  for (const tab of ['history', 'console', 'peripherals'] as const) on(tab, () => visitTab(tab))
+  on('workbench', () => visitTab('editor'))
   for (const name of ['cabinet','desk','panel','cable','asrTape'] as const) on(name, () => {
     if (name === 'cable') return showPage('peripherals', 'cable')
     if (name === 'asrTape' && page !== 'tapes') showPage('tapes')
@@ -273,8 +335,10 @@ function panelBench(app: Museum, entry: Exhibit, def: Definition, back: () => vo
   el('devices').textContent = def.devices
   el('dialect').textContent = def.dialect
   el<HTMLAnchorElement>('reference').href = entry.source!
-  el('numbering').textContent = 'Switches · ' + (cpu.radix === 8 ? 'Octal' : 'Hex')
-  const actions = [...cpu.controls, { id: 'reset', label: def.reset, help: 'Reset the processor without reloading memory.' }]
+  el('numbering').textContent = 'Switches · ' + (cpu.radix === 8 ? 'Octal' : 'Hex') + (s100 ? ' · Address lamps' : '')
+  const resetHelp = 'Reset the processor without reloading memory.' +
+    (entry.id === 'altair-8800' ? ' A running program starts again at 0000.' : '')
+  const actions = [...cpu.controls, { id: 'reset', label: def.reset, help: resetHelp }]
   const labels: Record<string, string> = {
     ...driveLabels, cable: 'Inspect cables and plugs', 'tape-free': 'Rewind paper tape', asrTape: 'ASR-33 paper tape',
     'reader-toggle': 'Reader on / off', 'reader-feed': 'Feed one row',
@@ -297,6 +361,12 @@ function panelBench(app: Museum, entry: Exhibit, def: Definition, back: () => vo
     line.append(strong, help)
     el('legend').append(line)
   }
+  if (entry.id === 'altair-8800') {
+    const line = document.createElement('p'), strong = document.createElement('strong')
+    strong.textContent = 'Single step '
+    line.append(strong, 'Runs one whole instruction. The original advanced one machine cycle.')
+    el('legend').append(line)
+  }
   const bits = Array.from({ length: cpu.addressBits }, (_, index) => {
     const bit = cpu.addressBits - 1 - index
     const b = document.createElement('button')
@@ -317,21 +387,31 @@ function panelBench(app: Museum, entry: Exhibit, def: Definition, back: () => vo
     const tip = el('tip')
     tip.hidden = !name
     if (!name) return
-    tip.textContent = name.startsWith('crt-key-') ? keyLabel(name) : name.startsWith('ttykey:') ? ({ '\r': 'Return', '\n': 'Line feed', ' ': 'Space',
-      '\x7f': 'Rub out', '\x1b': 'Escape' } as Record<string,string>)[name[7]] || name[7] : labels[name] || name
+    tip.textContent = name.startsWith('crt-key-') ? keyLabel(name) : name.startsWith('ttykey:') ? ttyLabel(name) : labels[name] || name
     tip.style.left = Math.min(x + 12, innerWidth - tip.offsetWidth - 12) + 'px'
     tip.style.top = Math.max(8, y - 40) + 'px'
   }
   function type(str: string) {
+    if (s.crt.connected && !s.crt.power) throw Error('Turn on the terminal first.')
     if (s.crt.connected && s.crt.locked) throw Error('The program locked the terminal keyboard.')
+    let sent = 0
     for (const key of def.monitor?.lowerCase && s.crt.connected ? str : str.toUpperCase()) {
       const code = key.charCodeAt(0)
       if (code > 127) continue
-      if (!s.key(code)) throw Error('The keyboard buffer is full or the computer is off.')
+      if (!s.key(code)) throw Error(sent ? 'The keyboard buffer is full. The rest of the text was not sent.' :
+        'The keyboard buffer is full or the computer is off.')
+      // A long paste needs only its first few key strokes.
+      if (++sent > 24) continue
       if (s.crt.connected) viewer?.display?.press(code)
       else viewer?.press(key)
       mechanics.effect(s.crt.connected ? 'crt-key' : 'tty-key', code)
     }
+  }
+  // A bare carriage return in Local would print the next line over this one.
+  const enter = () => type(!s.crt.connected && s.mode === 'local' ? '\r\n' : '\r')
+  function backspace() {
+    if (!s.crt.connected && s.mode === 'local') return notice('The Teletype cannot backspace. Printed characters stay on the paper.')
+    type(prompts?.erase() ?? '\b')
   }
   function changeLine() {
     const previous = s.mode
@@ -343,16 +423,25 @@ function panelBench(app: Museum, entry: Exhibit, def: Definition, back: () => vo
     } else mechanics.effect('switch')
   }
   mode.onchange = () => attempt(changeLine)
-  keys.oninput = event => {
-    if ((event as InputEvent).isComposing) return
-    const value = keys.value
-    keys.value = ''
-    attempt(() => type(value))
-  }
+  const typed = typedInput(keys, value => { keys.value = ''; attempt(() => type(value)) }, { erase: () => attempt(backspace) })
   keys.onkeydown = e => {
-    if (e.key === 'Backspace') { e.preventDefault(); attempt(() => type('\b')) }
+    if (e.keyCode === 229) return
+    const control = controlCode(e)
+    if (!control && (e.key !== 'Backspace' || keys.value)) return
+    e.preventDefault()
+    typed.flush()
+    attempt(() => control ? type(control) : backspace())
   }
-  el('keys').onsubmit = e => { e.preventDefault(); attempt(() => type('\r')) }
+  keys.onpaste = e => {
+    const text = pastedText(e)
+    e.preventDefault()
+    typed.flush()
+    attempt(() => {
+      if (s.mode === 'local') type(text.replaceAll('\r', '\r\n'))
+      else if (!prompts?.paste(text)) type(text)
+    })
+  }
+  el('keys').onsubmit = e => { e.preventDefault(); typed.flush(); attempt(enter) }
   on('paper', () => transcript.show(s.paper, entry.id, sync))
   function fast() {
     s.fast = !s.fast
@@ -391,7 +480,11 @@ function panelBench(app: Museum, entry: Exhibit, def: Definition, back: () => vo
       }
       if (name.startsWith('ttykey:')) {
         if (s.crt.connected) return notice('Choose ASR-33 in Try it to use its keyboard.')
-        return type(name.slice(7))
+        const key = viewer?.key(name)
+        if (key !== undefined) return type(key)
+        const label = ttyLabel(name)
+        if (unfitted.includes(label)) return notice(label + ' has no function in this exhibit.')
+        return mechanics.effect('tty-key') // SHIFT and CTRL wait for the next key.
       }
       if (['panel', 'printer', 'tape', 'paper', 'programs', 'guide'].includes(name))
         return cmd(name).click()
@@ -405,8 +498,7 @@ function panelBench(app: Museum, entry: Exhibit, def: Definition, back: () => vo
       if (name === 'tape-free') return cmd('rewind').click()
       if (name === 'power') {
         s.action(name)
-        if (!cpu.power) mechanics.silence()
-        mechanics.effect(cpu.power ? 'power-on' : 'power-off')
+        prompts?.reset()
         return
       }
       const readerButton = entry.id === 'altair-8800' && (name.startsWith('reader-') || name.startsWith('punch-'))
@@ -414,7 +506,8 @@ function panelBench(app: Museum, entry: Exhibit, def: Definition, back: () => vo
         const wasSet = cpu.switches & (1 << Number(name.slice(3)))
         mechanics.effect('switch', wasSet ? -1 : 1)
       } else if (readerButton || name === 'tape-on' || name === 'tape-off') mechanics.effect('button')
-      else mechanics.effect(['run','step','examine','next','deposit','depositNext','load','exam','dep','clear','ext','start','cont'].includes(name)
+      else mechanics.effect(['run','step','examine','next','deposit','depositNext','load','exam','dep','clear','ext','start','cont'].includes(name) ||
+        entry.id === 'altair-8800' && ['stop','protect','unprotect'].includes(name)
         ? 'spring' : 'switch')
       if (name === 'reader-toggle') {
         s.readerEnabled = !s.readerEnabled
@@ -427,7 +520,16 @@ function panelBench(app: Museum, entry: Exhibit, def: Definition, back: () => vo
       if (name === 'tape-start') return s.start('input')
       if (name === 'tape-stop' || name === 'tape-off') return s.stopTransfer()
       if (name === 'tape-on') return s.record('asr')
+      if (name === 'run' && s100) {
+        // A fresh run starts an exhausted reel again. A resumed one keeps its place.
+        if (s.status === 'Ready' || s.status === 'Halted') s.rewindEnded()
+        else if (s.program.id === 'reader' && s.position >= s.tape.bytes.length)
+          notice('End of tape. Rewind in Peripherals > Paper tape.')
+      }
       s.action(name)
+      if ((name === 'deposit' || name === 'depositNext') && cpu.power && !cpu.running && cpu.panel().lights.PROT)
+        notice('Memory is protected. Press Unprotect to deposit.')
+      if (name === 'reset' || name === 'start') prompts?.reset()
       if (name === 'ext') notice('This machine has one memory field.')
     })
   }
@@ -436,22 +538,45 @@ function panelBench(app: Museum, entry: Exhibit, def: Definition, back: () => vo
     if (view !== 'tape') focusTape(false)
     physical(key)
   })
-  on('go', () => physical(cpu.running ? 'stop' : 'run'))
+  // Keep the answer to a key in view. On phones it prints below the key pad.
+  const showOutput = () => (s.crt.connected && screen ? screen.canvas : roll).scrollIntoView({ block: 'nearest' })
+  on('go', () => {
+    physical(cpu.running ? 'stop' : 'run')
+    if (!cpu.running || page !== 'console') return
+    if (s.program.keys) showOutput()
+    else if (prompts && !prompts.bar.hidden) keyboard().scrollIntoView({ block: 'nearest' })
+  })
   on('step', () => physical('step'))
-  on('restart', () => { mechanics.effect('switch'); s.restart() })
+  on('restart', () => {
+    mechanics.effect('switch')
+    s.restart()
+    if (s100) s.rewindEnded()
+  })
   root.onkeydown = event => {
     if (event.ctrlKey || event.altKey || event.metaKey || root.querySelector('dialog[open]')) return
     const target = event.target as HTMLElement
+    if (event.key === 'Escape') {
+      // Both terminals have an ESC key. Anywhere else, leave the field first.
+      // An idle exhibit lets the gallery handle the key.
+      const field = target.closest('textarea, input, select')
+      if (target === keys || (!field && cpu.running && page !== 'history')) {
+        event.preventDefault()
+        attempt(() => type('\x1b'))
+      } else if (field) {
+        event.preventDefault()
+        root.focus({ preventScroll: true })
+      }
+      return
+    }
     if (page === 'history' || target.closest('textarea, input, select, a, summary')) return
     if (event.code === 'Space' && target.closest('button')) return
-    if (event.key === 'Escape') return
     if (event.key === 'Enter' && target.closest('button') && !(target === cmd('go') && cpu.running)) return
     if ((view === 'printer' && s.crt.connected) || (view === 'crt' && !s.crt.connected)) return
     if ((view === 'printer' || view === 'crt' || cpu.running || (page === 'console' && s.mode === 'local')) &&
         (event.key.length === 1 || event.key === 'Enter' || event.key === 'Backspace')) {
       event.preventDefault()
       if (target.closest('button')) (canvas.hidden ? roll : canvas).focus({ preventScroll: true })
-      attempt(() => type(event.key === 'Enter' ? '\r' : event.key === 'Backspace' ? '\b' : event.key))
+      attempt(() => event.key === 'Enter' ? enter() : event.key === 'Backspace' ? backspace() : type(event.key))
     } else if (event.code === 'Space' && !target.closest('button')) {
       event.preventDefault()
       if (!event.repeat) cmd('go').click()
@@ -459,7 +584,7 @@ function panelBench(app: Museum, entry: Exhibit, def: Definition, back: () => vo
   }
 
   s.onNotice = notice
-  s.onLoad = () => { debug.reset(); revision = -1 }
+  s.onLoad = () => { debug.reset(); prompts?.reset(); revision = -1 }
   // The PC04 and Roytron have their own transports. Only the IMSAI uses
   // the ASR-33 for both the device channel and the console tape controls.
   const asrTape = () => !def.reader || s.activity === 'input' || s.activity === 'print'
@@ -486,10 +611,16 @@ function panelBench(app: Museum, entry: Exhibit, def: Definition, back: () => vo
     last = time
     sync()
   }
-  let runLabel = ''
+  let runLabel = '', powered = cpu.power
   let shownProgram: typeof s.program | undefined
   function sync() {
     if (!root.open) return
+    // Loading a program also switches the computer on.
+    if (powered !== cpu.power) {
+      powered = cpu.power
+      if (!powered) mechanics.silence()
+      mechanics.effect(powered ? 'power-on' : 'power-off')
+    }
     sampleDrive?.()
     screen?.sync()
     el('keys').hidden = s.crt.connected
@@ -510,8 +641,8 @@ function panelBench(app: Museum, entry: Exhibit, def: Definition, back: () => vo
     const status = s.status + ' · ' + s.address(cpu.pc)
     state.classList.toggle('running', cpu.running)
     if (state.textContent !== status) state.textContent = status
+    prompts?.sync()
     if (page === 'console') {
-      guideCommands?.()
       pad.hidden = !cpu.running || !s.program.keys
       const panel = cpu.panel()
       for (let i = 0; i < po.children.length; i++)
@@ -524,7 +655,7 @@ function panelBench(app: Museum, entry: Exhibit, def: Definition, back: () => vo
           const button = document.createElement('button')
           button.className = 'outline'
           button.textContent = key
-          button.onclick = () => attempt(() => type(key))
+          button.onclick = () => { attempt(() => type(key)); showOutput() }
           return button
         }))
         cmd('shareLoaded').hidden = !s.program.source
@@ -535,9 +666,16 @@ function panelBench(app: Museum, entry: Exhibit, def: Definition, back: () => vo
         const mask = 1 << Number(bit.dataset.bit)
         const pressed = String(!!(panel.switches & mask))
         if (bit.getAttribute('aria-pressed') !== pressed) bit.setAttribute('aria-pressed', pressed)
-        bit.classList.toggle('lit', panel.power && !!(panel.data & mask))
+        bit.classList.toggle('lit', panel.power && !!((s100 ? panel.address : panel.data) & mask))
       }
-      const values = 'ADDR ' + s.address(panel.address) + '   DATA ' + s.format(panel.data) +
+      if (s100) {
+        data.querySelectorAll('i').forEach((lamp, i) =>
+          lamp.classList.toggle('lit', panel.power && !!(panel.data & (128 >> i))))
+        const lit = Object.keys(panel.lights).filter(name => name !== 'PO' && panel.lights[name])
+        const text = 'Status ' + (panel.power && lit.join(' ') || 'off')
+        if (lamps.textContent !== text) lamps.textContent = text
+      }
+      const values = 'ADDR ' + s.address(panel.address) + '   ' + (panel.display ?? 'DATA') + ' ' + s.format(panel.data) +
         '   SW ' + s.address(cpu.switches)
       if (el('values').textContent !== values) el('values').textContent = values
     } else if (page === 'debug' || page === 'debugger') debug.render()
@@ -546,6 +684,9 @@ function panelBench(app: Museum, entry: Exhibit, def: Definition, back: () => vo
       if (revision !== s.paper.revision) {
         revision = s.paper.revision
         roll.textContent = s.paper.text
+        // A wide printout gets smaller type. Few steps keep the size steady while printing.
+        const widest = Math.max(...s.paper.lines.map(line => line.length))
+        roll.style.setProperty('--cols', String([30, 48].find(n => n >= widest) ?? 72))
         roll.scrollTop = roll.scrollHeight
       }
     }
@@ -562,7 +703,11 @@ function panelBench(app: Museum, entry: Exhibit, def: Definition, back: () => vo
 
   function open(tool?: MachineTool, link?: string) {
     mechanics.select(entry.id)
-    if (!root.open) root.showModal()
+    if (!root.open) {
+      root.showModal()
+      // Otherwise the title link takes the focus, and Enter leaves the exhibit.
+      root.focus({ preventScroll: true })
+    }
     audio()
     if (!viewer && !canvas.hidden) {
       try {
@@ -584,9 +729,11 @@ function panelBench(app: Museum, entry: Exhibit, def: Definition, back: () => vo
     showPage(link === 'history' && entry.history ? 'history' : tool === 'tapes' ? 'peripherals' : 'console')
     if (tool === 'programs') library.open()
     if (link && link !== 'history') attempt(() => library.visit(link))
+    screen?.open()
   }
   function close() {
     if (!root.open) return
+    screen?.settle()
     s.pause()
     cancelAnimationFrame(raf)
     raf = last = 0
@@ -597,5 +744,5 @@ function panelBench(app: Museum, entry: Exhibit, def: Definition, back: () => vo
     for (const dialog of root.querySelectorAll('dialog[open]')) (dialog as HTMLDialogElement).close()
     root.close()
   }
-  return { open, close }
+  return { open, close, unsaved: library.unsaved }
 }

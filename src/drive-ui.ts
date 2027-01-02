@@ -262,5 +262,8 @@ export function setupDrive(browse: (app: Library) => void) {
     if (library.load(personal({ title: 'Drive read test', author: '3D Museum of Computing', source: sample.source,
       instructions: 'Press Run. ' + sample.result }, 'Shared')) !== false) modal.close()
   })
-  return open
+  /** Writes count once the visitor has opened the drive. A guest system can
+   * touch its own disk without any work to keep. */
+  const unsaved = (d: RemovableDrive) => !!(d.volume ?? volumes.get(d))?.dirty
+  return { open, unsaved }
 }

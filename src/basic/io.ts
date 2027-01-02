@@ -13,4 +13,7 @@ export interface BasicDisplay extends BasicIO {
   reset(): void // reset machine and screen ready to print a prompt
   cursor(visible: boolean): void
   key(byte: number): void // buffer for GET or INKEY$
+  // Commodore only. Resolve a host key to PETSCII, or 0 for a modifier, and
+  // list the control codes that change the color or style of later characters.
+  petscii?: { translate(byte: number): number, pens: readonly number[] }
 }

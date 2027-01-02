@@ -50,8 +50,12 @@ export class Altair implements Computer {
   private tapeControl = 0
   readonly cpu = new Intel8080(this.memory, port => this.read(port), (port, n) => this.write(port, n))
 
+  /** Halted with interrupts enabled. The clock keeps running until a request arrives. */
+  get waiting() { return this.running && this.cpu.halted && this.cpu.interrupts }
+
   get pc() { return this.cpu.pc }
-  set pc(value: number) { this.cpu.pc = value & 0xffff }
+  // A new address also ends a wait for an interrupt.
+  set pc(value: number) { this.cpu.pc = value & 0xffff; this.cpu.halted = false }
 
   registers() {
     const c = this.cpu
@@ -176,10 +180,11 @@ export class Altair implements Computer {
     }
     if (!this.power) return
     switch (name) {
-      case 'run': c.halted = false; this.running = true; return
+      case 'run': if (!c.interrupts) c.halted = false; this.running = true; return
       case 'stop': this.running = false; return
       case 'step': this.running = false; this.step(); return
-      case 'reset': this.running = false; c.reset(); this.drive.reset(); c.status = 0; return
+      // RESET leaves the RUN/STOP latch alone, so a running program starts over at 0000.
+      case 'reset': c.reset(); this.drive.reset(); c.status = c.cycles = 0; return
       case 'clear': this.clear(); return
     }
     if (this.running) return
@@ -200,12 +205,14 @@ export class Altair implements Computer {
     const c = this.cpu
     const interrupt = this.drive.interrupt || irq(this.terminalControl, !!this.keys.length) ||
       irq(this.tapeControl, !!(this.tapeControl & 128) && this.tapeReady())
+    // While waiting, only the disk turns. HLTA stays lit.
+    if (this.waiting && !interrupt) return this.drive.tick(4)
     c.halted = false
     const before = c.cycles
     if (c.interrupts) this.drive.interrupt = false
     c.step(interrupt ? 7 : undefined)
     this.drive.tick(c.cycles - before)
-    if (c.halted) this.running = false
+    if (c.halted && !c.interrupts) this.running = false
   }
 }
 

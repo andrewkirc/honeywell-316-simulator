@@ -20,6 +20,8 @@ Fill the first screen row with geometric symbols and change the starting code to
 
 Screen RAM begins at 32768. There are 40 columns and 25 rows. Adding 128 reverses a cell. The PET and Commodore 64 both use `CHR$(147)` to clear and home, `CHR$(19)` to home, `CHR$(18)` for reverse and `CHR$(146)` for normal. The text services also support cursor movement, delete and insert. The keyboard buffer holds ten characters. On this PET, 525 holds the count and 527 holds the next character. Addresses 515 and 516 report a brief simulated key contact and Shift.
 
+At the prompt on either Commodore, tap Shift on the model and then a key to type its graphic. Shift with CLR/HOME clears the screen. The line editor works at the end of the line, so the cursor keys do not move through it, except that up recalls the last command. Use CHR$ for control codes inside a string.
+
 The museum approximates an optional amplifier on the PET user port. Writes to 59467, 59464 and 59466 can trigger a short square-wave pulse. Set control to 16, choose a timer value, then write a repeating pattern of 15, 51 or 85. Output duration is limited for listening comfort. The hardware reconstruction omits continuous shift timing and other waveform patterns.
 
 References include the [PET 2001 Pocket Reference Guide, memory map](https://www.commodore.ca/wp-content/uploads/2018/11/commodore_pet_2001_quick_reference.pdf#page=2), [The Transactor, keyboard matrix](https://www.commodore.ca/wp-content/uploads/2015/12/the_best_of_the_transactor_volume_1-www-commodore-ca.pdf#page=8) and [CB2 shift register and frequency table](https://www.commodore.ca/wp-content/uploads/2015/12/the_best_of_the_transactor_volume_1-www-commodore-ca.pdf#page=13).
@@ -47,9 +49,11 @@ Turn the paddles and run this color chart again. The last line prints both dial 
 
 `HGR` shows the first high-resolution page with 280 × 160 visible pixels. `HGR2` uses page two with 280 × 192 pixels and hides the text prompt. Type `TEXT` and then `HOME` to return. The Revision 0 model displays four high-resolution colors. The phase bit for the later palette is stored in RAM, with the colors rendered by the existing [video model](../machines/apple-ii/video.ts).
 
-`PDL(0)` and `PDL(1)` return the two connected dials. The two unused inputs return 255. Read bit 7 of 49249 or 49250 for the push buttons. `PEEK(-16384)` reads the keyboard latch. `POKE -16368,0` acknowledges it. Accessing the speaker switch at −16336 causes a transition. The museum groups transitions into pulses and estimates elapsed cycles between BASIC accesses. `PRINT CHR$(7)` rings the bell.
+`PDL(0)` and `PDL(1)` return the two connected dials. The two unused inputs return 255. Read bit 7 of 49249 or 49250 for the push buttons. `PEEK(-16384)` reads the keyboard latch. `POKE -16368,0` acknowledges it. Accessing the speaker switch at −16336 causes a transition. The museum groups transitions into pulses and estimates elapsed cycles between BASIC accesses. `PRINT CHR$(7)` rings the bell. The left arrow erases at the prompt, as it did on the original keyboard. A held key does not repeat in a running program. Use REPT on the model.
 
 See the [Apple II Reference Manual, keyboard, speaker and paddles](https://apple2history.org/dl/Apple_II_Redbook.pdf#page=39), [Applesoft BASIC Programming Reference Manual, graphics](https://mirrors.apple2.org.za/ftp.apple.asimov.net/documentation/programming/basic/Applesoft%20BASIC%20Programming%20Reference%20Manual%20-%20Apple%20Computer.pdf#page=96) and [Apple II BASIC Quick Reference Guide, high-resolution modes](https://mirrors.apple2.org.za/ftp.apple.asimov.net/documentation/programming/basic/apple-ii-basic-quick-reference-guide.pdf#page=7).
+
+In BASIC, ESC on the model reaches a running program as code 27 and CTRL then C stops it. CTRL then G at the prompt sounds the bell.
 
 ## Osborne 1
 
@@ -61,7 +65,7 @@ This program clears the screen and places a word on the sixth line, starting in 
 30 PRINT "AHOY";CHR$(7)
 ~~~
 
-The terminal wraps at 52 columns. Each row starts 128 bytes after the last in screen RAM at 61440. The upper bit underlines a character. The monitor uses a separate brightness plane. The interpreter supports cursor home, bell, screen clearing, character and line insertion or deletion, erase to end of line, and selected escape codes for positioning, dimming, graphics and underline. ESC followed by S selects the viewport using the museum's row and column convention. The BASIC line editor treats Backspace as erase and line feed as a new line. These console services run without booting CP/M.
+The terminal wraps at 52 columns. Each row starts 128 bytes after the last in screen RAM at 61440. The upper bit underlines a character. The monitor uses a separate brightness plane. The interpreter supports cursor home, bell, screen clearing, character and line insertion or deletion, erase to end of line, and selected escape codes for positioning, dimming, graphics and underline. ESC followed by S selects the viewport using the museum's row and column convention. Text keeps its place in screen memory while the window moves with ESC S or CTRL and an arrow, so a shifted window can hide the prompt. ESC followed by [ or CTRL and ] returns it. The BASIC line editor treats Backspace and the left arrow as erase and line feed as a new line. These console services run without booting CP/M.
 
 See the [Osborne 1 Technical Manual, video memory](https://www.esocop.org/docs/Osborne1TechnicalManual.pdf#page=39) and [chapter 10, console routines](https://www.esocop.org/docs/Osborne1TechnicalManual.pdf#page=91).
 

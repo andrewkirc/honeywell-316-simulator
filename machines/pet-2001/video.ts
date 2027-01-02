@@ -1,17 +1,21 @@
 import { letters } from '../../src/phosphor'
+import { graphics } from '../../src/petscii'
+
+// In the alternate set, four graphics give way to fills and a check mark.
+const alternate: Record<number, [string, number[]]> = {
+  94: ['\u{1fb95}', [0xcc,0xcc,0x33,0x33,0xcc,0xcc,0x33,0x33]],
+  95: ['\u{1fb98}', [0xcc,0x66,0x33,0x99,0xcc,0x66,0x33,0x99]],
+  105: ['\u{1fb99}', [0x99,0x33,0x66,0xcc,0x99,0x33,0x66,0xcc]],
+  122: ['\u2713', [1,2,0x44,0x48,0x50,0x60,0x40]],
+}
 
 // Original PET 2001-8. Codes 0–31 precede the space, and bit 7 inverts
 // the whole cell. In the alternate character set the shifted letters are
 // lower case on this model (the opposite of the later PETs).
-const graphics =
-  '─♠│────││╮╰╯└╲╱┌' +
-  '┐●─♥│╭╳○♣│♦┼▒│π◥' +
-  ' ▌▄▔▁▏▒▕▒◤▐├▗└┐▂' +
-  '┌┴┬┤▎▍▐▔▔▃┘▖▝┘▘▚'
-
 export function character(byte: number, lower: boolean) {
   const code = byte & 127
   if (lower && code > 64 && code < 91) return String.fromCharCode(code + 32)
+  if (lower && alternate[code]) return alternate[code][0]
   if (code >= 64) return graphics[code - 64]
   if (code === 30) return '↑'
   if (code === 31) return '←'
@@ -32,7 +36,8 @@ export function glyph(byte: number, lower: boolean) {
     rectangle(3, top ? 0 : round ? 5 : 3, 1, round ? 3 : top ? 4 : 5)
     if (round) rectangle(left ? 2 : 4, top ? 2 : 4, 1, 1)
   }
-  if (n === 30) rows.set([0x10,0x38,0x54,0x92,0x10,0x10,0x10])
+  if (lower && alternate[n]) rows.set(alternate[n][1])
+  else if (n === 30) rows.set([0x10,0x38,0x54,0x92,0x10,0x10,0x10])
   else if (n === 31) rows.set([0,0x20,0x40,0xfe,0x40,0x20])
   else if (n < 64 || (lower && n >= 65 && n <= 90)) {
     const font = letters[character(n, lower).charCodeAt(0) - 32]

@@ -450,7 +450,8 @@ export function makeModel(): Cabinet {
     if (i >= 2) bank.add(x(i), 246, p => !!(p.data & bit))
   }
   flags.forEach((name, i) => bank.add(flagX(i), flagY(i),
-    p => name === 'run' ? p.running : !!p.lights[name]))
+    // The processor clock keeps looping in the console microcode after a halt.
+    p => name === 'run' ? p.power : !!p.lights[name]))
   const illuminate = bank.build()
   // The LED glow is seen through a dark printed acrylic sheet.
   lampGroup.traverse(part => {

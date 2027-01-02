@@ -12,7 +12,7 @@
   "history": [
     {
       "title": "From recipes to the ARPANET",
-      "text": "Honeywell built the 316 to collect scientific data and control machinery. In 1969, Neiman Marcus put one on the cover of its Christmas catalog. The $10,600 Kitchen Computer came with a cutting board, a cookbook, an apron and two weeks of programming lessons. To get a recipe, you had to read the lights.\n\nEngineers at Bolt Beranek and Newman gave the 316 another job. With a special controller, one expanded 316 could connect up to 63 terminal lines to the ARPANET, giving people access to computers at distant sites.",
+      "text": "Honeywell built the 316 to collect scientific data and control machinery. In 1969, Neiman Marcus put one on the cover of its Christmas catalog. The $10,600 Kitchen Computer came with a cutting board, a cookbook, an apron and two weeks of programming lessons. None are known to have been sold. To get a recipe, you had to read the lights. Honeywell sold the 316 in rack-mounted, table-top and pedestal versions. The museum shows the pedestal.\n\nEngineers at Bolt Beranek and Newman gave the 316 another job. With a special controller, one expanded 316 could connect up to 63 terminal lines to the ARPANET, giving people access to computers at distant sites.",
       "sources": [
         { "label": "Honeywell · H316 brochure, pp. 3–4", "url": "https://archive.computerhistory.org/resources/access/text/2024/06/102776813-05-0001-acc.pdf#page=3" },
         { "label": "Computer History Museum · The Kitchen Computer", "url": "https://www.computerhistory.org/revolution/minicomputers/11/362" },

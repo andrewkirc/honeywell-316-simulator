@@ -1,3 +1,4 @@
+import { petscii } from '../petscii'
 import type { BasicIO } from './io'
 import { syntax, type Expr, type Target, type Value } from './syntax'
 
@@ -70,6 +71,7 @@ export class Values {
   private fuel = 0
   private seed = 1
   private random = 0
+  stored = 0 // approximate bytes used by the listing
   constructor(private readonly io: BasicIO, private readonly id: string) { this.reseed() }
 
   clear() {
@@ -77,6 +79,16 @@ export class Values {
     this.tables.clear()
     this.functions.clear()
     this.cells = 0
+  }
+
+  // An 8K PET starts with 7167 bytes free. Estimate the original storage.
+  // The limit on cells stays separate, and other exhibits report cells.
+  private free() {
+    if (this.id !== 'pet-2001') return maxCells - this.cells - this.scalars.size
+    let used = this.stored + 7 * this.scalars.size
+    for (const [name, { bounds, values }] of this.tables)
+      used += 5 + 2 * bounds.length + values.length * (name.endsWith('%') ? 2 : name.endsWith('$') ? 3 : 5)
+    return Math.max(0, 7167 - used)
   }
 
   // Guard expression work separately from the statement clock. In
@@ -93,7 +105,7 @@ export class Values {
   }
 
   literal(value: string) {
-    return this.id === 'pet-2001' || this.id === 'c64' ? value.replace(/[a-z]/g, c => c.toUpperCase()) : value
+    return this.id === 'pet-2001' || this.id === 'c64' ? petscii(value) : value
   }
 
   private tickCount() { return Math.floor(performance.now() * .06) % 5184000 }
@@ -218,7 +230,7 @@ export class Values {
         return string(a).charCodeAt(0) & 255
       case 'LEN': return string(a).length
       case 'VAL': return Number(/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:E[+-]?\d+)?/i.exec(string(a).trim())?.[0] ?? 0)
-      case 'FRE': return maxCells - this.cells - this.scalars.size
+      case 'FRE': return this.free()
     }
     const n = number(a)
     switch (fn) {

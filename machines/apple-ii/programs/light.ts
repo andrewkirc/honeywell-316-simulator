@@ -87,10 +87,16 @@ WAIT:   DEX
         LDA #0
         BEQ WIND
 FLY:    CMP #'A'
-        BNE RIGHT
-LEFT:   LDA #$FF
-        BNE WIND
+        BEQ LEFT
+        CMP #$08         ; left arrow
+        BEQ LEFT
+        CMP #$15         ; right arrow
+        BEQ RIGHT
+        CMP #'D'
+        BNE DRIFT        ; other keys leave the wind alone
 RIGHT:  LDA #1
+        BNE WIND
+LEFT:   LDA #$FF
 WIND:   STA $11
 DRIFT:  LDA $11
         BEQ FRAME

@@ -34,7 +34,7 @@
     {
       "title": "Five-inch CRT",
       "view": "crt",
-      "text": "A line could stretch far beyond the edge of the glass. Memory held 128 characters across and 32 lines down. The monitor showed just 52 characters on each of 24 lines.\n\nWatch the bridge slide past in Night ferry. The Z80 changes the starting column that the display reads. The towers stay at the same addresses in memory as they pass out of sight.",
+      "text": "A line could stretch far beyond the edge of the glass. Memory held 128 characters across and 32 lines down. The monitor showed just 52 characters on each of 24 lines.\n\nWatch the bridge slide past in Night ferry. The Z80 changes the starting column that the display reads. The towers stay at the same addresses in memory as they pass out of sight.\n\nYou can slide the window yourself. Tap CTRL on the model, then an arrow, or hold Ctrl with an arrow on your keyboard. CTRL with the ] key returns to the top left corner.",
       "sources": [
         {
           "label": "Osborne Computer Corporation · Video memory and character generation, Technical Manual (1982)",
@@ -43,6 +43,10 @@
         {
           "label": "Osborne Computer Corporation · Graphic character chart, Technical Manual (1982)",
           "url": "https://www.esocop.org/docs/Osborne1TechnicalManual.pdf#page=42"
+        },
+        {
+          "label": "Osborne Computer Corporation · The monitor and CTRL arrow scrolling, User's Reference Guide (1981), pages 10–13",
+          "url": "https://bitsavers.org/pdf/osborne/osborne1/Osborne_1_Users_Reference_Guide_1981.pdf"
         }
       ]
     },
@@ -64,7 +68,7 @@
     {
       "title": "Drive A",
       "view": "transport",
-      "text": "Switch on an original Osborne and the first message asked for a disk and a press of the Return key. The startup program in the machine could load the CP/M operating system from disk. That left room on the desk for a computer without a separate disk cabinet.\n\nHere the museum loader takes you straight to the listing. Run Disk loupe to find the four letters and digits MC01 at the start of the museum program disk.",
+      "text": "Switch on an original Osborne and the first message asked for a disk and a press of the Return key. The startup program in the machine could load the CP/M operating system from disk. Both drives were built into the case, so the desk needed no separate disk cabinet.\n\nHere the museum loader takes you straight to the listing. Run Disk loupe to find the four letters and digits MC01 at the start of the museum program disk.",
       "sources": [
         {
           "label": "Osborne Computer Corporation · Power on and monitor ROM, Technical Manual (1982)",

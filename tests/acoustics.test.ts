@@ -54,6 +54,35 @@ test('Field mixes use distinct real strikes, balanced levels, silent boundaries 
   for (const id of panelIds) assert.deepEqual(hardwareBuffer(id, 'crt-key', 0, take), hardwareBuffer('h316', 'crt-key', 0, take))
 })
 
+test('Only the two color tubes degauss, and every screen crackles as it charges', () => {
+  const window = (pcm: Float32Array, from: number, to: number) => pcm.subarray(from * effectRate, to * effectRate)
+  for (const id of builtIns) {
+    const heard = new Set<Take>()
+    const on = hardwareBuffer(id, 'crt-on', 0, name => { heard.add(name); return take(name) })
+    const color = id === 'apple-ii' || id === 'c64'
+    assert.ok(heard.has('static'), id)
+    assert.equal(heard.has('degauss'), color, id)
+    // 120 Hz and its octave are present only while the coil decays.
+    const tone = (pcm: Float32Array, hz: number) => {
+      let a = 0, b = 0
+      pcm.forEach((x, i) => { a += x * Math.cos(2 * Math.PI * hz * i / effectRate); b += x * Math.sin(2 * Math.PI * hz * i / effectRate) })
+      return 2 * Math.hypot(a, b) / pcm.length
+    }
+    const start = tone(window(on, .1, .3), 120), settled = tone(window(on, 1.3, 1.5), 120)
+    if (color) assert.ok(start > .02 && settled < start / 20, id + ' ' + start + ' ' + settled)
+    else assert.ok(start < .003, id + ' ' + start)
+    const crackle = rms(window(on, color ? .6 : .4, 1.3))
+    assert.ok(crackle > .007 && crackle < .04, id + ' static ' + crackle)
+    const off = hardwareBuffer(id, 'crt-off', 0, take)
+    for (const pcm of [on, off]) assert.ok(peak(pcm) <= .421 && pcm[0] === 0 && pcm.at(-1) === 0, id)
+    assert.ok(rms(off) < crackle, id)
+  }
+  // The Osborne 1 technical manual lists convection cooling and no fan.
+  const switched = new Set<Take>()
+  hardwareBuffer('osborne-1', 'power-on', 0, name => { switched.add(name); return take(name) })
+  assert.ok(!switched.has('pcFan'))
+})
+
 test('Disk reads have only spindle sound and seeks carry direction and distance', () => {
   for (const id of ['pdp-11','altair-8800','apple-ii','osborne-1','c64']) {
     const spin = hardwareBuffer(id, 'read', 0, take)

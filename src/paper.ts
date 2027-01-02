@@ -79,8 +79,6 @@ export class Paper {
       this.feed()
     } else if (code === 13) {
       this.column = 0
-    } else if (code === 8) {
-      this.column = Math.max(0, this.column - 1)
     } else if (advancesCarriage(code)) {
       // Delay a margin wrap until the next printable character, so an
       // explicit newline immediately after column 72 never doubles the feed.
@@ -92,11 +90,13 @@ export class Paper {
         this.column += code === 9 ? 8 - (this.column % 8) : 1
         this.lines[last] = line.padEnd(this.column)
       } else {
+        // The type wheel has capitals only. The frame keeps its original bits.
+        if (code > 96 && code < 123) code -= 32
         this.lines[last] = line.slice(0, this.column) + String.fromCharCode(code) + line.slice(this.column + 1)
         this.column++
       }
     } else {
-      return // NUL, BEL, DEL and other non-printing controls
+      return // NUL, BEL, BS, DEL and other controls neither print nor move the carriage
     }
     this.revision++
   }
