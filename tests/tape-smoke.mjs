@@ -44,7 +44,7 @@ try {
     await click('aside [data-peripheral=tape]')
   }
   const select = (label) => page.selectOption('#tape-reel', { label })
-  await page.goto(process.env.H316_SITE || pathToFileURL('dist/index.html').href)
+  await page.goto((process.env.MUSEUM_SITE || pathToFileURL('dist/index.html').href) + '#h316')
   await tape()
   assert.ok(await page.isVisible('#model'))
   const stage = await page.locator('#model').boundingBox()

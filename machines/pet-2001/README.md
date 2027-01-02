@@ -1,6 +1,6 @@
 # Commodore PET 2001-8
 
-Open [Museum BASIC](https://andrewkirc.github.io/honeywell-316-simulator/#pet-2001/basic) in **Try it**, or choose [Moon moth](https://andrewkirc.github.io/honeywell-316-simulator/#pet-2001/program=basic-moon-moth) and press **Run BASIC**. Change a screen cell directly with `POKE 32768,1`. The top-left character becomes A. Use the cassette for `SAVE "TEST"`, `DIR` and `LOAD "TEST"`.
+Open [Museum BASIC](https://andrewkirc.github.io/3d-museum-of-computing/#pet-2001/basic) in **Try it**, or choose [Moon moth](https://andrewkirc.github.io/3d-museum-of-computing/#pet-2001/program=basic-moon-moth) and press **Run BASIC**. Change a screen cell directly with `POKE 32768,1`. The top-left character becomes A. Use the cassette for `SAVE "TEST"`, `DIR` and `LOAD "TEST"`.
 
 Three [BASIC listings](programs/basic.ts) accompany the eight assembly programs. The [language guide](../../docs/BASIC-LANGUAGE.md) and [hardware notes](../../docs/BASIC-HARDWARE.md) describe the interpreter, supported commands and differences from historical software.
 

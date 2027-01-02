@@ -68,5 +68,5 @@ export const catalog: Entry[] = order.map((id) => ({
   goal: guide[id].goal,
   instructions: guide[id].instructions,
   category: ['lunar', 'sonar', 'lab', 'game'].includes(id) ? 'Games' : 'Demos',
-  author: 'Honeywell 316 Simulator project',
+  author: '3D Museum of Computing project',
 }))

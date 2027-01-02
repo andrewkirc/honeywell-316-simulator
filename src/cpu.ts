@@ -1,6 +1,6 @@
 import { MagneticReel } from '../machines/h316/drive'
 
-/** Honeywell 316, one 4K core module, normal addressing. See CPU.md and BX47. */
+/** Honeywell 316, one 4K core module, normal addressing. See machines/h316/CPU.md and BX47. */
 const WORD = 0xffff,
   SIGN = 0x8000,
   MAG = SIGN - 1

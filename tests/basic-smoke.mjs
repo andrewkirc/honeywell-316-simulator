@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 import { openBrowser } from '../scripts/browser.mjs'
 const browser = await openBrowser()
-const site = process.env.MUSEUM_SITE || pathToFileURL('dist/gallery/index.html').href
+const site = process.env.MUSEUM_SITE || pathToFileURL('dist/index.html').href
 const problems = []
 
 async function run(width) {

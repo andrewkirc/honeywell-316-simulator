@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { pathToFileURL } from 'node:url'
 import { openBrowser } from '../scripts/browser.mjs'
 
-const site = process.env.MUSEUM_SITE || pathToFileURL('dist/gallery/index.html').href
+const site = process.env.MUSEUM_SITE || pathToFileURL('dist/index.html').href
 const browser = await openBrowser()
 try {
   const errors = []

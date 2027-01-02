@@ -1,6 +1,6 @@
 # Apple II
 
-Open [Museum BASIC](https://andrewkirc.github.io/honeywell-316-simulator/#apple-ii/basic) in **Try it**, or choose [Ice giant](https://andrewkirc.github.io/honeywell-316-simulator/#apple-ii/program=basic-ice-giant) and press **Run BASIC**. Try `GR:COLOR=9:HLIN 5,34 AT 12`. Type `TEXT:HOME` to return. `PRINT PDL(0),PDL(1)` reads both paddles.
+Open [Museum BASIC](https://andrewkirc.github.io/3d-museum-of-computing/#apple-ii/basic) in **Try it**, or choose [Ice giant](https://andrewkirc.github.io/3d-museum-of-computing/#apple-ii/program=basic-ice-giant) and press **Run BASIC**. Try `GR:COLOR=9:HLIN 5,34 AT 12`. Type `TEXT:HOME` to return. `PRINT PDL(0),PDL(1)` reads both paddles.
 
 Three [BASIC listings](programs/basic.ts) accompany the eight assembly programs. The [language guide](../../docs/BASIC-LANGUAGE.md) and [hardware notes](../../docs/BASIC-HARDWARE.md) describe the interpreter, supported commands and differences from historical software.
 

@@ -27,7 +27,7 @@ try {
     await click('#pick')
     await page.locator('#list').getByRole('button', { name: text, exact: true }).click()
   }
-  await page.goto(pathToFileURL('dist/index.html').href)
+  await page.goto(pathToFileURL('dist/index.html').href + '#h316')
   await page.evaluate(() => document.fonts.ready)
   await waitFor('ready')
   assert.equal(await page.locator('#fallback').isVisible(), false)
@@ -250,12 +250,8 @@ try {
   await click('#guide')
   assert.ok(await page.isVisible('#guide-dialog'))
   await page.keyboard.press('Escape')
-  const repo = page.getByRole('link', { name: /GitHub repository/ })
-  assert.equal(await repo.getAttribute('href'), 'https://github.com/andrewkirc/honeywell-316-simulator')
-  assert.equal(await repo.getAttribute('target'), '_blank')
   for (const width of [320, 390, 715, 716, 800, 820, 1181, 1280, 1920]) {
     await page.setViewportSize({ width, height: 850 })
-    assert.ok(await repo.isVisible())
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
     const bar = await page.locator('.camera').boundingBox()
     const stage = await page.locator('#model').boundingBox()
@@ -281,7 +277,7 @@ try {
       return original.call(this, kind, ...opts)
     }
   })
-  await flat.goto(pathToFileURL('dist/index.html').href)
+  await flat.goto(pathToFileURL('dist/index.html').href + '#h316')
   await flat.locator('#poster').waitFor()
   await flat.click('#kitchen')
   await flat.waitForFunction(() => document.querySelector('#poster').naturalWidth > 0)

@@ -1,4 +1,4 @@
-// A release is a single HTML file. The gallery build puts its timestamp in
+// A release is a single HTML file. The build puts its timestamp in
 // the opening tag, before the catalog, fonts, 3D models and sounds.
 const parameter = 'museum-build'
 const interval = 5 * 60 * 1000

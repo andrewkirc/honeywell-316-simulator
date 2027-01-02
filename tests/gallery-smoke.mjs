@@ -80,11 +80,16 @@ try {
     await visible('#gallery[open]')
   }
 
+  // The museum opens on the collection. An address can name any computer.
   await page.goto(base)
+  await visible('#gallery[open]')
+  assert.equal(await page.title(), '3D Museum of Computing')
+  await page.goto('about:blank')
+  await page.goto(base + '#h316')
   await visible('#run')
   assert.equal(await page.getAttribute('#status', 'data-status'), 'ready')
   await hidden('#gallery')
-  assert.equal(await page.title(), 'Honeywell 316 Simulator · 3D Museum of Computing')
+  assert.equal(await page.title(), 'Honeywell 316 · 3D Museum of Computing')
   // Modify live state and leave an unassembled draft so a reload cannot pass unnoticed.
   const original = await page.textContent('#r0')
   await click('#lamps [data-action="bit0"]')
@@ -143,9 +148,13 @@ try {
   await visible('#gallery[open]')
   assert.equal(await page.title(), '3D Museum of Computing')
   const visitor = page.locator('#museum-guide')
-  const repo = 'https://github.com/andrewkirc/honeywell-316-simulator'
+  const source = page.locator('.gallery-top').getByRole('link', { name: /GitHub repository/ })
+  const repo = 'https://github.com/andrewkirc/3d-museum-of-computing'
   assert.equal(await visitor.locator('a').filter({ hasText: 'Project on GitHub' }).getAttribute('href'), repo)
   assert.equal(await visitor.locator('a').filter({ hasText: 'recording credits' }).getAttribute('href'), repo + '/blob/main/src/sounds/CREDITS.md')
+  assert.equal(await source.getAttribute('href'), repo)
+  assert.equal(await source.getAttribute('target'), '_blank')
+  assert.ok(await source.isVisible())
   await layout('grid')
   await (await homeLink('.gallery-top')).click()
   await checkList()
@@ -232,7 +241,7 @@ try {
     await layout('grid')
     await page.goto('about:blank')
   }
-  await page.goto(base + '#program=lunar')
+  await page.goto(base + '#h316/program=lunar')
   await visible('#run')
   assert.equal(await page.getAttribute('#status', 'data-status'), 'ready')
   assert.equal(await page.textContent('#title'), 'Lunar landing')

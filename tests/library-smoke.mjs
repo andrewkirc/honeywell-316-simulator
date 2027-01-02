@@ -11,7 +11,7 @@ try {
   page.on('request', (r) => {
     if (/^https?:/.test(r.url()) && !r.isNavigationRequest()) errors.push('Remote load ' + r.url())
   })
-  const base = process.env.H316_SITE || pathToFileURL('dist/index.html').href
+  const base = process.env.MUSEUM_SITE || pathToFileURL('dist/index.html').href
   const click = (selector) => page.locator(selector).click()
   const text = (selector) => page.locator(selector).textContent()
   const entry = (name) => page.locator('#entries').getByRole('button', { name, exact: true })
@@ -20,7 +20,7 @@ try {
   // Start with a fresh document, including when the simulator is running from disk.
   async function followShare(pattern) {
     const url = new URL(await page.inputValue('#share-url'))
-    assert.equal(url.origin + url.pathname, 'https://andrewkirc.github.io/honeywell-316-simulator/')
+    assert.equal(url.origin + url.pathname, 'https://andrewkirc.github.io/3d-museum-of-computing/')
     assert.match(url.hash, pattern)
     await page.goto('about:blank')
     await page.goto(new URL(url.hash, base).href)
@@ -39,7 +39,7 @@ try {
     assert.equal(await page.locator('.choice-keys button:enabled').count(), 0)
   }
 
-  await page.goto(base)
+  await page.goto(base + '#h316')
   await click('#browse')
   await click('#sleeve')
   await page.locator('#package-dialog[open] [data-medium=reel] .artifact').waitFor()
@@ -60,7 +60,7 @@ try {
   await click('#library-load')
   await play('003555', /SAFE LANDING/)
   await click('#share')
-  await followShare(/^#program=lunar$/)
+  await followShare(/^#h316\/program=lunar$/)
   assert.equal(await text('#title'), 'Lunar landing')
   await status('ready')
   assert.doesNotMatch(await text('#result'), /SAFE LANDING/)
@@ -107,7 +107,7 @@ try {
   await page.fill('#listing-notes', 'Check A in decimal.')
   await click('#store-listing')
   await click('#share-editor')
-  await followShare(/^#asm=1\./)
+  await followShare(/^#h316\/asm=1\./)
   await page.locator('#library-dialog[open]').waitFor()
   assert.equal(await text('#entry-title'), name)
   assert.equal(await text('.box-title'), name)

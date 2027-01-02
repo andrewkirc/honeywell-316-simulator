@@ -13,7 +13,7 @@ try {
   })
   page.on('pageerror', (err) => errors.push(err.message))
   page.setDefaultTimeout(8000)
-  const url = process.env.H316_SITE || pathToFileURL('dist/index.html').href
+  const url = (process.env.MUSEUM_SITE || pathToFileURL('dist/index.html').href) + '#h316'
   // Keep Chromium's real decoding, clock and audio graph. Simulate only the
   // iOS policy controls that Chromium cannot exercise with a touch viewport.
   await page.addInitScript(() => {

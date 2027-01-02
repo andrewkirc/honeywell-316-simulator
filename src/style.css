@@ -51,7 +51,7 @@ select {
   margin: 0;
 }
 button,
-.tools a {
+.gallery-tools a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -87,7 +87,7 @@ summary:focus-visible {
   outline-offset: 2px;
 }
 button:hover:not(:disabled),
-.tools a:hover {
+.gallery-tools a:hover {
   color: var(--red);
 }
 button svg,
@@ -151,13 +151,7 @@ header {
 .tools {
   gap: 12px;
 }
-.tools a {
-  color: inherit;
-  text-decoration: none;
-  margin-left: 8px;
-}
-.tools button,
-.tools a {
+.tools button {
   font-size: 14px;
   min-height: 36px;
   gap: 9px;
@@ -1422,11 +1416,6 @@ kbd {
   .tools {
     gap: 5px;
   }
-  .tools a {
-    width: 35px;
-    margin-left: 0;
-  }
-  .tools a span,
   .tools .separator {
     display: none;
   }
@@ -1543,8 +1532,7 @@ kbd {
   .camera .switchbar #book svg {
     display: block;
   }
-  .tools button,
-  .tools a {
+  .tools button {
     width: 30px;
   }
   nav button {

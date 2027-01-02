@@ -45,7 +45,7 @@
   .camera .switchbar .peripheral-menu button, #tty-tools button, #tty-mode { height: 40px }
   .workbench .wb-zoom button { height: 40px; min-width: 40px }
   .workbench .wb-hint :is([data-cmd=cable], [data-cmd=case], [data-cmd=media]), .cable-picker button { min-height: 40px }
-  .wb-top .wb-links button, body > header .tools :is(button, a) { min-height: 40px }
+  .wb-top .wb-links button, body > header .tools button { min-height: 40px }
 
   .micro .language-mode button, .micro-bar button, .micro-expanded button.plain, .terminal-select button,
   .try-page .program-browse, .try-meta .plain, .wb-device button, .wb-link, .wb-page .plain, .wb-page .outline,

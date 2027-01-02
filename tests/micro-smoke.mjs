@@ -3,7 +3,7 @@ import { pathToFileURL } from 'node:url'
 import { openBrowser } from '../scripts/browser.mjs'
 import { readFile } from 'node:fs/promises'
 
-const base = process.env.MUSEUM_SITE || pathToFileURL('dist/gallery/index.html').href
+const base = process.env.MUSEUM_SITE || pathToFileURL('dist/index.html').href
 const browser = await openBrowser()
 const errors = []
 const systems = [

@@ -16,7 +16,7 @@
 .museum-update button { width: 32px; height: 32px; flex: none }
 @media (max-width: 490px) {
   body > header { padding-inline: 10px; gap: 5px }
-  #guide, .tools button, .tools a { width: clamp(30px, 8vw, 35px) }
+  #guide, .tools button { width: clamp(30px, 8vw, 35px) }
 }
 body:has(#gallery[open]) { overflow: hidden }
 #gallery, #guest-console {
@@ -58,19 +58,25 @@ body:has(#gallery[open]) { overflow: hidden }
 .museum-name:hover { color: #b43921 }
 .museum-name svg { width: 1.34em; height: 1.07em; color: #b43921 }
 @media (max-width: 490px) {
-  .museum-name { font-size: clamp(16px, 5vw, 22px) }
-  header .museum-name, .wb-top .museum-name { font-size: clamp(16px, 5vw - 2px, 22px) }
+  .museum-name { font-size: clamp(16px, 5vw - 2px, 22px) }
   .gallery-top .gallery-wrap { gap: 8px }
 }
 @media (max-width: 355px) {
-  header .museum-name, .wb-top .museum-name { font-size: 18px }
+  .museum-name { font-size: 18px }
 }
 .gallery-top, body > header, .wb-top { position: sticky; top: 0; z-index: 3 }
 .wb-top { background: var(--paper) }
 #gallery { scroll-padding-top: clamp(68px, 7vw, 90px) }
 html, .workbench { scroll-padding-top: 62px }
-#gallery-guide { font-size: clamp(14px, 1.42vw, 17px); min-height: 42px }
-#gallery-guide svg { width: 1.3em; height: 1.3em }
+.gallery-tools { display: flex; align-items: center; gap: clamp(12px, 2vw, 24px); flex: none }
+.gallery-tools > * { font-size: clamp(14px, 1.42vw, 17px); min-height: 42px }
+.gallery-tools a { color: inherit; text-decoration: none }
+.gallery-tools svg { width: 1.3em; height: 1.3em }
+@media (max-width: 490px) {
+  .gallery-tools { gap: 4px }
+  .gallery-tools a { width: 38px }
+  .gallery-tools a span { display: none }
+}
 .gallery-content { padding-block: clamp(28px, 3vw, 42px) 56px }
 .gallery-heading {
   display: grid;

@@ -8,7 +8,7 @@ const browser = await openBrowser()
 const errors = []
 try {
   for (const [route, title, extension] of [
-    ['#library', 'Lunar landing', '.tap'],
+    ['#h316/library', 'Lunar landing', '.tap'],
     ['#pdp8e/library', 'Vault 8', '.dt'],
     ['#altair-8800/library', 'Dock 9', '.dsk'],
   ]) {
@@ -19,7 +19,7 @@ try {
       page.on('request', request => { if (/^https?:/.test(request.url())) errors.push(request.url()) })
       await page.context().setOffline(true)
     }
-    const honeywell = route === '#library'
+    const honeywell = route === '#h316/library'
     const bench = page.locator('.workbench[open]')
     const drive = page.locator('#drive-dialog[open]')
     const files = page.locator('#drive-files')

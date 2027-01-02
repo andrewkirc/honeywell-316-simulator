@@ -23,7 +23,7 @@ function fragment(value: unknown) {
 }
 
 test('Pages shares the live project path while local files and development use the public site', () => {
-  const site = 'https://andrewkirc.github.io/honeywell-316-simulator/'
+  const site = 'https://andrewkirc.github.io/3d-museum-of-computing/'
   const moved = 'https://andrewkirc.github.io/another-name/'
   assert.equal(shareSite(new URL(site + '?v=2#library')), site)
   assert.equal(shareSite(new URL(moved + 'index.html?test#asm=1.sample')), moved)
@@ -36,8 +36,8 @@ test('Every built-in has a unique, short link to its original listing', () => {
   assert.deepEqual(catalog.map((item) => item.id).sort(), Object.keys(library).sort())
   for (const entry of catalog) {
     const url = new URL(shareLink(entry))
-    assert.equal(url.href, 'https://andrewkirc.github.io/honeywell-316-simulator/#program=' + entry.id)
-    assert.deepEqual(readLink(url.hash), entry)
+    assert.equal(url.href, 'https://andrewkirc.github.io/3d-museum-of-computing/#h316/program=' + entry.id)
+    assert.deepEqual(readLink(url.hash.replace('h316/', '')), entry)
     assert.equal(entry.source, library[entry.id!].source)
   }
   assert.throws(() => readLink('#program=unknown'))
@@ -47,8 +47,8 @@ test('Every built-in has a unique, short link to its original listing', () => {
 test('Custom links preserve Unicode, source whitespace and notes in a URL-safe fragment', () => {
   const url = new URL(shareLink(personal(listing, 'Saved')))
   assert.equal(url.search, '')
-  assert.match(url.hash, /^#asm=1\.[a-zA-Z0-9_-]+$/)
-  assert.deepEqual(readLink(url.hash), personal(listing, 'Shared'))
+  assert.match(url.hash, /^#h316\/asm=1\.[a-zA-Z0-9_-]+$/)
+  assert.deepEqual(readLink(url.hash.replace('h316/', '')), personal(listing, 'Shared'))
 })
 
 test('Built-in ids and source listings share the same machine-specific prefix', () => {

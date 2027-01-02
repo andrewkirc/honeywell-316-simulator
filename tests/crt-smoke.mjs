@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { pathToFileURL } from 'node:url'
 import { openBrowser } from '../scripts/browser.mjs'
 
-const site = process.env.MUSEUM_SITE || pathToFileURL('dist/gallery/index.html').href
+const site = process.env.MUSEUM_SITE || pathToFileURL('dist/index.html').href
 const browser = await openBrowser()
 const errors = []
 try {
@@ -109,7 +109,7 @@ try {
   for (const [id, text] of [['altair-8800','8080 READY'], ['pdp8e','HELLO FROM THE PDP-8/E!'], ['h316','HELLO FROM THE H316!']]) {
     const h = id === 'h316'
     const root = h ? page.locator('aside') : bench
-    await page.goto(site + (h ? '#program=tty' : '#' + id + '/program=hello'))
+    await page.goto(site + (h ? '#h316/program=tty' : '#' + id + '/program=hello'))
     if (h) await page.click('#library-load')
     await root.locator(h ? '[data-tab=peripherals]' : '[data-cmd=peripherals]').tap()
     await root.locator('[data-peripheral=crt]').tap()

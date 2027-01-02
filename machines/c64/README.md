@@ -1,6 +1,6 @@
 # Commodore 64
 
-Open [Museum BASIC](https://andrewkirc.github.io/honeywell-316-simulator/#c64/basic) in **Try it**, or choose [Neon twist](https://andrewkirc.github.io/honeywell-316-simulator/#c64/program=basic-neon-twist) and press **Run BASIC**. Try `POKE 53280,2:POKE 53281,0` for a red border and black screen. Sprite stamp draws three copies from the same pattern in RAM.
+Open [Museum BASIC](https://andrewkirc.github.io/3d-museum-of-computing/#c64/basic) in **Try it**, or choose [Neon twist](https://andrewkirc.github.io/3d-museum-of-computing/#c64/program=basic-neon-twist) and press **Run BASIC**. Try `POKE 53280,2:POKE 53281,0` for a red border and black screen. Sprite stamp draws three copies from the same pattern in RAM.
 
 Three [BASIC listings](programs/basic.ts) accompany the eight assembly programs. The [language guide](../../docs/BASIC-LANGUAGE.md) and [hardware notes](../../docs/BASIC-HARDWARE.md) describe the interpreter, supported commands and differences from historical software.
 

@@ -67,7 +67,7 @@ export function soundGuide(guide: HTMLElement, machine: string, player: Mechanic
     buttons.append(button)
   }
   const link = document.createElement('a')
-  link.href = 'https://github.com/andrewkirc/honeywell-316-simulator/blob/main/src/sounds/CREDITS.md'
+  link.href = 'https://github.com/andrewkirc/3d-museum-of-computing/blob/main/src/sounds/CREDITS.md'
   link.target = '_blank'
   link.rel = 'noopener noreferrer'
   link.textContent = 'Recording credits and sources'

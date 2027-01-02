@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { pathToFileURL } from 'node:url'
 import { openBrowser } from '../scripts/browser.mjs'
 
-const base = process.env.MUSEUM_SITE || pathToFileURL('dist/gallery/index.html').href
+const base = process.env.MUSEUM_SITE || pathToFileURL('dist/index.html').href
 const browser = await openBrowser()
 const errors = []
 try {
@@ -30,7 +30,7 @@ try {
     const controls = h ? page.locator('.camera') : bench.locator('.wb-views')
     const menuButton = controls.locator('.peripheral-toggle')
     const status = page.locator((h ? '.stage' : '.workbench[open]') + ' [data-drive-status]')
-    await page.goto(base + (h ? '#drive' : '#' + id + '/drive'))
+    await page.goto(base + '#' + id + '/drive')
     await dialog.waitFor()
     await preview.waitFor()
     await ready()

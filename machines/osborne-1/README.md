@@ -1,6 +1,6 @@
 # Osborne 1 · 1981
 
-Open [Museum BASIC](https://andrewkirc.github.io/honeywell-316-simulator/#osborne-1/basic) in **Try it**, or choose [Terminal bloom](https://andrewkirc.github.io/honeywell-316-simulator/#osborne-1/program=basic-terminal-bloom) and press **Run BASIC**. Try `CLS:LOCATE 7,10:PRINT "OFFICE"` and use `SAVE "B:MYFILE"` to keep your listing on the mounted work disk.
+Open [Museum BASIC](https://andrewkirc.github.io/3d-museum-of-computing/#osborne-1/basic) in **Try it**, or choose [Terminal bloom](https://andrewkirc.github.io/3d-museum-of-computing/#osborne-1/program=basic-terminal-bloom) and press **Run BASIC**. Try `CLS:LOCATE 7,10:PRINT "OFFICE"` and use `SAVE "B:MYFILE"` to keep your listing on the mounted work disk.
 
 Three [BASIC listings](programs/basic.ts) accompany the eight assembly programs. The [language guide](../../docs/BASIC-LANGUAGE.md) and [hardware notes](../../docs/BASIC-HARDWARE.md) describe the interpreter, supported commands and differences from historical software.
 

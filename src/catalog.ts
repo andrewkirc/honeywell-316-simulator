@@ -42,7 +42,7 @@ const maxEncoded = 4 * Math.ceil(maxLinkBytes / 3)
 export function shareSite(page: Pick<Location, 'origin' | 'pathname'> | undefined = globalThis.location) {
   if (page?.origin === 'https://andrewkirc.github.io' && /^\/[\w.-]+\/(?:index\.html)?$/.test(page.pathname))
     return page.origin + page.pathname.replace(/index\.html$/, '')
-  return 'https://andrewkirc.github.io/honeywell-316-simulator/'
+  return 'https://andrewkirc.github.io/3d-museum-of-computing/'
 }
 
 // Only copy the text fields and a recognized language. Imported data cannot select a built-in
@@ -86,8 +86,7 @@ export function updateShelf(storage: Pick<Storage, 'getItem' | 'setItem'>, title
 }
 
 export function shareLink(entry: LibraryEntry, machine = 'h316') {
-  const prefix = machine === 'h316' ? '#' : '#' + machine + '/'
-  return shareSite() + prefix + (entry.id ? 'program=' + entry.id : shareSource(entry))
+  return shareSite() + '#' + machine + '/' + (entry.id ? 'program=' + entry.id : shareSource(entry))
 }
 
 export function shareSource(entry: Listing) {

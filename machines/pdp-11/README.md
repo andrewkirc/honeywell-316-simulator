@@ -1,6 +1,6 @@
 # DEC PDP-11/40 and Sixth Edition UNIX
 
-[Open the computer](https://andrewkirc.github.io/honeywell-316-simulator/#pdp-11/history) · [Boot UNIX](https://andrewkirc.github.io/honeywell-316-simulator/#pdp-11/program=unix) · [Assembly listings](programs/index.ts) · [Disk controls](https://andrewkirc.github.io/honeywell-316-simulator/#pdp-11/drive)
+[Open the computer](https://andrewkirc.github.io/3d-museum-of-computing/#pdp-11/history) · [Boot UNIX](https://andrewkirc.github.io/3d-museum-of-computing/#pdp-11/program=unix) · [Assembly listings](programs/index.ts) · [Disk controls](https://andrewkirc.github.io/3d-museum-of-computing/#pdp-11/drive)
 
 ![PDP-11/40, RK05, ADM-3A and ASR-33 running UNIX](../../docs/pdp-11.png)
 

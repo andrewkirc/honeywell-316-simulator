@@ -3,7 +3,7 @@ import { pathToFileURL } from 'node:url'
 import { openBrowser } from '../scripts/browser.mjs'
 
 const browser = await openBrowser()
-const base = process.env.MUSEUM_SITE || pathToFileURL('dist/gallery/index.html').href
+const base = process.env.MUSEUM_SITE || pathToFileURL('dist/index.html').href
 try {
   for (const mobile of [false, true]) {
     const errors = []

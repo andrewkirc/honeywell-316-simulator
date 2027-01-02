@@ -76,7 +76,7 @@ Explicit prefixes `0o` or `'`, `0d` and `0x` select octal, decimal and hexadecim
 
 ## Teletype example
 
-For the magnetic tape controller at device 10 octal, see [Honeywell reel instructions and a write/read example](machines/h316/DRIVE.md). The following transfers use the teletype on device 04.
+For the magnetic tape controller at device 10 octal, see [Honeywell reel instructions and a write/read example](DRIVE.md). The following transfers use the teletype on device 04.
 
 Output is ready at reset. `OCP 104` selects output and `OCP 4` selects input. `SKS 4` skips when ready and `SKS 104` skips when idle. `OTA 4` appends the low seven bits of A to the output buffer. `INA 4` ORs one queued byte into A. `INA 1004` clears A first. A successful transfer skips the next instruction, so a retry jump can follow the I/O instruction.
 
@@ -112,7 +112,7 @@ Each byte of a `.tap` file is a frame, in feed order, with no header. Channel 1 
 
 ## Integrating the processor
 
-`H316`, `assemble`, `disassemble` and `oct` are exported by [src/cpu.ts](src/cpu.ts). An assembled image has a map of addresses to words, an entry address and a dictionary of uppercase labels. The example executes at most 1,000 instructions even if the source contains an endless loop.
+`H316`, `assemble`, `disassemble` and `oct` are exported by [src/cpu.ts](../../src/cpu.ts). An assembled image has a map of addresses to words, an entry address and a dictionary of uppercase labels. The example executes at most 1,000 instructions even if the source contains an endless loop.
 
 ~~~ts
 import { H316, assemble, oct } from './src/cpu'

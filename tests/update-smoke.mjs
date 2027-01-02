@@ -3,10 +3,10 @@ import { readFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 import { openBrowser } from '../scripts/browser.mjs'
 
-const file = 'dist/gallery/index.html'
+const file = 'dist/index.html'
 const current = await readFile(file)
 const build = current.subarray(0, 512).toString().match(/data-museum-build="(\d{13})"/)?.[1]
-assert.ok(build, 'Build the gallery first with npm run build:gallery')
+assert.ok(build, 'Build the museum first with npm run build')
 const older = String(Number(build) - 60000)
 const stale = Buffer.from(current)
 stale.write(older, stale.indexOf(build))

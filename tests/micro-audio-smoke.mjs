@@ -4,7 +4,7 @@ import { openBrowser } from '../scripts/browser.mjs'
 
 // Observe real Web Audio buffers and oscillators on the gallery's touch
 // surface. The 3D renderer is intentionally absent from this test.
-const site = process.env.MUSEUM_SITE || pathToFileURL('dist/gallery/index.html').href
+const site = process.env.MUSEUM_SITE || pathToFileURL('dist/index.html').href
 const browser = await openBrowser()
 try {
   const errors = []

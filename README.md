@@ -1,16 +1,16 @@
 # 3D Museum of Computing
 
-**[Visit the museum](https://andrewkirc.github.io/honeywell-316-simulator/)** · [Operate the Honeywell 316](https://andrewkirc.github.io/honeywell-316-simulator/#h316) · [Browse programs](https://andrewkirc.github.io/honeywell-316-simulator/#library) · [Play a game](https://andrewkirc.github.io/honeywell-316-simulator/#games)
+**[Visit the museum](https://andrewkirc.github.io/3d-museum-of-computing/)** · [Boot UNIX](https://andrewkirc.github.io/3d-museum-of-computing/#pdp-11/program=unix) · [Write BASIC](https://andrewkirc.github.io/3d-museum-of-computing/#apple-ii/basic) · [Land on the moon](https://andrewkirc.github.io/3d-museum-of-computing/#h316/program=lunar)
 
 Explore nine working computers from 1969 to 1982. Operate front-panel switches, punch paper tape, play a game on a color CRT, or edit assembly and follow the processor one instruction at a time. The models, software, sounds and historical notes run locally in your browser.
 
 ![Nine computers in the searchable museum gallery](docs/gallery.png)
 
-**[Download the offline museum](https://github.com/andrewkirc/honeywell-316-simulator/raw/refs/heads/gh-pages/index.html)** and open the saved HTML in a modern browser. The [standalone H316 edition](https://github.com/andrewkirc/honeywell-316-simulator/raw/refs/heads/main/dist/index.html) opens directly at the console. Both include the gallery. No installation, account or server is needed.
+**[Download the offline museum](https://github.com/andrewkirc/3d-museum-of-computing/raw/refs/heads/gh-pages/index.html)** and open the saved HTML in a modern browser. It opens on the gallery. No installation, account or server is needed.
 
 ## Explore the collection
 
-Select **3D Museum of Computing** in the top bar to return to the [computer list](https://andrewkirc.github.io/honeywell-316-simulator/#gallery/list). Use the layout buttons to switch between model portraits and a compact list. The gallery remembers your choice when browser storage is available. The title link opens the list without changing that preference.
+Select **3D Museum of Computing** in the top bar to return to the [computer list](https://andrewkirc.github.io/3d-museum-of-computing/#gallery/list). Use the layout buttons to switch between model portraits and a compact list. The gallery remembers your choice when browser storage is available. The title link opens the list without changing that preference.
 
 The browser’s **Back** button also returns from a computer to the gallery, at the same place in the list. **Escape** closes an open window first, then leaves an idle computer. While a program runs or you type into a computer, Escape stays with it. The Apple II, Osborne 1 and ADM-3A receive it as their ESC key. The address follows the **History** tab, so you can bookmark a story.
 
@@ -22,25 +22,25 @@ Choose a computer in either gallery layout to open its **History** tab. Each sto
 
 The gallery’s **Programs** and **Peripherals** shortcuts open those tools directly. Each computer has its own listings, saved programs and compatible media. Opening the gallery pauses the processor and active transfers. The built-in computers keep registers, memory, paper, mounted media and editor drafts until you close or reload the page. The browser asks before closing when a draft or a changed disk has no saved copy. Choose **Resume** to continue a suspended transfer.
 
-| Simulator | Try it | Programs and media |
+| Computer | Try it | Programs and media |
 | --- | --- | --- |
-| [Honeywell 316](#operate-the-honeywell-316) | [Land on the moon](https://andrewkirc.github.io/honeywell-316-simulator/#program=lunar) or try the Kitchen Computer | [16-bit listings](machines/h316/programs) and [H316 reels](machines/h316/tapes) |
-| [DEC PDP-8/E manual](machines/pdp8e/README.md) | [Crack Vault 8](https://andrewkirc.github.io/honeywell-316-simulator/#pdp8e/program=vault) with the octal digits 0–7 | [Eight 12-bit listings](machines/pdp8e/programs) and [RIM and text reels](machines/pdp8e/tapes) |
-| [DEC PDP-11/40](machines/pdp-11/README.md) | [Boot Sixth Edition UNIX](https://andrewkirc.github.io/honeywell-316-simulator/#pdp-11/program=unix) and run a shell pipeline | [Eight PDP-11 listings](machines/pdp-11/programs), [absolute tapes](machines/pdp-11/tapes) and a [system disk](machines/pdp-11/disks) |
-| [Altair 8800 manual](machines/altair-8800/README.md) | [Play Dock 9](https://andrewkirc.github.io/honeywell-316-simulator/#altair-8800/program=game) against the 8080 | [Seven 8-bit listings](machines/altair-8800/programs) and [Intel HEX and text reels](machines/altair-8800/tapes) |
-| [IMSAI 8080 manual](machines/imsai-8080/README.md) | [Orbit Saturn](https://andrewkirc.github.io/honeywell-316-simulator/#imsai-8080/program=hello) or solve [Night shift](https://andrewkirc.github.io/honeywell-316-simulator/#imsai-8080/program=game) on the CRT | [Seven 8080 listings](machines/imsai-8080/programs) and [three paper tapes](machines/imsai-8080/tapes) |
-| [Commodore PET 2001](machines/pet-2001/README.md) | [Feed the fish](https://andrewkirc.github.io/honeywell-316-simulator/#pet-2001/program=lagoon) with F, then lift the hood | [Eight 6502 listings](machines/pet-2001/programs) on the integrated cassette |
-| [Apple II](machines/apple-ii/README.md) | [Draw with two paddles](https://andrewkirc.github.io/honeywell-316-simulator/#apple-ii/program=paint) in Tile studio | [Eight 6502 listings](machines/apple-ii/programs) and Disk II |
-| [Osborne 1](machines/osborne-1/README.md) | [Write a note to drive B](https://andrewkirc.github.io/honeywell-316-simulator/#osborne-1/program=pouch) and pack the keyboard into the case | [Eight Z80 listings](machines/osborne-1/programs) and two floppy drives |
-| [Commodore 64](machines/c64/README.md) | [Flash a lighthouse](https://andrewkirc.github.io/honeywell-316-simulator/#c64/program=hello) with the joystick button | [Eight 6510 listings](machines/c64/programs) and a 1541 drive |
+| [Honeywell 316](machines/h316/README.md) | [Land on the moon](https://andrewkirc.github.io/3d-museum-of-computing/#h316/program=lunar) or try the Kitchen Computer | [16-bit listings](machines/h316/programs) and [H316 reels](machines/h316/tapes) |
+| [DEC PDP-8/E manual](machines/pdp8e/README.md) | [Crack Vault 8](https://andrewkirc.github.io/3d-museum-of-computing/#pdp8e/program=vault) with the octal digits 0–7 | [Eight 12-bit listings](machines/pdp8e/programs) and [RIM and text reels](machines/pdp8e/tapes) |
+| [DEC PDP-11/40](machines/pdp-11/README.md) | [Boot Sixth Edition UNIX](https://andrewkirc.github.io/3d-museum-of-computing/#pdp-11/program=unix) and run a shell pipeline | [Eight PDP-11 listings](machines/pdp-11/programs), [absolute tapes](machines/pdp-11/tapes) and a [system disk](machines/pdp-11/disks) |
+| [Altair 8800 manual](machines/altair-8800/README.md) | [Play Dock 9](https://andrewkirc.github.io/3d-museum-of-computing/#altair-8800/program=game) against the 8080 | [Seven 8-bit listings](machines/altair-8800/programs) and [Intel HEX and text reels](machines/altair-8800/tapes) |
+| [IMSAI 8080 manual](machines/imsai-8080/README.md) | [Orbit Saturn](https://andrewkirc.github.io/3d-museum-of-computing/#imsai-8080/program=hello) or solve [Night shift](https://andrewkirc.github.io/3d-museum-of-computing/#imsai-8080/program=game) on the CRT | [Seven 8080 listings](machines/imsai-8080/programs) and [three paper tapes](machines/imsai-8080/tapes) |
+| [Commodore PET 2001](machines/pet-2001/README.md) | [Feed the fish](https://andrewkirc.github.io/3d-museum-of-computing/#pet-2001/program=lagoon) with F, then lift the hood | [Eight 6502 listings](machines/pet-2001/programs) on the integrated cassette |
+| [Apple II](machines/apple-ii/README.md) | [Draw with two paddles](https://andrewkirc.github.io/3d-museum-of-computing/#apple-ii/program=paint) in Tile studio | [Eight 6502 listings](machines/apple-ii/programs) and Disk II |
+| [Osborne 1](machines/osborne-1/README.md) | [Write a note to drive B](https://andrewkirc.github.io/3d-museum-of-computing/#osborne-1/program=pouch) and pack the keyboard into the case | [Eight Z80 listings](machines/osborne-1/programs) and two floppy drives |
+| [Commodore 64](machines/c64/README.md) | [Flash a lighthouse](https://andrewkirc.github.io/3d-museum-of-computing/#c64/program=hello) with the joystick button | [Eight 6510 listings](machines/c64/programs) and a 1541 drive |
 
-To open the gallery by default, run `npm run build:gallery` and open or copy `dist/gallery/index.html`. The normal `npm run build` produces `dist/index.html` with the simulator first. Run that command before the gallery build if you want both files. Each edition works on its own, including from disk. Both honor existing program and library links.
+To build the museum yourself, run `npm run build` and open or copy `dist/index.html`. The single file works on its own, including from disk. Add an exhibit’s address, such as `#pdp-11` or `#h316`, to open that computer directly.
 
 To [contribute a computer](CONTRIBUTING.md), run `npm run new:machine -- my-computer` for a display exhibit. Add `--console` after the ID to start with a working four-bit example and tests. The gallery discovers the folder at build time. Posters, 3D models and illustrated program covers can come later.
 
 ## Boot UNIX on the PDP-11/40
 
-[Open the 11/40](https://andrewkirc.github.io/honeywell-316-simulator/#pdp-11/program=unix) and select **Run program**. Use the **rkunix** shortcut at the @ prompt and **root** at login. When # appears, type **banner unix** and press Return. Try **ls /bin | wc** or choose **Try a command**. **Backspace** sends `#`, the erase character of 1975. **Interrupt** and **End input (Ctrl-D)** are beside the screen. On a small display, **Text** enlarges the characters.
+[Open the 11/40](https://andrewkirc.github.io/3d-museum-of-computing/#pdp-11/program=unix) and select **Run program**. Use the **rkunix** shortcut at the @ prompt and **root** at login. When # appears, type **banner unix** and press Return. Try **ls /bin | wc** or choose **Try a command**. **Backspace** sends `#`, the erase character of 1975. **Interrupt** and **End input (Ctrl-D)** are beside the screen. On a small display, **Text** enlarges the characters.
 
 [![Sixth Edition UNIX running on the PDP-11/40](docs/pdp-11.png)](machines/pdp-11/README.md)
 
@@ -50,7 +50,7 @@ This product includes software developed or owned by Caldera International, Inc.
 
 ## Write a BASIC program
 
-Choose **Try it → BASIC** on the [PET 2001](https://andrewkirc.github.io/honeywell-316-simulator/#pet-2001/basic), [Apple II](https://andrewkirc.github.io/honeywell-316-simulator/#apple-ii/basic), [Osborne 1](https://andrewkirc.github.io/honeywell-316-simulator/#osborne-1/basic) or [Commodore 64](https://andrewkirc.github.io/honeywell-316-simulator/#c64/basic). Type `PRINT 6*7` and press Return. The computer should print 42. Try a numbered program next. Enter these lines one at a time or paste the whole listing into **Edit**.
+Choose **Try it → BASIC** on the [PET 2001](https://andrewkirc.github.io/3d-museum-of-computing/#pet-2001/basic), [Apple II](https://andrewkirc.github.io/3d-museum-of-computing/#apple-ii/basic), [Osborne 1](https://andrewkirc.github.io/3d-museum-of-computing/#osborne-1/basic) or [Commodore 64](https://andrewkirc.github.io/3d-museum-of-computing/#c64/basic). Type `PRINT 6*7` and press Return. The computer should print 42. Try a numbered program next. Enter these lines one at a time or paste the whole listing into **Edit**.
 
 ~~~basic
 10 INPUT "YOUR NAME";N$
@@ -61,9 +61,9 @@ Choose **Try it → BASIC** on the [PET 2001](https://andrewkirc.github.io/honey
 
 Choose **Run BASIC** and enter your name. Type `LIST` to read the program or `30 PRINT I;N$` to change a line. Enter a line number alone to remove it. **Break** interrupts a loop and `CONT` resumes it. The assembly and BASIC workspaces keep their own RAM and drafts. Choose **Workbench → Memory** to inspect the active screen RAM. **Debugger** returns to assembly.
 
-[![Drawing Ice giant in Museum BASIC on the Apple II](docs/basic.png)](https://andrewkirc.github.io/honeywell-316-simulator/#apple-ii/program=basic-ice-giant)
+[![Drawing Ice giant in Museum BASIC on the Apple II](docs/basic.png)](https://andrewkirc.github.io/3d-museum-of-computing/#apple-ii/program=basic-ice-giant)
 
-- Pick one of twelve **BASIC examples** or search for BASIC in **Browse programs**. Try [Moon moth](https://andrewkirc.github.io/honeywell-316-simulator/#pet-2001/program=basic-moon-moth), [Ice giant](https://andrewkirc.github.io/honeywell-316-simulator/#apple-ii/program=basic-ice-giant), [Terminal bloom](https://andrewkirc.github.io/honeywell-316-simulator/#osborne-1/program=basic-terminal-bloom) or [Neon twist](https://andrewkirc.github.io/honeywell-316-simulator/#c64/program=basic-neon-twist).
+- Pick one of twelve **BASIC examples** or search for BASIC in **Browse programs**. Try [Moon moth](https://andrewkirc.github.io/3d-museum-of-computing/#pet-2001/program=basic-moon-moth), [Ice giant](https://andrewkirc.github.io/3d-museum-of-computing/#apple-ii/program=basic-ice-giant), [Terminal bloom](https://andrewkirc.github.io/3d-museum-of-computing/#osborne-1/program=basic-terminal-bloom) or [Neon twist](https://andrewkirc.github.io/3d-museum-of-computing/#c64/program=basic-neon-twist).
 - Save to the browser library, download a plain-text **.bas** file, or share a link. Shared code opens for review. Use **Open .bas** in the BASIC editor to bring back an exported file.
 - Use `SAVE "DEMO"`, `DIR` and `LOAD "DEMO"` at the prompt. SAVE appends a copy on the selected medium. LOAD reads the newest matching copy. On the Osborne try `SAVE "B:DEMO"` to use the work disk. Save the image to keep your media after closing the page.
 
@@ -71,7 +71,7 @@ Choose **Run BASIC** and enter your name. Type `LIST` to read the program or `30
 
 ## Personal computers and the Osborne portable
 
-[![PET 2001 running Moonlit lagoon](docs/pet-2001.png)](https://andrewkirc.github.io/honeywell-316-simulator/#pet-2001/history)
+[![PET 2001 running Moonlit lagoon](docs/pet-2001.png)](https://andrewkirc.github.io/3d-museum-of-computing/#pet-2001/history)
 
 **Try it** starts with an original, editable assembly listing. Choose **Run program**. The physical screen and the enlarged display show the same video memory. Tap a key on the model or use the keyboard field. **Read screen text** provides a transcript of character output. Graphics can also appear without text. If the browser cannot draw the 3D scene, all four screens and the software controls still work.
 
@@ -109,31 +109,11 @@ Press **Run program** for the greeting, then **Setup** to see the computer along
 
 Both machines run whole instructions at adjustable teaching speeds. The display samples lamp states and the printer can run at ten characters per second or fast. The models approximate the hardware and peripheral timing. Both include a removable drive. Commercial software and operating systems are outside the collection. The machine manuals cover exact device choices, instructions, assembler syntax and limitations.
 
-## Operate the Honeywell 316
-
-Use the 16 switches, step through assembly in core memory, or plan dinner on the Kitchen Computer. Rotate with a finger or mouse and pinch or scroll to zoom. If WebGL 2 is unavailable, a still view appears and the console, memory and editor remain usable.
-
-![Kitchen Computer with a menu selected and the ASR-33 beside it](docs/installation.png)
-
-### First two minutes
-
-1. In **Try it**, press **Run program** on the loaded Light chaser. The yellow lights display A. Press sense switch **1** to reverse the pattern. Pause and use **Workbench → Debugger → Step** to follow the machine one instruction at a time.
-2. Click **Panel** to move the camera to the controls. Select a register, then press any of the 16 data keys. The leftmost key toggles bit 1. Use the black lamp bank in the sidebar for the same operation. **Restart** restores the original program and data. With the panel in view, the sidebar also has **Master clear**, **Fetch/Store** and **P + 1**. Master clear sets P to 0000, so press **Restart** before running the program again.
-3. Click the program title to load another example. Run **Fibonacci sequence** repeatedly for the next term or try **Guess the number**. The game chooses a secret from 1 to 63. Enter decimal guesses or key them into A. With each reply, cut the remaining range in half to win in at most six guesses.
-4. Switch to **Kitchen Computer**. Pick an entrée and press **Run**. Choose **View menu & recipe** for a readable recipe or **Cookbook** to see the index card on the counter. The eight recipes each serve four.
-5. Try **Teletype greeting**. Press **Run** and watch the printer. To change the greeting, edit the TEXT line in **Editor**, choose **Assemble & load** and press **Run**.
-6. For a two-way test, choose **Teletype echo** and press **Run**. Type on the model or your own keyboard. The processor reads the keys and sends each character back to the printer. Return ends the line.
-7. Open **Peripherals → Paper tape** and click **Print listing**. The ASR-33 reads the Bell & printer test tape, types two lines and rings its bell. Choose **Read paper** to see the result.
-
-Run and Step set the corresponding mode for you. The physical START key follows the mode lever. In MA it performs a FETCH or STORE at P, incrementing first if P+1 is selected. **Memory** provides an octal view of the same core. Its disassembler interprets all words, including data, as potential instructions. Select a row, change the word and click **Deposit**. **Set P** sets the next instruction address.
-
-The in-app **Operator guide** covers the switches and keyboard shortcuts. [CPU.md](CPU.md) describes the instruction set, assembler, teletype, and a short exercise you can hand-key into memory. **.asm** downloads the editor contents as plain assembly text. **Open file** imports a saved source. Save before reloading the page or changing programs. Edits to core are temporary and do not rewrite the source.
-
 ## Program library
 
 ![The Honeywell library with a Lunar landing box, magnetic tape reel and operating instructions](docs/library.png)
 
-Open **Programs** in Gallery or **Browse programs** in **Try it** on the [Honeywell](https://andrewkirc.github.io/honeywell-316-simulator/#library), [PDP-8/E](https://andrewkirc.github.io/honeywell-316-simulator/#pdp8e/library) or [Altair](https://andrewkirc.github.io/honeywell-316-simulator/#altair-8800/library). Search by title, medium, author or instructions. Filter by **Games**, **Demos** or **Saved**. Select the artwork to inspect a package, or click the program name in **Try it** to switch quickly. **View source** opens the listing in Editor without changing memory. **Load program** loads it and waits for you to press **Run**.
+Open **Programs** in Gallery or **Browse programs** in **Try it** on the [Honeywell](https://andrewkirc.github.io/3d-museum-of-computing/#h316/library), [PDP-8/E](https://andrewkirc.github.io/3d-museum-of-computing/#pdp8e/library) or [Altair](https://andrewkirc.github.io/3d-museum-of-computing/#altair-8800/library). Search by title, medium, author or instructions. Filter by **Games**, **Demos** or **Saved**. Select the artwork to inspect a package, or click the program name in **Try it** to switch quickly. **View source** opens the listing in Editor without changing memory. **Load program** loads it and waits for you to press **Run**.
 
 The boxes, magazine covers and labels are original museum illustrations. The printed sheets show lines from each program. The media reflect the [Honeywell's tape options](https://www.series16.adrianwise.co.uk/documentation/download/bitsavers/h316/130071585C_H316PRM_May69.pdf#page=15), [DECtape reels](https://www.pdp8online.com/tu56/pics/dectapes.shtml), [Altair disk system](https://altairclone.com/downloads/computer_notes/1976_01_10.pdf#page=11) and [hobbyist magazines](https://www.computerhistory.org/revolution/personal-computers/17/312/1141). You can mount a copy from the package itself. Paper tape remains available separately.
 
@@ -162,9 +142,9 @@ Open **Browse programs**, choose **Dock 9** on the Altair, **Vault 8** on the PD
 
 | Drive | Image | Read example result |
 | --- | --- | --- |
-| [Altair 8800](https://andrewkirc.github.io/honeywell-316-simulator/#altair-8800/drive) · [88-DCDD](machines/altair-8800/README.md#88-dcdd-floppy-disk) | Raw `.dsk`, 337,568 bytes | A holds `4D` and the teletype prints M in Line mode |
-| [PDP-8/E](https://andrewkirc.github.io/honeywell-316-simulator/#pdp8e/drive) · [TC08 DECtape](machines/pdp8e/README.md#dectape) | Full `.dt`, 380,292 bytes | AC holds `0115` octal |
-| [Honeywell 316](https://andrewkirc.github.io/honeywell-316-simulator/#drive) · [Magnetic tape](machines/h316/DRIVE.md) | SIMH record-framed `.reel.tap`, up to 8 MiB | A holds `046503` octal, the letters MC in the museum's byte-pair mode |
+| [Altair 8800](https://andrewkirc.github.io/3d-museum-of-computing/#altair-8800/drive) · [88-DCDD](machines/altair-8800/README.md#88-dcdd-floppy-disk) | Raw `.dsk`, 337,568 bytes | A holds `4D` and the teletype prints M in Line mode |
+| [PDP-8/E](https://andrewkirc.github.io/3d-museum-of-computing/#pdp8e/drive) · [TC08 DECtape](machines/pdp8e/README.md#dectape) | Full `.dt`, 380,292 bytes | AC holds `0115` octal |
+| [Honeywell 316](https://andrewkirc.github.io/3d-museum-of-computing/#h316/drive) · [Magnetic tape](machines/h316/DRIVE.md) | SIMH record-framed `.reel.tap`, up to 8 MiB | A holds `046503` octal, the letters MC in the museum's byte-pair mode |
 
 ![The drive window with Lunar landing on a mounted Honeywell reel](docs/drive.png)
 
@@ -173,21 +153,6 @@ Open **Browse programs**, choose **Dock 9** on the Altair, **Vault 8** on the PD
 - **Inspect data** shows the same bytes or words the controller reads. Seek by decimal sector, block or record number from zero. Honeywell tape writes from the CPU replace the rest of the reel from the current position. Use a blank medium for experiments.
 
 The [museum directory](src/storage.ts) stores assembly listings with an MC01 header. **Load program** assembles a listing from this format. Other disk or tape images can contain raw CPU data or a different filesystem. The simulator can expose those blocks to the CPU, but has no boot ROM, CP/M or OS/8 filesystem reader. Drive movement and timing are illustrative.
-
-### Honeywell programs to try
-
-These four listings are original programs written for this simulator. The H316 executes the arithmetic, decisions and printing from assembly. Each can also run from a source tape. Set the teletype to **Line** and press **Run**. At each game prompt, enter one digit with the on-screen keys, the 3D teletype or your keyboard. There is no need to press Return.
-
-| Program | What to try | Experiment |
-| --- | --- | --- |
-| [Lunar landing](https://andrewkirc.github.io/honeywell-316-simulator/#program=lunar) | Start 42 meters above the Moon. Burn 0–5 units per turn to land at 2 m/s or less. | Set sense switch 1 before launch for a smaller tank. |
-| [Sonar patrol](https://andrewkirc.github.io/honeywell-316-simulator/#program=sonar) | Find a submarine in four tries. Enter a row and column from 1 to 8. A miss prints a direction and the total horizontal and vertical distance. | The first keystroke determines the target. Sense switch 1 selects a repeatable training patrol. |
-| [The midnight relay](https://andrewkirc.github.io/honeywell-316-simulator/#program=lab) | Investigate a distress call at a snowbound laboratory in 1969. Read the log, decode a punched key and patch the line. | Try a different shift with sense switch 1. The final register A identifies one of three endings. |
-| [Prime numbers](https://andrewkirc.github.io/honeywell-316-simulator/#program=primes) | Watch the processor divide each candidate by trial factors and print 25 primes through 100. | Edit the decimal LIMIT in the source to a value from 2 through 999. Assemble and run again. |
-
-These listings start at 4,800 instructions per second and 8× paper speed. Use the speed slider or switch the teletype to 1× to follow the mechanism. **Replay** starts a fresh run with the current sense switches. The paper stays on the roll.
-
-Teletype greeting, Teletype echo and your own listings that print also start at 4,800 instructions per second, but leave the paper speed as you set it, so at 1× the printer runs at ten characters a second.
 
 ### Save and share
 
@@ -198,46 +163,6 @@ Teletype greeting, Teletype echo and your own listings that print also start at 
 
 To contribute a listing on GitHub, include the assembly, your preferred author credit, operating instructions and an example input and expected output in a pull request. Include permission to redistribute the code. You can also share a link directly without submitting anything to the project.
 
-## Choosing the cookbook and reading results
-
-In **Kitchen Computer**, open **Book cover** next to the configuration buttons. On narrow screens it appears as a small cover thumbnail. Select **Holiday Supper** for the red photo cover or **Harvest Kitchen** for the illustrated one. The camera moves to the book and the current menu stays in place. The choice persists when local storage is available.
-
-The pedestal has no built-in screen. Operators read numbers from the register lamps. In Kitchen mode, **View menu & recipe** translates the 16 lamps into four cookbook references. The simulator also sends a copy of the decoded menu and the recipe to the ASR-33. That printout and the guided results for Guess and Fibonacci are modern conveniences. The Light chaser uses the lamps alone.
-
-## Using the ASR-33
-
-![Teletype with a printed menu above the carriage](docs/teletype.png)
-
-Select **Peripherals → ASR-33 Teletype** or click the printer in Setup. Select **Cable** to inspect the twisted signal pair behind the two cabinets. Use **Keys** to return. The selector knob and the menu at the top control the same switch.
-
-| Selector | Behavior |
-| --- | --- |
-| Line | Programs can read and print on device 04. A busy printer makes output instructions retry. The echo example buffers keystrokes between reads. |
-| Off | The mechanism stops. Programs polling the teletype wait until the line is available. |
-| Local | Keystrokes go straight to paper. The computer has no access to the terminal. |
-
-The normal **1×** setting allows ten characters per second. **8×** accelerates the mechanism. The CPU speed slider sets a separate instruction rate. Click the roll or **Read paper** to read the last 400 lines. **Finish** advances the queued impressions, **Save text** downloads a plain text file and **Print** opens the browser's print dialog. Saving and printing include the pending queue. **New roll** clears the paper and pending characters. Reset keeps the paper. Loading another program finishes the previous job when the printer is on. Reloading the page starts a new session.
-
-The greeting and echo listings execute device instructions, as can your own programs. Try it and the editor show raw processor output for the current listing. The roll also records local typing and guided results. When a program has not requested input, typing in the Teletype or Tape view prints locally. The Editor's input field lets you queue data for a later read. On the model, tap **SHIFT** or **CTRL** and then another key. The Model 33 prints capitals only and cannot backspace.
-
-The installation represents a two-wire current loop at 110 baud. Eleven bit times make a character. The simulator models the resulting delay and the processor's ready and busy tests at the character level. It does not model electrical signals. The exposed cable length, slack and cabinet entries are illustrative. The physical routing follows the related 516 installation manual, since the exact exits on a 316 pedestal could not be established. [See the rear connection](docs/connection.png).
-
-## Paper tape
-
-![The ASR-33 reading a test tape, with one frame highlighted in the magnified strip](docs/tape.png)
-
-Choose **Peripherals → Paper tape** in the sidebar or click the ASR-33 reader in the Teletype view. The red window shows a frame in binary, octal and ASCII. Each channel corresponds to one bit. The smaller holes drive the feed wheel. The tape moves at 10 frames per second, or 80 at 8×.
-
-- **Load a program.** Set the selector to Line. Choose a program tape and click **Load program**. At the end of the tape, the simulator assembles its source into core. Run it in **Try it**. The ten supplied listings retain their guided controls when read back unchanged.
-- **Try a binary boot.** Choose **Key-in loader · 316** and click **Boot from tape**. The simulator installs the 15-word ASR routine from Honeywell's [programmer’s reference, figure 2-15](https://walden-family.com/impcode/70130072156_316_516_PgmrRef_Nov70.pdf#page=29). The processor then reads the tape through device 04 and executes the new program. It halts with decimal 316 in A, shown as octal 000474.
-- **Send input.** Select Teletype echo in **Try it**. In Peripherals → Paper tape, choose **Line test · HELLO 316**, then **Send to computer** and **Run CPU**. The reader waits between input requests. Select raw bytes to preserve channel eight for your own programs.
-- **Punch source.** Choose the loaded program or the current Editor draft, then **Punch**. This copies the listing, including comments. Edits made directly to core are separate. The tape stays in the selector for this session.
-- **Record output.** Press the 3D punch ON key or choose **Live printout** and **Punch**. Type in Local or run a printing program in Line. Wait for the last strike, then press OFF or **Stop**. The new tape contains each printed frame, including controls. Choose **Print listing** to replay it.
-- **Operate the reader.** START begins or resumes reading. STOP pauses it. FREE rewinds the strip in this simulation. **Simulate jam** deliberately stalls a reader or source punch. **Clear jam** resumes at the same frame. **Finish** skips the remaining wait for a listing, source load or source punch.
-- **Keep a tape.** Use **Save .tap** before reloading the page. Open accepts up to 65,536 frames. SVG and Print produce one-inch templates with ten frames per inch and a calibration mark. Use 100% scale on portrait Letter or A4. These printouts are cutting and punching guides.
-
-The reader and punch share one simulated path. Software threads the strip and adds a short visual leader. The hanging section stops growing when it reaches the floor. The complete data remains available for export. [CPU.md](CPU.md#tape-formats) describes source framing, binary input and compatibility limits.
-
 ## Mechanical sounds
 
 The [audio guide](docs/AUDIO.md) describes the nine hardware profiles. Try toggling a switch on each front panel, typing on a PET and an Osborne, lifting the PET hood, or seeking a sector on the Apple II. Open **Operator guide → Listen to the hardware** on any exhibit to hear four examples. The museum combines recordings of the ASR-33 and C64 keyboard with recordings of similar switches, keyboards, tape decks and disk drives. Simulated mechanisms fill the gaps. Program sound includes the C64’s three SID voice channels, Apple speaker, Osborne alarm and an optional amplifier on the PET.
@@ -247,14 +172,6 @@ Every [picture tube](docs/AUDIO.md#picture-tubes) warms up and collapses to a fa
 The sound button controls the entire mechanism. Printer strikes, keys, spacing, carriage return, platen, bell and motor use modern recordings of a working ASR-33 by [Hugh Pyle](https://github.com/hughpyle/ASR33/tree/master/sounds). The punch layers a spacing cycle and a key strike. The reader uses a [Lorenz Lo 133 reading punched tape](https://www.soundsofchanges.eu/sound/konrad-gutkowski-63/) recorded by Konrad Gutkowski for Sounds of Changes. Those recordings follow the Teletype across exhibits. The ADM-3A keyboard and buzzer have separate effects. All clips play locally. The simulator works silently when Web Audio is unavailable.
 
 On iPhone, leave the speaker button on, turn up **media volume** and tap **Workbench → Debugger → Step** to hear a key click. Safari on iOS 17 and later supports [media playback in Silent Mode](https://bugs.webkit.org/show_bug.cgi?id=237322#c6). This can pause music from other apps. Muting the simulator or leaving the page releases the playback request. If a call interrupts the sound, tap a control to resume it. Older versions of Safari may require turning Silent Mode off.
-
-## What is simulated on the Honeywell
-
-- A 16-bit Series 16 processor with 4,096 words of core and high-speed arithmetic. The ten examples assemble to executable words. The switches, lamp display, editor and virtual teletype share a single processor.
-- Interactive 3D pedestal with a sculpted red shell, cream worktop, access panels, switches, register buttons and individually lit lamps. Both configurations use the pedestal. Kitchen mode adds a book, menu cards and a pencil.
-- The Kitchen program stores the index in core. A helper deposits the entrée number at INPUT. The processor bounds-checks it, indexes BOOK using X, loads the packed word into A and halts. Reading the bits in groups of four gives the starter, main, side and dessert references from left to right. The cookbook provides the text. For example, dish 05 returns hexadecimal 4537, or binary 0100 0101 0011 0111. Changing the table in Memory changes the meal returned by the machine.
-- The original recipes and menu software here are a reconstruction of the advertised workflow. The 33 × 25 × 43 inch pedestal follows the [Computer History Museum measurements](https://www.computerhistory.org/revolution/minicomputers/11/362/2003). The curves, materials and small fittings are reconstructed from photographs. Do not use it as a fabrication drawing.
-- The simulator executes whole instructions at an adjustable teaching speed. It combines P and Y at the next instruction, samples OP phases, and simplifies single-step and standby behavior. It omits external interrupts, DMA, extended memory and the separate high-speed tape devices. The assembler uses a compact modern syntax.
 
 ## Reuse the model
 
@@ -293,7 +210,7 @@ For a working integration, see [src/scene.ts](src/scene.ts), [src/machine.ts](sr
 | BASIC | [Command line](src/basic/console.ts), [interpreter](src/basic/engine.ts), [hardware](docs/BASIC-HARDWARE.md) | Verify all twelve examples, breaks, native screen memory, file import, sharing and media |
 | Sound | [Mechanisms](src/acoustics.ts) and [speaker models](src/acoustics-tone.ts) | Render the audio graph, check distinct signals, silent idle, transfer events and mute |
 | Collection | [Search](src/collection.ts) and [gallery](src/gallery.ts) | Verify sort, filters, search, keyboard, resume and phone widths in both layouts |
-| Delivery | Single HTML and twenty GLBs | Launch from disk without network requests, exercise the UI and validate the models |
+| Delivery | Single HTML and 23 GLBs | Launch from disk without network requests, exercise the UI and validate the models |
 
 For source development use Node.js 20.14 or newer and npm. Run these commands from the project directory.
 
@@ -301,7 +218,6 @@ For source development use Node.js 20.14 or newer and npm. Run these commands fr
 npm ci
 npm test
 npm run build
-npm run build:gallery
 npm run smoke
 npm run model
 ~~~
@@ -310,13 +226,13 @@ The browser tests and model exporters use Edge on Windows or Chrome elsewhere. S
 
 ## GitHub Pages
 
-GitHub Pages serves the root of the `gh-pages` branch. Build and test both editions on `main` in the order above. Publish **`dist/gallery/index.html`** at the root of `gh-pages` as `index.html`. Keep the empty `.nojekyll` alongside it. The root URL opens the gallery. Links ending in `#h316`, `#library`, `#games`, `#program=…` and `#asm=1.…` open the corresponding Honeywell view.
+GitHub Pages serves the root of the `gh-pages` branch. Build and test on `main`, then publish **`dist/index.html`** at the root of `gh-pages`. Keep the empty `.nojekyll` alongside it. The root URL opens the gallery. Every computer has its own address, such as `#h316` or `#pdp-11`. Add `/history`, `/library`, `/drive`, `/program=…` or a shared `/asm=1.…` listing to open that view.
 
 The hosted gallery checks for a newer build when you open or resume it, when the connection returns, and every five minutes while visible. An untouched tab automatically opens the newer build at the same address, keeping links to programs and machines intact. Once you interact with the tab, **Update ready** offers to open the new build in another tab. The old one retains its running machines, editor drafts and mounted media. Save your work before closing it.
 
-The gallery build stamps the start of the HTML with a build time. Publish the complete file without removing that stamp. The [update check](src/updates.ts) requests only the first 512 bytes of the same site's `index.html`. If the check fails or the host ignores byte ranges, the museum keeps working. A local HTML file makes no update requests. Download a new copy for offline use. The [update smoke test](tests/update-smoke.mjs) simulates old and new deployments without contacting a live site.
+The build stamps the start of the HTML with a build time. Publish the complete file without removing that stamp. The [update check](src/updates.ts) requests only the first 512 bytes of the same site's `index.html`. If the check fails or the host ignores byte ranges, the museum keeps working. A local HTML file makes no update requests. Download a new copy for offline use. The [update smoke test](tests/update-smoke.mjs) simulates old and new deployments without contacting a live site.
 
-The museum uses the original Honeywell 316 Pages address, so existing program links still work. When sharing from GitHub Pages, the app uses the current project path. Offline files use the public address in [src/catalog.ts](src/catalog.ts). If you move the site, update that fallback, the GitHub links and this guide, then rebuild both editions.
+When sharing from GitHub Pages, the app uses the current project path. Offline files use the public address in [src/catalog.ts](src/catalog.ts). If you move the site, update that fallback, the GitHub links and this guide, then rebuild.
 
 ## Historical references
 
@@ -330,6 +246,6 @@ The museum uses the original Honeywell 316 Pages address, so existing program li
 
 ## License
 
-The [PDP-11 UNIX disk](machines/pdp-11/disks) is separately licensed under the [Caldera grant](https://www.tuhs.org/Archive/Caldera-license.pdf). Both offline editions include the [required notices](machines/pdp-11/disks/Caldera-license.txt).
+The [PDP-11 UNIX disk](machines/pdp-11/disks) is separately licensed under the [Caldera grant](https://www.tuhs.org/Archive/Caldera-license.pdf). The offline museum includes the [required notices](machines/pdp-11/disks/Caldera-license.txt).
 
-The original simulator code, documentation and models are available under the [MIT License](LICENSE). Adapted audio clips retain their own licenses. The sound collection includes CC0, CC BY 3.0, CC BY 4.0 and CC BY-SA 4.0 material. See the [recording credits and edits](src/sounds/CREDITS.md). The offline build embeds third-party notices for its recordings, libraries, icons and fonts. Honeywell and Teletype are names of the historical products. This independent educational project has no affiliation with their manufacturers.
+The original simulator code, documentation and models are available under the [MIT License](LICENSE). Adapted audio clips retain their own licenses. The sound collection includes CC0, CC BY 3.0, CC BY 4.0 and CC BY-SA 4.0 material. See the [recording credits and edits](src/sounds/CREDITS.md). The offline build embeds third-party notices for its recordings, libraries, icons and fonts. The computer and peripheral names belong to the historical products. This independent educational project has no affiliation with their manufacturers.

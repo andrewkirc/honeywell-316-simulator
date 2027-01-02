@@ -9,11 +9,11 @@ export default defineConfig({
     viteSingleFile(),
     {
       name: 'museum-build-stamp',
-      apply: (_, env) => env.command === 'build' && env.mode === 'gallery',
+      apply: (_, env) => env.command === 'build',
       enforce: 'post',
       transformIndexHtml(html) {
         // Place the stamp before the embedded exhibit catalog. Publishing the
-        // gallery remains one file, with no separate version manifest to sync.
+        // museum remains one file, with no separate version manifest to sync.
         const stamp = 'data-museum-build="' + Date.now() + '"'
         const result = html.replace(/<html\b/, '<html ' + stamp)
         if (!result.slice(0, 512).includes(stamp)) throw Error('Missing gallery build stamp')

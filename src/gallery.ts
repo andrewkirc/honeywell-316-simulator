@@ -11,10 +11,9 @@ const el = (id: string) => document.getElementById(id)!
 const dialog = (id: string) => el(id) as HTMLDialogElement
 const route = () => location.hash.slice(1).split('/')
 const listHash = '#gallery/list'
-// The gallery edition also opens here without a fragment.
-const inGallery = () => location.hash === '#gallery' || location.hash === listHash ||
-  (import.meta.env.MODE === 'gallery' && !location.hash)
-export const startsInGallery = !!definition(route()[0]) || inGallery()
+// Any address that does not name a computer opens the gallery.
+const inGallery = () => route()[0] !== 'h316' && !definition(route()[0])
+export const startsInGallery = route()[0] !== 'h316'
 
 function span(className: string, text = '') {
   const item = document.createElement('span')
@@ -170,7 +169,7 @@ export function setupGallery(app: Museum & {
   const guest = dialog('guest-console')
   const grid = el('computers')
   const museumTitle = document.title
-  const consoleTitle = 'Honeywell 316 Simulator · ' + museumTitle
+  const consoleTitle = 'Honeywell 316 · ' + museumTitle
   document.title = consoleTitle
   const machines: Exhibit[] = JSON.parse(el('machines').textContent!)
   const storageKey = 'core-memory.gallery.layout'

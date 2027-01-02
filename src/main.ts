@@ -1504,7 +1504,7 @@ const honeywell = setupGallery({
   unsaved: () => !!previousDraft || unsavedDraft() || programs.unsaved(cpu.drive),
 })
 document.querySelector<HTMLButtonElement>('[data-tab="history"]')!.hidden = !honeywell.history
-// The legacy Honeywell console uses its own Job union and unprefixed links.
+// The Honeywell console uses its own Job union.
 function hostEntry(entry: LibraryEntry): Entry {
   return entry.id ? catalog.find(p => p.id === entry.id)! :
     personal(entry, entry.category === 'Shared' ? 'Shared' : 'Saved')
@@ -1560,11 +1560,13 @@ listen('share', () => programs.share(hostLibrary, loadedEntry()))
 listen('share-editor', () => programs.share(hostLibrary, draftEntry()))
 function visitHost(firstVisit: boolean) {
   try {
-    if (location.hash === '#h316/history' && honeywell.history) return showTab('history')
-    if (location.hash === '#drive') return programs.drive(hostLibrary)
-    if (location.hash === '#library' || location.hash === '#games')
-      return programs.open(hostLibrary, location.hash === '#games' ? 'Games' : 'All')
-    const entry = readLink(location.hash)
+    if (!location.hash.startsWith('#h316/')) return
+    const link = location.hash.slice(6)
+    if (link === 'history' && honeywell.history) return showTab('history')
+    if (link === 'drive') return programs.drive(hostLibrary)
+    if (link === 'library' || link === 'games')
+      return programs.open(hostLibrary, link === 'games' ? 'Games' : 'All')
+    const entry = readLink('#' + link)
     if (!entry) return
     if (entry.id && firstVisit) hostLibrary.load(entry)
     else programs.open(hostLibrary, 'All', entry)
@@ -1574,4 +1576,4 @@ function visitHost(firstVisit: boolean) {
 }
 visitHost(true)
 window.addEventListener('hashchange', () => visitHost(false))
-if (import.meta.env.MODE === 'gallery') setupUpdates(icon)
+setupUpdates(icon)
