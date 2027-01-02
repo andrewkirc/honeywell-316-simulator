@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { batch, block, disc, target } from '../../src/model-parts'
+import { batch, block, crtRaster, disc, target } from '../../src/model-parts'
 import { dSub } from '../altair-8800/hardware'
 import { black, brass, dark, group, ink, label, logo, metal, moulding, rect, screw, sheet, well, type Box } from './model-fittings'
 
@@ -148,25 +148,22 @@ function monitor(body: T.Group, screen: HTMLCanvasElement) {
   const glass = new T.MeshStandardMaterial({ color: 0x263033, roughness: .361, envMapIntensity: .38,
     emissiveMap: texture, emissive: 0xffffff, emissiveIntensity: 1.24 })
   const edge = new T.MeshStandardMaterial({ color: 0x202728, roughness: .361, envMapIntensity: .38, emissive: 0x050909 })
-  function surface(w: number, h: number, material: T.Material, border: boolean) {
-    const geo = new T.PlaneGeometry(w, h, 52, 36)
-    const pos = geo.attributes.position
-    for (let i = 0; i < pos.count; i++) {
-      const a = pos.getX(i) * 2 / w, b = pos.getY(i) * 2 / h
-      const corners = border ? .049 * (a * b) ** 12 : .01 * (a * b) ** 8
-      const x = pos.getX(i) * (1 - .021 * b * b - corners)
-      const y = pos.getY(i) * (1 - .036 * a * a - corners)
-      pos.setXYZ(i, x, y, -.037 - .04 * x * x - .045 * y * y - (border ? .006 : 0))
-    }
-    pos.needsUpdate = true
-    geo.computeVertexNormals()
-    const mesh = new T.Mesh(geo, material)
-    mesh.userData.action = 'screen'
-    mesh.name = border ? 'Curved faceplate' : '52 × 24 raster'
-    tube.add(mesh)
+  const depth = (x: number, y: number) => -.037 - .04 * x * x - .045 * y * y
+  const geo = new T.PlaneGeometry(2, 2, 52, 36)
+  const pos = geo.attributes.position
+  for (let i = 0; i < pos.count; i++) {
+    const a = pos.getX(i), b = pos.getY(i)
+    const corners = .049 * (a * b) ** 12
+    const x = 4.239 / 2 * a * (1 - .021 * b * b - corners)
+    const y = 3.242 / 2 * b * (1 - .036 * a * a - corners)
+    pos.setXYZ(i, x, y, depth(x, y) - .006)
   }
-  surface(4.239, 3.242, edge, true)
-  surface(4, 3, glass, false)
+  geo.computeVertexNormals()
+  const surround = new T.Mesh(geo, edge)
+  surround.name = 'Curved faceplate'
+  const picture = new T.Mesh(crtRaster(3.92, 2.94, depth), glass)
+  picture.name = '52 × 24 raster'
+  tube.add(surround, picture)
   target(tube, 'screen', 0, 0, -.034, 4.289, 3.293, .071)
   return {
     refresh() { texture.needsUpdate = true },

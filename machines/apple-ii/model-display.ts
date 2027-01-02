@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { artwork, batch, block, disc, finish, place, target } from '../../src/model-parts'
+import { artwork, batch, block, crtRaster, disc, finish, place, target } from '../../src/model-parts'
 import { black, bright, cord, fluted, group, label, plastic, screw, shadow, steel, tau } from './model-parts'
 
 // A small late-seventies colour set, after the receiver on p. 2 of the
@@ -8,13 +8,14 @@ export const face = { x: -1.29, y: 10.09, z: -.52 }
 const bakelite = plastic(0x292625), trim = finish(0xd3cbbb,.38,.43)
 const shell = plastic(0xd8cfb8,.53), back = plastic(0x48433d,.53)
 const glassWidth = 10.04, glassHeight = 7.53
+const tubeDepth = (x: number, y: number) => -.0138 * (x*x + y*y)
 
 // A slight pillow shape on all four edges and an actual convex faceplate.
 // The rubber seal and each step of the mask use the same edge equation.
 function facePoint(s: number, t: number, margin = 0, bulge = 1) {
   const x = (glassWidth / 2 + margin) * s * (1 - .058 * t**12)
   const y = (glassHeight / 2 + margin) * t * (1 - .101 * s**12)
-  return [x, y, -.0138 * (x*x + y*y) * bulge]
+  return [x, y, tubeDepth(x,y) * bulge]
 }
 
 function mask(g: T.Group, m: T.Material, levels: number[][]) {
@@ -44,16 +45,24 @@ function picture(tv: T.Group, screen: HTMLCanvasElement) {
   aperture.userData.action = 'screen'
   const geo = new T.PlaneGeometry(2,2,64,64)
   const v = geo.attributes.position
-  const shades: number[] = []
   for (let i = 0; i < v.count; i++) {
     const s = v.getX(i), t = v.getY(i)
     const [x, y, z] = facePoint(s,t)
-    const falloff = 1 - .16 * (s**6 + t**6)
-    shades.push(falloff, falloff, falloff)
     v.setXYZ(i,x,y,z)
   }
-  geo.setAttribute('color', new T.Float32BufferAttribute(shades,3))
   geo.computeVertexNormals()
+  // Keep the full 40 × 24 picture inside the gasket, including the first
+  // and last scan lines. Only the surround and reflections follow the rim.
+  const border = new T.MeshBasicMaterial({ color:0x0a0a11, toneMapped:false })
+  place(aperture,new T.Mesh(geo,border),0,0,-.004)
+  const picture = crtRaster(glassWidth * .914, glassHeight * .914, tubeDepth)
+  const uv = picture.attributes.uv
+  const shades: number[] = []
+  for (let i = 0; i < uv.count; i++) {
+    const falloff = 1 - .10 * ((2 * uv.getX(i) - 1)**6 + (2 * uv.getY(i) - 1)**6)
+    shades.push(falloff, falloff, falloff)
+  }
+  picture.setAttribute('color', new T.Float32BufferAttribute(shades,3))
   const raster = new T.CanvasTexture(screen)
   raster.colorSpace = T.SRGBColorSpace
   raster.magFilter = T.NearestFilter
@@ -61,7 +70,8 @@ function picture(tv: T.Group, screen: HTMLCanvasElement) {
   raster.anisotropy = 4
   raster.name = 'Apple II • live video'
   const image = new T.MeshBasicMaterial({ map:raster, vertexColors:true, toneMapped:false })
-  const beam = new T.Mesh(geo,image)
+  const beam = new T.Mesh(picture,image)
+  beam.name = '40 × 24 raster'
   aperture.add(beam)
   const reflected = artwork(896,672,1,c=>{
     const light = c.createLinearGradient(0,0,120,672)
@@ -91,7 +101,7 @@ function picture(tv: T.Group, screen: HTMLCanvasElement) {
     for (let i = 0; i < 192; i++) c.fillRect(0, i*4, 8, 1)
   })
   const scan = new T.MeshBasicMaterial({ transparent:true,depthWrite:false,opacity:.132,map:lines,polygonOffset:true,polygonOffsetUnits:-2 })
-  place(aperture,new T.Mesh(geo,scan),0,0,.001)
+  place(aperture,new T.Mesh(picture,scan),0,0,.001)
   const tint = new T.MeshStandardMaterial({color:0x19221f, roughness:.23, metalness:.16, transparent:true,opacity:.055,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})
   place(aperture,new T.Mesh(geo,tint),0,0,.002)
   // A stepped rubber gasket seats the mask directly against the glass.
@@ -103,6 +113,7 @@ function picture(tv: T.Group, screen: HTMLCanvasElement) {
     refresh() { raster.needsUpdate = true },
     power(on: boolean) {
       image.color.setHex(on ? 0xffffff : 0x000000)
+      border.color.setHex(on ? 0x0a0a11 : 0x000000)
       tint.opacity = on ? .055 : .86
       scan.opacity = on ? .132 : 0
     }

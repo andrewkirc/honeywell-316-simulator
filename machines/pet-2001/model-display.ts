@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { artwork, batch, block, disc, finish, place, target } from '../../src/model-parts'
+import { artwork, batch, block, crtRaster, disc, finish, place, target } from '../../src/model-parts'
 import { surface } from '../../src/finishes'
 import { black, cream, quarterTurn, note, part, recess, screw, steel, white, wire } from './model-parts'
 
@@ -108,13 +108,15 @@ function back(g: T.Group) {
   block(wall, steel, -59, -60, 19.07, 6.5, .85, .2).rotation.z = -.86
 }
 
+const tubeDepth = (x: number, y: number) => -y * rake - .00104 * (x * x + y * y)
+
 function glass(w: number, h: number, depth: number) {
   const geo = new T.PlaneGeometry(w, h, 56, 42)
   const pos = geo.attributes.position
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), y = pos.getY(i)
     const dx = x * (1 - .039 * (y / 72) ** 2), dy = y * (1 - .039 * (x / 95) ** 2)
-    pos.setXYZ(i, dx, dy, depth - dy * rake - .00104 * (dx * dx + dy * dy))
+    pos.setXYZ(i, dx, dy, depth + tubeDepth(dx, dy))
   }
   geo.computeVertexNormals()
   return geo
@@ -136,7 +138,8 @@ export function monitor(hood: T.Group, screen: HTMLCanvasElement) {
   const raster = new T.MeshBasicMaterial({ map, toneMapped: false })
   const backing = new T.MeshBasicMaterial({ color: 0x0b1419 })
   const bulb = new T.Mesh(glass(199, 153, -9.6), backing)
-  const picture = new T.Mesh(glass(172, 129, -9.25), raster)
+  const picture = new T.Mesh(crtRaster(172, 129, tubeDepth), raster)
+  picture.position.z = -9.25
   picture.name = '40 × 25 • active picture'
   g.add(bulb, picture)
   // Printed falloff and two feathered highlights keep the curvature legible
@@ -147,8 +150,9 @@ export function monitor(hood: T.Group, screen: HTMLCanvasElement) {
     const edge = c.createRadialGradient(400, 400, 200, 400, 400, 492)
     edge.addColorStop(0, '#12233000')
     edge.addColorStop(.46, '#1420310a')
-    edge.addColorStop(.82, '#03101a5d')
-    edge.addColorStop(1, '#02060cbd')
+    // Let the first and last text cells stay legible under the curved rim.
+    edge.addColorStop(.82, '#03101a30')
+    edge.addColorStop(1, '#02060c62')
     c.fillStyle = edge
     c.fillRect(0, 0, 800, 800)
     c.restore()

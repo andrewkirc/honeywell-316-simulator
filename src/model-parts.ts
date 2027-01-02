@@ -5,6 +5,17 @@ import type { PanelState } from './computer'
 
 // Shared ASR-33 and museum exports use a five-inch world unit.
 export const inch = 1 / 5
+
+// The tube is convex, but the beam scans a rectangular field inside the
+// rounded mask. Perspective supplies the slight bow without pinching cells.
+export function crtRaster(width: number, height: number, depth: (x: number, y: number) => number) {
+  const geo = new T.PlaneGeometry(width, height, 64, 48)
+  const pos = geo.attributes.position
+  for (let i = 0; i < pos.count; i++) pos.setZ(i, depth(pos.getX(i), pos.getY(i)))
+  geo.computeVertexNormals()
+  return geo
+}
+
 export function cabinetScale(widthInches: number) {
   return widthInches * inch / 6.3
 }

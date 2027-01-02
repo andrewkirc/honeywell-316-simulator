@@ -34,7 +34,7 @@
   position:relative; overflow:hidden; border-radius:10px; padding:9px; background:var(--edge);
   border:6px solid var(--frame); box-shadow:0 1px 3px #25170329,inset 0 2px 5px #080806c4;
 }
-.micro-glass canvas { width:100%; aspect-ratio:4/3; height:auto; display:block; border-radius:4% / 6%; background:#0c1719; image-rendering:pixelated }
+.micro-glass canvas { width:100%; aspect-ratio:4/3; height:auto; display:block; background:#0c1719; image-rendering:pixelated }
 .micro-glass::after {
   content:''; position:absolute; inset:9px; pointer-events:none; border-radius:4% / 6%;
   background:repeating-linear-gradient(transparent 0 2px,#08081719 2px 3px),

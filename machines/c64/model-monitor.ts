@@ -9,12 +9,12 @@ const brown = resin(0x382f2e)
 const rear = resin(0x403e3c, .59)
 const cy = 211.5
 
-// A continuous two-axis bow. Map the rectangular overscan onto a rounded
-// aperture without clipping off the first or last character columns.
+// The rim and glass share the same curved profile.
 function glass(u: number, v: number): Point {
   const r = Math.min(1, (u * v) ** 10)
-  return [144 * u * (1 - .023 * v ** 2 - .033 * r),
-    108 * v * (1 - .035 * u ** 2 - .044 * r), -8.5 - 11.4 * u * u - 8.3 * v * v]
+  const x = u * (1 - .023 * v ** 2 - .033 * r)
+  const y = v * (1 - .035 * u ** 2 - .044 * r)
+  return [144 * x, 108 * y, -8.5 - 11.4 * x * x - 8.3 * y * y]
 }
 
 function picture(base: T.Group, screen: HTMLCanvasElement) {
@@ -23,7 +23,11 @@ function picture(base: T.Group, screen: HTMLCanvasElement) {
   const colors = []
   for (let i = 0; i < pos.count; ++i) {
     const u = pos.getX(i), v = pos.getY(i)
-    pos.setXYZ(i, ...glass(u, v))
+    const [x, y, z] = glass(u, v)
+    pos.setXYZ(i, x, y, z)
+    // The VIC already supplies a 32 × 24 pixel border. Sample by physical
+    // position so only that border goes under the four rounded corners.
+    g.attributes.uv.setXY(i, .5 + x / 288, .5 + y / 216)
     const falloff = 1 - .13 * (u ** 2 + v ** 2) - .15 * (u ** 14 + v ** 14)
     colors.push(falloff, falloff, falloff)
   }
