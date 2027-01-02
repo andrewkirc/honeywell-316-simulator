@@ -14,6 +14,12 @@ dialog.workbench {
   background: var(--paper);
   overscroll-behavior: contain;
 }
+.workbench[data-computer="pdp-11"] {
+  --accent: #952350;
+  --tint: #f6e6eb;
+  --signal: #ff3829;
+  --rocker: #cc3c65;
+}
 .workbench[data-computer="altair-8800"] {
   --accent: #22547b;
   --tint: #e0e8eb;

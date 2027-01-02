@@ -20,5 +20,5 @@ export function peripheralArt(id: string, view: HistoryView): string {
   return images['./peripheral-art/' + id + '-' + view + '.webp'] ??
     (view === 'printer' ? images['./peripheral-art/asr-33.webp'] :
       view === 'crt' ? images['./peripheral-art/adm-3a.webp'] :
-      view === 'tape' && id === 'imsai-8080' ? images['./peripheral-art/h316-tape.webp'] : undefined) ?? stock
+      view === 'tape' && (id === 'imsai-8080' || id === 'pdp-11') ? images['./peripheral-art/h316-tape.webp'] : undefined) ?? stock
 }

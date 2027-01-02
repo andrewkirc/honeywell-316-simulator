@@ -26,7 +26,9 @@ try {
     }
   })
   await page.goto(site + '#gallery')
-  for (const id of ['h316','pdp8e','altair-8800','imsai-8080','pet-2001','apple-ii','osborne-1','c64']) {
+  // Open the 11/40 first so no earlier console can preload its ASR-33 samples.
+  const exhibits = ['pdp-11','h316','pdp8e','altair-8800','imsai-8080','pet-2001','apple-ii','osborne-1','c64']
+  for (const id of exhibits) {
     const panel = '.workbench[open][data-computer="' + id + '"] '
     const command = name => page.locator(id === 'h316' ? '#' + name : panel + '[data-cmd="' + name + '"]').tap()
     await page.goto(site + '#' + id + '/history')
@@ -46,6 +48,14 @@ try {
     assert.ok(levels.length === 3 && levels.every(x => x > .001 && x <= 1), id + ' ' + levels)
     assert.ok((await details.locator('a').getAttribute('href')).endsWith('/src/sounds/CREDITS.md'))
     await page.keyboard.press('Escape')
+    if (id === 'pdp-11') {
+      await command('console')
+      await page.locator(panel + '[data-terminal=printer]').tap()
+      await page.evaluate(() => { window.played = [] })
+      await page.locator(panel + '[aria-label="ASR-33 keyboard"]').fill('A')
+      await page.waitForFunction(() => window.played.length > 0)
+      assert.ok(await page.evaluate(() => window.played[0] > .001), 'ASR-33 key on the PDP-11')
+    }
     if (id === 'c64') {
       await command('audio')
       await command('guide')
@@ -55,5 +65,5 @@ try {
     }
   }
   assert.deepEqual(errors, [])
-  console.log('24 hardware previews passed on all eight exhibits at 320px, including mute and silent guide entry')
+  console.log(3 * exhibits.length + ' hardware previews passed at 320px, including ASR-33, mute and silent guide entry')
 } finally { await browser.close() }

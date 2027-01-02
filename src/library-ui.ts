@@ -142,8 +142,8 @@ export function setupLibrary() {
     el('library-keep').hidden = entry.category !== 'Shared'
     for (const id of ['library-mount', 'package-mount']) {
       const mount = el(id)
-      mount.hidden = !app.storage
-      if (app.storage) {
+      mount.hidden = !app.storage || !!app.storage.drive.system
+      if (app.storage && !app.storage.drive.system) {
         const device = app.storage.drive
         const label = driveLabel(device)
         mount.querySelector('span')!.textContent = (entry.medium === device.kind ? 'Mount ' : 'Make ') + label

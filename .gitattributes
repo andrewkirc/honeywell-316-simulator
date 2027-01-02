@@ -2,6 +2,7 @@
 *.png binary
 *.webp binary
 *.wav binary
+*.gz binary
 *.glb binary linguist-generated
 dist/index.html binary linguist-generated
 docs/*.png linguist-documentation

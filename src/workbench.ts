@@ -46,6 +46,8 @@ export interface Museum {
 }
 export interface Definition {
   createMachine(): Computer
+  rate?: number
+  consoleGuide?(host: HTMLElement, session: Session, send: (text: string) => void): () => void
   makeModel?(): Cabinet
   wiring?: Wiring
   monitor?: MonitorPosition
@@ -126,7 +128,7 @@ function panelBench(app: Museum, entry: Exhibit, def: Definition, back: () => vo
   s.crt.connected = !!def.monitor?.primary
   s.crt.bell = () => mechanics.effect('crt-bell')
   const screen = def.monitor && terminalUI(icon, s.crt, get('.try-printer'), key => attempt(() => type(key)),
-    useTerminal, () => viewer?.display?.refresh())
+    useTerminal, () => viewer?.display?.refresh(), def.monitor.lowerCase)
   function useTerminal(crt: boolean) {
     s.crt.connected = crt
     if (page !== 'console') showPage('console')
@@ -143,7 +145,18 @@ function panelBench(app: Museum, entry: Exhibit, def: Definition, back: () => vo
     get('.wb-panel').append(po)
   }
   const pad = el('choices')
-  document.getElementById('drive-dialog')!.addEventListener('close', () => { if (page === 'peripherals') sync() })
+  const guideCommands = def.consoleGuide?.(get('.try-printer'), s, text => attempt(() => type(text)))
+  const disk = cpu.drive
+  let mounts = disk?.mounts
+  document.getElementById('drive-dialog')!.addEventListener('close', () => {
+    if (!root.open) return
+    if (disk?.system && mounts !== disk.mounts) {
+      mounts = disk.mounts
+      // A suspended kernel has cached data for the previous cartridge.
+      if (s.program.id === disk.system.program) s.restart()
+    }
+    sync()
+  })
   const peripherals = setupPeripherals(icon, {
     terminal: def.monitor && { get connected() { return s.crt.connected }, use: useTerminal },
     id: entry.id, reader: def.reader?.name, drive: cpu.drive, driveModel: def.driveInstallation?.name,
@@ -311,7 +324,7 @@ function panelBench(app: Museum, entry: Exhibit, def: Definition, back: () => vo
   }
   function type(str: string) {
     if (s.crt.connected && s.crt.locked) throw Error('The program locked the terminal keyboard.')
-    for (const key of str.toUpperCase()) {
+    for (const key of def.monitor?.lowerCase && s.crt.connected ? str : str.toUpperCase()) {
       const code = key.charCodeAt(0)
       if (code > 127) continue
       if (!s.key(code)) throw Error('The keyboard buffer is full or the computer is off.')
@@ -350,6 +363,10 @@ function panelBench(app: Museum, entry: Exhibit, def: Definition, back: () => vo
   on('speed', fast)
   on('fast', fast)
   const rate = el<HTMLSelectElement>('rate')
+  if (def.rate) {
+    s.rate = def.rate
+    rate.value = String(s.rate)
+  }
   rate.onchange = () => { s.rate = Number(rate.value) }
 
   function physical(name: string) {
@@ -397,7 +414,7 @@ function panelBench(app: Museum, entry: Exhibit, def: Definition, back: () => vo
         const wasSet = cpu.switches & (1 << Number(name.slice(3)))
         mechanics.effect('switch', wasSet ? -1 : 1)
       } else if (readerButton || name === 'tape-on' || name === 'tape-off') mechanics.effect('button')
-      else mechanics.effect(['run','step','examine','next','deposit','depositNext','load','exam','dep','clear','ext'].includes(name)
+      else mechanics.effect(['run','step','examine','next','deposit','depositNext','load','exam','dep','clear','ext','start','cont'].includes(name)
         ? 'spring' : 'switch')
       if (name === 'reader-toggle') {
         s.readerEnabled = !s.readerEnabled
@@ -476,7 +493,8 @@ function panelBench(app: Museum, entry: Exhibit, def: Definition, back: () => vo
     sampleDrive?.()
     screen?.sync()
     el('keys').hidden = s.crt.connected
-    const noRun = !cpu.power || s.activity === 'load'
+    const noRun = !cpu.power || s.activity === 'load' ||
+      (disk?.system && s.program.id === disk.system.program && !disk.system.ready())
     cmd('go').disabled = !!noRun
     cmd('step').disabled = !!noRun || cpu.running
     cmd('restart').disabled = !!s.activity || !!s.recording
@@ -493,6 +511,7 @@ function panelBench(app: Museum, entry: Exhibit, def: Definition, back: () => vo
     state.classList.toggle('running', cpu.running)
     if (state.textContent !== status) state.textContent = status
     if (page === 'console') {
+      guideCommands?.()
       pad.hidden = !cpu.running || !s.program.keys
       const panel = cpu.panel()
       for (let i = 0; i < po.children.length; i++)

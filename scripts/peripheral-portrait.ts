@@ -2,6 +2,8 @@ import * as T from 'three'
 import { makeReader as pc04 } from '../machines/pdp8e/reader-model'
 import { makeReader as roytron } from '../machines/altair-8800/reader-model'
 import { makeDECtape } from '../machines/pdp8e/drive-model'
+import { makeRK05 } from '../machines/pdp-11/drive-model'
+import { makeSample as dl11 } from '../machines/pdp-11/harness'
 import { makeFloppy } from '../machines/altair-8800/drive-model'
 import { makeReel } from '../machines/h316/drive-model'
 import { makeSample as mate } from '../machines/pdp8e/harness'
@@ -46,6 +48,8 @@ export const devices = {
   'altair-8800-tape': [() => roytron().group, -.49, .45],
   'h316-transport': [() => loaded(makeReel()), -.38, .17],
   'pdp8e-transport': [rack, -.31, .16],
+  'pdp-11-transport': [() => loaded(makeRK05()), -.38, .19],
+  'pdp-11-cable': [dl11, -.49, .31],
   'altair-8800-transport': [() => loaded(makeFloppy(), true), -.53, .56],
   'h316-cable': [coupling, -.52, .52],
   'pdp8e-cable': [mate, -.69, .51],

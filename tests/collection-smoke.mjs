@@ -31,7 +31,7 @@ try {
   const compare = new Intl.Collator('en', { numeric: true, sensitivity: 'base' }).compare
   const alphabetical = [...entries].sort((a, b) => compare(a.name, b.name)).map(e => e.id)
   const total = entries.length
-  for (const id of ['h316', 'pdp8e', 'altair-8800', 'imsai-8080', 'apple-ii', 'pet-2001', 'osborne-1', 'c64'])
+  for (const id of ['h316', 'pdp8e', 'pdp-11', 'altair-8800', 'imsai-8080', 'apple-ii', 'pet-2001', 'osborne-1', 'c64'])
     assert.ok(chronological.includes(id), 'Missing ' + id)
 
   async function checkLayout(columns) {
@@ -51,6 +51,8 @@ try {
   assert.deepEqual(await ids(), chronological)
   await page.keyboard.press('/')
   assert.ok(await search.evaluate(el => el === document.activeElement))
+  await search.fill('UNIX V6')
+  assert.deepEqual(await ids(), ['pdp-11'])
   await search.fill('PDP‑8/E')
   assert.deepEqual(await ids(), ['pdp8e'])
   await search.press('Escape')

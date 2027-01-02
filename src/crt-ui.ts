@@ -15,7 +15,7 @@ export function keyLabel(action: string) {
  * Enlarging the screen must not change focus to a second simulated keyboard. */
 export function terminalUI(
   icon: Icon, display: ADM3A, host: HTMLElement, send: (key: string) => void,
-  select: (crt: boolean) => void, repaint: () => void,
+  select: (crt: boolean) => void, repaint: () => void, lowerCase = false,
 ) {
   const { canvas, paint } = raster(display)
   const bar = document.createElement('div')
@@ -45,6 +45,7 @@ export function terminalUI(
   parent.append(modal)
   const form = station.querySelector('form')!
   const field = station.querySelector('input')!
+  if (lowerCase) field.setAttribute('autocapitalize', 'off')
   const output = station.querySelector('pre')!
   const clear = station.querySelector<HTMLButtonElement>('.crt-clear')!
   const expand = station.querySelector<HTMLButtonElement>('.crt-expand')!
@@ -71,6 +72,21 @@ export function terminalUI(
   }
   expand.prepend(icon('maximize'))
   expand.onclick = toggle
+  if (lowerCase) {
+    // Wide UNIX output can be hard to read at 80 columns on a phone.
+    const text = document.createElement('button')
+    text.textContent = 'Text'
+    text.title = 'Switch between the CRT and a larger text view'
+    text.setAttribute('aria-pressed', 'false')
+    text.onclick = () => {
+      const reading = station.classList.toggle('reading')
+      text.setAttribute('aria-pressed', String(reading))
+      glass.hidden = reading
+      if (reading) output.scrollTop = output.scrollHeight
+    }
+    output.tabIndex = -1
+    expand.before(text)
+  }
   glass.onclick = () => { if (!modal.open) toggle() }
   modal.onclose = () => {
     slot.append(station)
@@ -85,7 +101,7 @@ export function terminalUI(
     if ((e as InputEvent).isComposing) return
     const keys = field.value
     field.value = ''
-    for (const key of keys.toUpperCase()) if (key.charCodeAt(0) <= 127) send(key)
+    for (const key of lowerCase ? keys : keys.toUpperCase()) if (key.charCodeAt(0) <= 127) send(key)
   }
   station.onkeydown = e => {
     if (e.metaKey || e.altKey || e.key === 'Escape') return
@@ -96,7 +112,7 @@ export function terminalUI(
     let key = special[e.key]
     if (e.ctrlKey && e.target === field && /^[a-z]$/i.test(e.key)) key = String.fromCharCode(e.key.toUpperCase().charCodeAt(0) & 31)
     else if (e.key === 'Enter' && e.target !== field) return
-    else if (!key && modal.open && e.target !== field && e.key.length === 1 && e.key !== ' ') key = e.key.toUpperCase()
+    else if (!key && modal.open && e.target !== field && e.key.length === 1 && e.key !== ' ') key = lowerCase ? e.key : e.key.toUpperCase()
     if (!key) return
     e.preventDefault()
     e.stopPropagation()
@@ -113,6 +129,7 @@ export function terminalUI(
     }
     if (!paint()) return
     output.textContent = display.text
+    if (glass.hidden) output.scrollTop = output.scrollHeight
     field.placeholder = display.locked ? 'Keyboard locked by host' : 'Type to the ADM-3A'
     repaint()
   }

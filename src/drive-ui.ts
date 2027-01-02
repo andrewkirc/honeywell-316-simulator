@@ -9,6 +9,7 @@ import { drivePosition, type DrivePreview } from './drive-model'
 import { cameraGestures } from './camera-gestures'
 
 const formats = {
+  cartridge: { label: 'Cartridge drive', unit: 'Block', ext: '.dsk', format: 'Raw disk image' },
   cassette: { label: 'Cassette recorder', unit: 'Block', ext: '.mcm', format: 'Museum data cassette' },
   floppy: { label: '8-inch floppy drive', unit: 'Sector', ext: '.dsk', format: 'Raw 88-DCDD · 77 tracks × 32 sectors × 137 bytes' },
   dectape: { label: 'DECtape drive', unit: 'Block', ext: '.dt', format: 'PDP-8 DECtape · 1,474 blocks × 129 words' },
@@ -16,7 +17,7 @@ const formats = {
 }
 
 export function driveLabel(d: RemovableDrive) {
-  return d.kind === 'floppy' ? 'disk' : d.kind === 'cassette' ? 'cassette' : 'reel'
+  return d.kind === 'floppy' || d.kind === 'cartridge' ? 'disk' : d.kind === 'cassette' ? 'cassette' : 'reel'
 }
 
 export function setupDrive(browse: (app: Library) => void) {
@@ -102,7 +103,10 @@ export function setupDrive(browse: (app: Library) => void) {
   }
   function render(selected = 0, note = '') {
     const d = volume.drive, fmt = d.format ?? formats[d.kind], medium = driveLabel(d)
-    const { files, used, error } = volume.catalog()
+    const { files, used, error } = d.system ? { files: [], used: 0, error: '' } : volume.catalog()
+    button('write').hidden = button('browse').hidden = !!d.system
+    button('restore').hidden = !d.system
+    if (d.system) button('restore').textContent = 'Mount fresh ' + d.system.label
     el('state').textContent = !d.mounted ? 'Empty' : volume.dirty ? 'Unsaved changes' : 'Mounted'
     el('name').textContent = d.mounted ? volume.name : 'No ' + medium + ' mounted'
     protect.checked = d.protected
@@ -122,7 +126,10 @@ export function setupDrive(browse: (app: Library) => void) {
     trigger.classList.toggle('has-medium', d.mounted)
     trigger.title = d.mounted ? fmt.label + ' · ' + volume.name : fmt.label
     const usage = used + ' of ' + d.capacity.toLocaleString('en-US') + ' ' + fmt.unit.toLowerCase() + 's used.'
-    message(error || note || (!d.mounted ? 'Choose a program, open an image or start with a blank ' + medium + '.' :
+    const native = d.system && (d.mounted
+      ? 'Use UNIX commands to manage files. Run sync before saving an image. Turn off write protection before booting.'
+      : 'Open a saved image or mount a fresh system disk.')
+    message(error || note || native || (!d.mounted ? 'Choose a program, open an image or start with a blank ' + medium + '.' :
       files.length ? usage + ' Load a program, then press Run.' : 'Write the listing in Editor or use the CPU to record data.'), !!error)
   }
 
@@ -141,7 +148,7 @@ export function setupDrive(browse: (app: Library) => void) {
     el('title').textContent = app.name + ' · ' + fmt.label
     el('format').textContent = fmt.ext + ' · ' + fmt.format + '. Save image before closing the page.'
     file.accept = fmt.ext + ',.bin,.img'
-    button('home').querySelector('span')!.textContent = d.kind === 'floppy' ? 'Home' : 'Rewind'
+    button('home').querySelector('span')!.textContent = driveLabel(d) === 'disk' ? 'Home' : 'Rewind'
     el('seek').querySelector('label')!.textContent = d.kind === 'floppy' ? 'Linear sector' : fmt.unit
     el('result').textContent = (d.format ? '' : 'Read the first ' + (d.kind === 'floppy' ? 'byte' : 'word') + ' by running a short program. ') + d.example.result
     button('example').hidden = !d.example.source
@@ -163,7 +170,7 @@ export function setupDrive(browse: (app: Library) => void) {
 
   action('home', () => {
     volume.drive.seek(0)
-    mediaGesture(volume.drive, volume.drive.kind === 'floppy' ? 'seek' : 'rewind')
+    mediaGesture(volume.drive, driveLabel(volume.drive) === 'disk' ? 'seek' : 'rewind')
     move(true)
   })
   el('seek').onsubmit = event => {
@@ -180,6 +187,13 @@ export function setupDrive(browse: (app: Library) => void) {
     mediaGesture(volume.drive, 'switch')
     render(Number(choices.value))
   }
+  action('restore', () => {
+    if (!volume.drive.system || !replaceable(volume)) return
+    volume.drive.system.restore()
+    mediaGesture(volume.drive, 'mount')
+    changes++
+    render(0, 'Fresh disk mounted. Run the UNIX bootstrap in Try it.')
+  })
   action('new', () => {
     if (!replaceable(volume)) return
     volume.mount('Blank ' + driveLabel(volume.drive))

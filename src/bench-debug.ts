@@ -5,7 +5,9 @@ import { mountDebugger } from './work-tools'
 export function debuggerUI(ui: BenchUI, s: Execution) {
   const { el, on, cmd } = ui
   const cpu = s.cpu
-  const max = cpu.memory.length - 1
+  const stride = cpu.memoryStride ?? 1
+  const max = cpu.memory.length - stride
+  const peek = (address: number) => cpu.readMemory?.(address) ?? cpu.memory[address]
   const address = el<HTMLInputElement>('address')
   const word = el<HTMLInputElement>('word')
   const follow = cmd('follow')
@@ -26,12 +28,16 @@ export function debuggerUI(ui: BenchUI, s: Execution) {
     return n
   }
   function choose(at: number, track = false) {
-    selected = Math.min(Math.max(at, 0), max)
+    selected = Math.min(Math.max(at - at % stride, 0), max)
     address.value = s.address(selected)
-    word.value = format(cpu.memory[selected])
+    word.value = format(peek(selected))
     tracking = track
   }
-  function target() { return parse(address.value.trim(), max) }
+  function target() {
+    const at = parse(address.value.trim(), max)
+    if (at % stride) throw Error('Use an aligned word address.')
+    return at
+  }
   function requireStop() {
     if (!cpu.power || cpu.running || s.loading) throw Error('Stop the powered-on CPU before editing memory.')
   }
@@ -40,8 +46,8 @@ export function debuggerUI(ui: BenchUI, s: Execution) {
   address.onkeydown = e => { if (e.key === 'Enter') cmd('goto').click() }
   word.onkeydown = e => { if (e.key === 'Enter') cmd('deposit').click() }
   on('goto', jump)
-  on('prev', () => choose(selected - 8))
-  on('next', () => choose(selected + 8))
+  on('prev', () => choose(selected - 8 * stride))
+  on('next', () => choose(selected + 8 * stride))
   on('follow', () => choose(cpu.pc, true))
   on('setpc', () => {
     requireStop()
@@ -81,14 +87,14 @@ export function debuggerUI(ui: BenchUI, s: Execution) {
     }
     if (page.dataset.workMode === 'debugger') return renderDebug()
     follow.setAttribute('aria-pressed', String(tracking))
-    const start = Math.min(Math.max(selected - 4, 0), max - rows.length + 1)
+    const start = Math.min(Math.max(selected - 4 * stride, 0), max - (rows.length - 1) * stride)
     rows.forEach((row, i) => {
-      const a = start + i
+      const a = start + i * stride
       row.value = String(a)
       row.classList.toggle('at-pc', a === cpu.pc)
       row.setAttribute('aria-pressed', String(selected === a))
       const text = (s.breakpoints.has(a) ? '●' : ' ') + (a === cpu.pc ? '› ' : '  ') + s.address(a) +
-        '  ' + format(cpu.memory[a]) + '   ' + cpu.disassemble(a)
+        '  ' + format(peek(a)) + '   ' + cpu.disassemble(a)
       if (row.textContent !== text) row.textContent = text
     })
   }

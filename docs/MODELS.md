@@ -25,6 +25,12 @@ Select **Computer** or click the pedestal to inspect the cabinet. Drag up or dow
 
 The [seven-track transport notes](../machines/h316/DRIVE.md) distinguish the illustrated configuration from the documented operating commands.
 
+## DEC PDP-11/40 and RK05
+
+The [PDP-11/40](../machines/pdp-11/README.md) shows a KY11-D console and BA11-F chassis on a service bench, outside its usual vertical rack. The 19-inch-wide, 21-inch-high chassis is 24 inches deep. The key, card hardware and wire loops extend beyond the case. The [processor handbook](https://pdos.csail.mit.edu/6.828/2004/readings/pdp11-40.pdf#page=161) and [service photographs](https://www.vintagecomputer.net/digital/PDP11-40_full-height/) guided the controls, LEDs, ventilation and exposed modules. The [1973 handbook](https://archive.decromancer.ca/bitsavers.org/pdf/dec/pdp11/handbooks/PDP1105-40_Handbook_1973.pdf#page=175) documents the cabinet and console options.
+
+The [RK05 drive](https://bitsavers.trailing-edge.com/pdf/dec/disc/rk05/DEC-00-HRK05-C-D_Nov74.pdf) holds a removable 12-sector cartridge. The [disk pack photographs](https://www.pdp8online.com/rk05/pics/pack.shtml?large) show a related variant. The [DL11 manual](https://bitsavers.org/pdf/dec/unibus/EK-DL11-OP-001_Sep76.pdf) describes how the serial interface connects to terminals. The loose sample shows the mating header and socket. The cable bends, rack position, finish, small fittings and carriage motion are estimates. The ADM-3A represents a later terminal upgrade.
+
 ## DEC, MITS and Teletype
 
 - The [DEC exhibit notes](../machines/pdp8e/README.md) identify the tabletop PDP-8/E, single-transport TU56H, PC04 and the sources for their panel layouts. The short rack is exhibition furniture. A blank panel occupies the right side of the TU56H. Rotate the drive to see the tape between the flanges.

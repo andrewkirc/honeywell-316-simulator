@@ -89,7 +89,8 @@ export function mountDebugger(page: HTMLElement, state: Machine | Execution, dis
   const { cpu, trace, breakpoints } = state
   const { radix, counter, address, instruction } = display
   const numeric = radix === 8 ? 'octal' : 'hexadecimal'
-  const max = cpu.memory.length - 1
+  const stride = 'memoryStride' in cpu ? cpu.memoryStride ?? 1 : 1
+  const max = cpu.memory.length - stride
   const box = document.createElement('div')
   box.className = 'debug-tools'
   box.innerHTML = `
@@ -132,7 +133,7 @@ export function mountDebugger(page: HTMLElement, state: Machine | Execution, dis
     const raw = input.value.trim()
     if ((radix === 8 ? /^[0-7]+$/ : /^[0-9a-f]+$/i).test(raw)) {
       const n = parseInt(raw, radix)
-      if (n <= max) return n
+      if (n <= max && n % stride === 0) return n
     }
   }
   function label() {
@@ -179,7 +180,7 @@ export function mountDebugger(page: HTMLElement, state: Machine | Execution, dis
   toggle.onclick = () => {
     const n = value()
     if (n === undefined) {
-      input.setCustomValidity('Enter ' + numeric + ' digits from 0 to ' + address(max) + '.')
+      input.setCustomValidity('Enter ' + (stride === 2 ? 'an even ' : '') + numeric + ' address from 0 to ' + address(max) + '.')
       input.reportValidity()
       return
     }

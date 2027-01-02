@@ -15,6 +15,7 @@ import { makeADM } from '../src/adm-model'
 import { ADM3A } from '../src/adm'
 import { raster } from '../src/phosphor'
 import { makeDECtape } from '../machines/pdp8e/drive-model'
+import { makeRK05 } from '../machines/pdp-11/drive-model'
 import { makeReader } from '../machines/pdp8e/reader-model'
 import { makeFloppy } from '../machines/altair-8800/drive-model'
 import { makeReader as serialReader } from '../machines/altair-8800/reader-model'
@@ -73,10 +74,11 @@ function checkSpine(group: THREE.Group) {
   }
 }
 
-type Tabletop = 'pdp8e' | 'altair-8800' | 'imsai-8080'
+type Tabletop = 'pdp8e' | 'pdp-11' | 'altair-8800' | 'imsai-8080'
 type MicroId = keyof typeof micros
 
 const devices = {
+  rk05: { make: makeRK05, widthInches: 21.5 },
   dectape: { make: makeDECtape, widthInches: 21.5 },
   floppy: { make: makeFloppy, widthInches: 17 },
   reel: { make: makeReel, widthInches: 27 },
@@ -160,7 +162,7 @@ function tabletop(id: Tabletop) {
       parent.add(lamp)
     }
   }
-  if (number !== ({ pdp8e: 28, 'altair-8800': 36, 'imsai-8080': 44 })[id]) throw Error(id + ': missing front panel lamps')
+  if (number !== ({ pdp8e: 28, 'pdp-11': 40, 'altair-8800': 36, 'imsai-8080': 44 })[id]) throw Error(id + ': missing front panel lamps')
   return model.group
 }
 
@@ -198,6 +200,7 @@ function microcomputer(id: MicroId) {
 }
 
 const plugs = {
+  dl11: definition('pdp-11')!.wiring!.makeSample,
   coupling: honeywellWiring.makeSample,
   mate: definition('pdp8e')!.wiring!.makeSample,
   db25: definition('altair-8800')!.wiring!.makeSample,
@@ -207,7 +210,7 @@ export async function generate(model: keyof typeof plugs | CoverId | null | 'tty
   compactFinishes()
   const root = new THREE.Group()
   root.scale.setScalar(0.127) // Five inches per museum unit, expressed in metres.
-  if (model === 'coupling' || model === 'mate' || model === 'db25') {
+  if (model === 'coupling' || model === 'mate' || model === 'db25' || model === 'dl11') {
     const sample = plugs[model]()
     root.name = sample.name
     root.add(sample)
@@ -232,7 +235,7 @@ export async function generate(model: keyof typeof plugs | CoverId | null | 'tty
     root.traverse(node => {
       if (node instanceof THREE.Mesh) prepareSurface(node)
     })
-  } else if (model === 'dectape' || model === 'floppy' || model === 'reel') {
+  } else if (model === 'dectape' || model === 'floppy' || model === 'reel' || model === 'rk05') {
     const spec = devices[model]
     const drive = spec.make()
     // Seat the disk, thread both reels and stop with a third of the tape
@@ -252,13 +255,14 @@ export async function generate(model: keyof typeof plugs | CoverId | null | 'tty
     root.traverse(node => {
       if (node instanceof THREE.Mesh) prepareSurface(node)
     })
-  } else if (model === 'pdp8e' || model === 'altair-8800' || model === 'imsai-8080') {
+  } else if (model === 'pdp8e' || model === 'pdp-11' || model === 'altair-8800' || model === 'imsai-8080') {
     const machine = tabletop(model)
     root.name = machine.name
     root.add(machine)
     // The IMSAI's two side screw heads project 1.7 mm each past its 444 mm cover.
     checkWidth(root, model, model === 'imsai-8080' ? 447.4 / 25.4 : definition(model)!.widthInches)
-    checkEnvelope(root, model, model === 'pdp8e' ? [19, 10.5, null] :
+    // The exposed power wiring rises just over an inch above the BA11-F.
+    checkEnvelope(root, model, model === 'pdp-11' ? [19, 22.07, 25.3] : model === 'pdp8e' ? [19, 10.5, null] :
       model === 'imsai-8080' ? [447.4 / 25.4, 180 / 25.4, null] : [17, 7, null])
   } else if (isMicro(model)) {
     const machine = microcomputer(model)

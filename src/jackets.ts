@@ -436,6 +436,15 @@ const signal = `<circle cx="107" cy="51" r="31" fill="#ff7663"/>
 
 const editions = new Map([
   ...basicJackets,
+  ['pdp-11/unix', ['#50203b', '#ffdbad', `
+    <path fill="#da4245" d="M0 130L130 0h36L11 155H0ZM35 155L190 0h10v20L65 155Z"/>
+    <path fill="#ffad6b" d="M82 155L200 37v8L90 155Z"/>
+    <rect x="35" y="20" width="129" height="92" rx="9" fill="currentColor"/>
+    <rect x="43" y="28" width="113" height="76" rx="11" fill="#1b3031"/>
+    <path d="M70 43L62 77M85 43L77 77M54 55H94M52 67H92M99 74H125" fill="none" stroke="#a1e2c0" stroke-width="5"/>
+    <path fill="currentColor" d="M35 116H164L182 137H17Z"/>
+    <path stroke="#50203b" stroke-dasharray="7 3" stroke-width="4" d="M43 122h115M37 129h127"/>
+    <path stroke="#da4245" stroke-width="5" d="M17 141h165"/>`]],
   ['apple-ii/game', ['#244734', '#ffdc8a', orchard]],
   ['apple-ii/train', ['#1b4254', '#ffd570', train]],
   ['apple-ii/ledger', ['#883e2c', '#ffdea1', fruit + `<g transform="translate(139 85) rotate(12)">

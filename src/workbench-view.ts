@@ -165,11 +165,14 @@ export function workbenchView(
     crt: display?.focus ?? asrTape,
     cable: wiring?.views[0].focus ?? asrTape,
     transport: deck?.focus ?? asrTape,
-    cabinet: { yaw: -.39, pitch: .32, x: 0, y: scale * (panelY - (panelY > 1.5 ? .49 : .23)) + stack * .5,
+    cabinet: panelY > 4 ? { yaw: -.39, pitch: .28, x: 0, y: 3.2 * scale + stack * .5,
+      z: -depth * .4, width: 11.45 * scale, height: 11.15 * scale + stack } :
+      { yaw: -.39, pitch: .32, x: 0, y: scale * (panelY - (panelY > 1.5 ? .49 : .23)) + stack * .5,
       z: -depth * .4, width: 10.65 * scale, height: 7.25 * scale + stack },
     panel: { yaw: 0, pitch: .013, x: 0, y: panelY * scale + stack, z: .04 * scale,
       width: 6.75 * scale, height: Math.min(3.72, 2 * panelY + .35) * scale },
-    desk: deck && !stack ? { yaw: -.19, pitch: .25, x: -.06, y: -1.87, z: -1.93, width: 18.4, height: 11.1 } :
+    desk: deck && !stack && monitor?.primary ? { yaw: -.16, pitch: .21, x: -1.56, y: -.82, z: -2.25, width: 21.65, height: 12.5 } :
+      deck && !stack ? { yaw: -.19, pitch: .25, x: -.06, y: -1.87, z: -1.93, width: 18.4, height: 11.1 } :
       { yaw: -.235, pitch: .29, x: 2.34 - extension / 2, y: -1.8, z: -1.96, width: 12.9 + extension, height: 11.2 },
     printer: { yaw: -.17, pitch: .55, x: tx - .08, y: floorY + 6.37, z: tz + .26, width: 5.35, height: 4.75 },
     asrTape,

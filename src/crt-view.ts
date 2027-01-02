@@ -7,6 +7,7 @@ import { shadeHardware } from './studio'
 export interface MonitorPosition {
   // A primary monitor has a permanent desk bay next to a second serial device.
   primary?: boolean
+  lowerCase?: boolean
   lead(end: number[]): T.Group
 }
 
@@ -22,7 +23,7 @@ export function installMonitor(
   unit.position.set(x, y, z)
   const table = new T.Group()
   table.position.copy(unit.position)
-  // Only the IMSAI has a wide shared work surface. On other machines
+  // Primary monitors have a wide shared work surface. On other machines
   // exchange the Teletype on its stand for the terminal on a side table.
   if (!primary) {
     const edge = finish(0x70462a), top = finish(0xd4b591)
@@ -59,7 +60,7 @@ export function installMonitor(
       return unit.visible && adm.update(dt)
     },
     refresh() { adm.refresh(); if (unit.visible) invalidate() },
-    key(action: string) { invalidate(); return adm.key(action) },
+    key(action: string) { invalidate(); return adm.key(action, position.lowerCase) },
     press(code: number) { adm.press(code); if (unit.visible) invalidate() },
   }
 }

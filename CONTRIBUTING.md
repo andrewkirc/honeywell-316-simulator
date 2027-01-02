@@ -99,6 +99,12 @@ The built-in consoles share [one program browser](src/library-ui.ts). For a [wor
 
 The [package view](src/packaging.ts) prints the title and source excerpt automatically. Keep the art local and the text plain. An unrecognized illustration key gives the program a blank ruled jacket. **Save .tap** uses the computer's own paper tape encoder. A machine can optionally expose a [RemovableDrive](src/storage.ts) to mount copies from its packages. Match `medium` to the drive kind for the **Mount** action. Other presentations can still make a copy on that computer's drive. Test the gallery shortcut, game and demo filters, phone layout, source review and a tape round trip.
 
+### Native disk images and byte-addressed processors
+
+The [PDP-11/40](machines/pdp-11) uses the same workbench with two-byte word alignment, a virtual address map and physical panel switches. Supply `memoryStride` and a non-destructive `readMemory` to show words at byte addresses. Set `monitor.lowerCase` for case-sensitive software. A `consoleGuide` can offer keystrokes based on the current prompt. Always let the emulated system handle input and produce output.
+
+A native boot disk can supply `drive.system` to reserve its sectors for the guest filesystem. Provide a ready check, a restore action and the boot program ID. Keep a pristine reference image, verify its source and distribution terms, and embed the required notices in the offline builds. See [RK05](machines/pdp-11/rk05.ts) and the [boot and persistence tests](machines/pdp-11/machine.test.ts).
+
 ### Adding a storage device
 
 Wire the device to the CPU's I/O instructions and expose the same object as `drive`. Mounting must validate an image before replacing any existing data. Keep the medium across CPU resets. Use zero-based positions, non-destructive block inspection, a revision counter for all writes and a small read example that works after a rewind. A new type of controller also needs an image description in [drive-ui.ts](src/drive-ui.ts) and a transport illustration in [transport.ts](src/transport.ts). Existing controller kinds already include these.
@@ -132,7 +138,7 @@ A standalone console owns its instruction set, timing, devices and display. Any 
 
 Record the specific version, the units and a reference for each important dimension or distinguishing feature in the exhibit's README. Identify later peripherals, optional equipment, estimates and museum controls. The [model guide](docs/MODELS.md) gives examples. A photograph of a different cabinet revision can be misleading even when the model number matches.
 
-For built-in models, [the portrait renderer](scripts/portrait.ts) frames the CPU alone. Run `npm run posters` after geometry changes. It writes only the four built-in portraits and the Honeywell fallback images. Contributors can still supply a poster in any supported format, or leave it blank. The workbench also accepts an optional `terminalOutlet` coordinate in scene units for the rear cable. Use the assembled cabinet height if it sits on a disk drive.
+For built-in models, [the portrait renderer](scripts/portrait.ts) frames the CPU alone. Run `npm run posters` after geometry changes. It writes the built-in portraits and the Honeywell fallback images. Pass a machine ID to update only its portraits. Contributors can still supply a poster in any supported format, or leave it blank. The workbench also accepts an optional `terminalOutlet` coordinate in scene units for the rear cable. Use the assembled cabinet height if it sits on a disk drive.
 
 For a detailed installation, add an optional [wiring definition](src/wiring.ts) next to the cabinet in [builtins.ts](src/builtins.ts). Supply a harness factory, loose sample and named camera views. Set the sample caption on its view. Keep the cable connected in the running exhibit. A contributor who only has endpoint coordinates can keep the default cord. Cite a manual or photo and label estimated hardware in the machine notes.
 

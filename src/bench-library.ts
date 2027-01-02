@@ -104,6 +104,8 @@ export function benchLibrary(ui: BenchUI, s: Execution, entry: Exhibit, app: Mus
     on(name, () => programsUI.drive(library))
   }
   el('drive-help').hidden = !library.storage
+  if (library.storage?.drive.system) el('drive-help').textContent =
+    'The RK05 holds a live UNIX filesystem. Choose Drive to inspect blocks, download a disk image or mount a fresh copy. Save assembly listings through the library or paper tape. Save work inside UNIX to a disk image before closing the page.'
   on('programs', open)
   on('browse', () => programsUI.open(library, 'Saved'))
   on('save', () => programsUI.keep(library, listing(draft())))

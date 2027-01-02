@@ -4,11 +4,13 @@ import { mediaObject } from './media-objects'
 import { catalog, type LibraryEntry, type Medium } from './catalog'
 
 const names: Record<Medium, string> = {
+  cartridge: 'RK05 disk cartridge',
   reel: 'Magnetic tape reel', paper: 'Punched paper tape', dectape: 'DECtape reel',
   cassette: 'Data cassette', diskette: '5.25-inch floppy disk',
   floppy: '8-inch floppy disk', magazine: 'Magazine type-in', listing: 'Printed listing',
 }
 const notes: Record<Medium, string> = {
+  cartridge: 'The removable cartridge holds Sixth Edition UNIX. Loading this listing places the ten-word disk bootstrap in memory. Choose Drive in Try it to inspect the pack or restore a fresh copy.',
   reel: 'Mount this open reel to load the program or read the records with the magnetic tape controller.',
   dectape: 'The wide hub distinguishes this DECtape reel. Mount it to read blocks with the TC08 controller.',
   paper: 'The row of small holes guides the tape through the reader. The larger holes carry data.',

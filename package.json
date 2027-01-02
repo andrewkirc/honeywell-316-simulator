@@ -4,16 +4,16 @@
   "type": "module",
   "private": true,
   "license": "MIT",
-  "description": "Eight interactive vintage computer exhibits with live 3D hardware, editable programs, removable media and a searchable offline gallery.",
+  "description": "Nine interactive vintage computer exhibits with live 3D hardware, editable programs, removable media and a searchable offline gallery.",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "build:gallery": "tsc --noEmit && vite build --mode gallery --outDir dist/gallery",
     "new:machine": "tsx scripts/new-machine.ts",
-    "test": "tsx --test tests/cpu.test.ts tests/programs.test.ts tests/machine.test.ts tests/paper.test.ts tests/tape.test.ts tests/tape-print.test.ts tests/lunar.test.ts tests/exhibits.test.ts tests/lab.test.ts tests/catalog.test.ts tests/exhibits-registry.test.ts examples/teaching-4/test.mjs tests/session.test.ts tests/storage.test.ts machines/pdp8e/machine.test.ts machines/altair-8800/machine.test.ts machines/imsai-8080/machine.test.ts tests/adm.test.ts tests/collection.test.ts tests/new-packages.test.ts tests/basic-engine.test.ts tests/basic-hardware.test.ts tests/basic-examples.test.ts tests/basic-console.test.ts tests/acoustics.test.ts tests/mos6502.test.ts tests/z80.test.ts tests/micro.test.ts machines/pet-2001/machine.test.ts machines/apple-ii/machine.test.ts machines/osborne-1/machine.test.ts machines/c64/machine.test.ts",
+    "test": "tsx --test tests/cpu.test.ts tests/programs.test.ts tests/machine.test.ts tests/paper.test.ts tests/tape.test.ts tests/tape-print.test.ts tests/lunar.test.ts tests/exhibits.test.ts tests/lab.test.ts tests/catalog.test.ts tests/exhibits-registry.test.ts examples/teaching-4/test.mjs tests/session.test.ts tests/storage.test.ts machines/pdp8e/machine.test.ts machines/altair-8800/machine.test.ts machines/imsai-8080/machine.test.ts tests/adm.test.ts tests/collection.test.ts tests/new-packages.test.ts tests/basic-engine.test.ts tests/basic-hardware.test.ts tests/basic-examples.test.ts tests/basic-console.test.ts tests/acoustics.test.ts tests/mos6502.test.ts tests/z80.test.ts tests/micro.test.ts machines/pet-2001/machine.test.ts machines/apple-ii/machine.test.ts machines/osborne-1/machine.test.ts machines/c64/machine.test.ts machines/pdp-11/core.test.ts machines/pdp-11/assembler.test.ts machines/pdp-11/machine.test.ts",
     "preview": "vite preview",
     "model": "node scripts/export.mjs",
-    "smoke": "node tests/smoke.mjs && node tests/tape-smoke.mjs && node tests/audio-smoke.mjs && node tests/library-smoke.mjs && node tests/gallery-smoke.mjs && node tests/workbench-smoke.mjs && node tests/drive-smoke.mjs && node tests/peripherals-smoke.mjs && node --import tsx tests/starter-smoke.mjs && node tests/update-smoke.mjs && node tests/crt-smoke.mjs && node tests/crt-surface-smoke.mjs && node tests/collection-smoke.mjs && node tests/micro-smoke.mjs && node tests/basic-smoke.mjs && node tests/acoustics-smoke.mjs && node tests/panel-audio-smoke.mjs && node tests/micro-audio-smoke.mjs && node tests/listening-smoke.mjs",
+    "smoke": "node tests/smoke.mjs && node tests/tape-smoke.mjs && node tests/audio-smoke.mjs && node tests/library-smoke.mjs && node tests/gallery-smoke.mjs && node tests/workbench-smoke.mjs && node tests/drive-smoke.mjs && node tests/peripherals-smoke.mjs && node --import tsx tests/starter-smoke.mjs && node tests/update-smoke.mjs && node tests/crt-smoke.mjs && node tests/crt-surface-smoke.mjs && node tests/collection-smoke.mjs && node tests/micro-smoke.mjs && node tests/basic-smoke.mjs && node tests/acoustics-smoke.mjs && node tests/panel-audio-smoke.mjs && node tests/micro-audio-smoke.mjs && node tests/listening-smoke.mjs && node tests/unix-smoke.mjs",
     "posters": "node scripts/posters.mjs",
     "textures": "node scripts/textures.mjs"
   },
@@ -21,6 +21,7 @@
     "@fontsource-variable/inter": "^5.2.5",
     "@fontsource/ibm-plex-mono": "^5.2.5",
     "@fontsource/roboto-slab": "^6.0.1",
+    "fflate": "^0.8.4",
     "lucide": "^0.560.0",
     "three": "0.180.0"
   },

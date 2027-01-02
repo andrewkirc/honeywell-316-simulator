@@ -14,6 +14,7 @@ function monitor(d: RemovableDrive, mechanics: DriveAudio, unit: number) {
   let transfers = d.transfers, position = location(), revision = d.revision
   let mounted = d.mounted, mounts = d.mounts, loaded = d.headLoaded
   function sample(motion?: Motion) {
+    const disk = d.kind === 'floppy' || d.kind === 'cartridge'
     const next = location(), delta = next - position
     if (loaded !== d.headLoaded) {
       loaded = d.headLoaded
@@ -23,7 +24,7 @@ function monitor(d: RemovableDrive, mechanics: DriveAudio, unit: number) {
       if (d.mounted !== mounted || mounts !== d.mounts) motion = d.mounted ? 'mount' : 'eject'
       else if (d.mounted && revision !== d.revision) motion = 'write'
       else if (d.mounted && transfers !== d.transfers) motion = d.reverse && !d.position ? 'rewind' : 'read'
-      else if (d.mounted && delta) motion = !d.position && d.kind !== 'floppy' ? 'rewind' : 'seek'
+      else if (d.mounted && delta) motion = !d.position && !disk ? 'rewind' : 'seek'
     }
     transfers = d.transfers
     revision = d.revision
@@ -33,7 +34,7 @@ function monitor(d: RemovableDrive, mechanics: DriveAudio, unit: number) {
     if (!motion || (motion === 'seek' && !delta)) return
     // A disk seek already includes spindle noise. Same-track transfers only
     // need the motor, even if the two sectors are far apart.
-    if (d.kind === 'floppy' && delta && (motion === 'read' || motion === 'write')) motion = 'seek'
+    if (disk && delta && (motion === 'read' || motion === 'write')) motion = 'seek'
     mechanics.effect(motion, motion === 'seek' ? delta : 0, unit)
   }
   return { sample, unlock: () => mechanics.unlock() }

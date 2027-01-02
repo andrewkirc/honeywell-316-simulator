@@ -22,13 +22,14 @@ type Mechanism = {
   cap: number
   metal: number
   travel: number
-  deck: 'reel' | 'dectape' | 'floppy' | 'cassette' | 'paper'
+  deck: 'reel' | 'dectape' | 'floppy' | 'cassette' | 'paper' | 'cartridge'
   motor: number
   step: number
 }
 const machines: Record<string, Mechanism> = {
   h316:          { body: 183, cap: 1240, metal: .28, travel: .054, deck: 'reel',     motor: 88,  step: .023 },
   pdp8e:         { body: 337, cap: 2180, metal: .36, travel: .038, deck: 'dectape',  motor: 146, step: .015 },
+  'pdp-11':      { body: 276, cap: 2540, metal: .43, travel: .034, deck: 'cartridge', motor: 100, step: .010 },
   'altair-8800': { body: 465, cap: 3750, metal: .91, travel: .026, deck: 'floppy',   motor: 106, step: .016 },
   'imsai-8080':  { body: 238, cap: 1550, metal: .58, travel: .041, deck: 'paper',    motor: 120, step: .026 },
   'pet-2001':    { body: 505, cap: 1640, metal: .08, travel: .028, deck: 'cassette', motor: 231, step: .030 },
@@ -145,7 +146,7 @@ export function mechanicalBuffer(machine: string, action: HardwareEffect, varian
     // The short Altair toggle snaps across its detent ahead of the much
     // broader PDP and IMSAI paddles. The long-travel 316 key rebounds.
     const detent = !toggle ? .006 : machine === 'altair-8800' ? .007 :
-      machine === 'pdp8e' ? .016 : machine === 'imsai-8080' ? .023 : .012
+      machine === 'pdp8e' ? .016 : machine === 'pdp-11' ? .010 : machine === 'imsai-8080' ? .023 : .012
     rub(0, detent + .002, .38, 400, 5200)
     tap(.002, body * 1.3, cap * 1.37, m.metal, .32)
     tap(detent, body, cap, m.metal, 1)
@@ -226,6 +227,32 @@ export function mechanicalBuffer(machine: string, action: HardwareEffect, varian
     return finish(.24)
   }
   const rewind = action === 'rewind', seek = action === 'seek', writing = action === 'write'
+  if (m.deck === 'cartridge') {
+    // RK05: one continuous linear-motor stroke, with a pair of opposing
+    // forces as the carriage accelerates and brakes. Interpolate between
+    // DEC's 10 ms adjacent and 85 ms full-stroke figures (see AUDIO.md).
+    const cylinders = rewind ? 200 : seek ? Math.min(200, Math.abs(variant)) : 0
+    const travel = Math.sqrt(Math.max(0, cylinders - 1) / 199)
+    const duration = m.step + .075 * travel
+    const { ring, rub, finish } = instrument(.46, m.body)
+    // A mounted pack is already turning. Same-cylinder I/O has no stroke.
+    if (!cylinders) {
+      ring(0, m.motor, .013, .16)
+      ring(0, m.motor * 1.5, .006, .17)
+      rub(0, .408, .036, 95, 740)
+      return finish(.019)
+    }
+    const gain = .42 + .58 * travel
+    const direction = variant < 0 || rewind ? -1 : 1
+    const t = .032
+    for (const [at, impulse] of [[t, direction], [t + duration, -direction * .83]]) {
+      ring(at, m.body * .67, gain * impulse * .12, .014)
+      ring(at, m.body * 1.71, gain * impulse * .052, .009)
+      rub(at, .052, gain * (impulse > 0 ? .53 : .32), 180, 1650, .008)
+    }
+    rub(t, duration, gain * .32, 370, 2400)
+    return finish(.19 * gain)
+  }
   const disk = m.deck === 'floppy'
   const length = rewind ? .74 : seek ? .34 + .058 * variant : .42
   const { tap, motor, rub, finish } = instrument(length + .097, seed)

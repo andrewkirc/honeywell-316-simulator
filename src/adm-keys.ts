@@ -127,7 +127,7 @@ export function admKeys(deck: T.Group) {
     const key = caps.find(k => k.shift === ch)
     push(key?.id ?? String(ch.charCodeAt(0)))
   }
-  function key(action: string) {
+  function key(action: string, lowerCase = false) {
     const cap = caps.find(k => 'crt-key-' + k.id === action)
     if (!cap) return
     const { id } = cap
@@ -137,7 +137,7 @@ export function admKeys(deck: T.Group) {
     if (id === 'ctrl') { ctrl = !ctrl; return }
     const code = ctrl && Number(id) >= 64 && Number(id) <= 95 ? Number(id) & 31 :
       shift && id === 'clear' ? 26 : shift && cap.shift ? cap.shift.charCodeAt(0) :
-      id === 'repeat' ? previous : Number(id)
+      id === 'repeat' ? previous : lowerCase && !shift && Number(id) >= 65 && Number(id) <= 90 ? Number(id) + 32 : Number(id)
     shift = ''
     ctrl = false
     // BREAK is a line condition. HERE IS requires the answerback option.

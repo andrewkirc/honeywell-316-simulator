@@ -7,7 +7,8 @@ export type Reel = Computer['tapes'][number]
 const capacity = 128 * 1024
 
 type Processor = Pick<Computer, 'programs' | 'memory' | 'registers' | 'action' | 'step' | 'load' | 'assemble' |
-  'disassemble' | 'power' | 'running' | 'pc' | 'radix' | 'addressBits' | 'wordBits' | 'deposit' | 'drive'>
+  'disassemble' | 'power' | 'running' | 'pc' | 'radix' | 'addressBits' | 'wordBits' | 'deposit' | 'drive' |
+  'memoryStride' | 'readMemory'>
 
 /** Shared execution clock, listing and debugger. Native video needs no serial peripherals. */
 export class Execution<C extends Processor = Processor> {

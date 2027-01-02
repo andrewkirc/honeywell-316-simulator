@@ -33,6 +33,13 @@
   position: absolute; width: 1px; height: 1px; overflow: hidden;
   clip-path: inset(50%); white-space: pre; margin: 0; padding: 0;
 }
+.crt-head button[aria-pressed=true] { color: var(--accent, var(--red)); text-decoration: underline; text-underline-offset: 4px }
+.crt-station.reading pre.crt-text {
+  position: static; clip-path: none; width: 100%; height: clamp(165px, 30dvh, 370px);
+  overflow: auto; color: #bbffdf; background: #102521; border-radius: 9px;
+  padding: 11px; font: 14px/1.45 var(--mono); overscroll-behavior: contain;
+}
+.crt-pop .crt-station.reading pre.crt-text { height: 62dvh; font-size: 16px }
 .crt-input { margin-top: 10px }
 .crt-input input { flex: 1; min-width: 0; font-size: 16px }
 .crt-input button { min-height: 38px }

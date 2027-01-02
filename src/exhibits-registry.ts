@@ -1,7 +1,7 @@
 export type MachineTool = 'programs' | 'tapes'
 
 // Only reviewed modules linked into the app can use the museum's document.
-export const panelIds = ['h316', 'pdp8e', 'altair-8800', 'imsai-8080'] as const
+export const panelIds = ['h316', 'pdp8e', 'pdp-11', 'altair-8800', 'imsai-8080'] as const
 export const microIds = ['pet-2001', 'apple-ii', 'osborne-1', 'c64'] as const
 export const builtIns = [...panelIds, ...microIds] as const
 

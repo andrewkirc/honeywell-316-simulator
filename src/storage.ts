@@ -4,7 +4,9 @@ import { validateListing, type Listing } from './catalog'
  * Positions and block numbers are zero-based. A fresh drive has no medium.
  * Mounting an image validates it before replacing the current contents. */
 export interface RemovableDrive {
-  readonly kind: 'floppy' | 'dectape' | 'reel' | 'cassette'
+  readonly kind: 'floppy' | 'dectape' | 'reel' | 'cassette' | 'cartridge'
+  /** Native system disks have their own filesystem instead of the MC01 shelf. */
+  readonly system?: { label: string; program: string; ready(): boolean; restore(): void }
   readonly format?: { label: string, unit: string, ext: string, format: string }
   readonly volume?: Volume
   readonly example: { source: string; result: string }
@@ -129,6 +131,7 @@ export class Volume {
 
   write(listing: Listing, fresh = false) {
     const d = this.drive
+    if (d.system) throw Error('Use the operating system to write files on this disk.')
     if (!fresh && (!d.mounted || d.protected)) throw Error('Mount a writable disk or reel first.')
     const packet = encode(this.machine, listing, d.blockSize)
     const { used, error } = fresh ? { used: 0, error: '' } : this.catalog()

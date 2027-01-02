@@ -10,6 +10,10 @@ const listening: Record<string, [string, ...Cue[]]> = {
     'Listen for the paddle spring returning. The paddle uses a vintage amplifier switch. The PC04 punch is synthesized at 50 strokes a second. Reel recordings follow the TU56 motor timing.',
     ['Paddle', 'spring'], ['Paper punch', 'paper-punch'], ['DECtape', 'seek', 4],
   ],
+  'pdp-11': [
+    'A pushbutton and an amplifier switch recreate the spring return of a console paddle. The RK05 uses a recorded drive fan and a simulated linear motor. Listen for one sweep as the heads cross the disk.',
+    ['Deposit', 'spring'], ['Load pack', 'mount'], ['RK05 seek', 'seek', 180],
+  ],
   'altair-8800': [
     'Two metal toggles supply the snap. The disk latch comes from a Shugart 8-inch drive. The reconstructed head moves at the Altair’s rate of one track every 10 milliseconds.',
     ['Toggle', 'switch'], ['Insert disk', 'mount'], ['Head travel', 'seek', 25],

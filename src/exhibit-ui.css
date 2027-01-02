@@ -102,6 +102,26 @@
   background: linear-gradient(#75330f 0 23%,transparent 24% 78%,#fff7 80%),var(--paddle);
   transform: translateY(-4px); box-shadow: 0 3px 0 #1b1210,0 5px 0 var(--paddle);
 }
+[data-computer=pdp-11] .wb-panel {
+  background: linear-gradient(#a01c51 5px,#ed4041 5px 8px,transparent 8px), linear-gradient(140deg,#37343a,#222025);
+  padding-top: 13px;
+}
+[data-computer=pdp-11] .wb-panel [data-bit] { min-width: 0; padding-inline: 0; --paddle: #bb2c68 }
+[data-computer=pdp-11] .wb-panel [data-bit]:nth-child(6n+4),
+[data-computer=pdp-11] .wb-panel [data-bit]:nth-child(6n+5),
+[data-computer=pdp-11] .wb-panel [data-bit]:nth-child(6n+6) { --paddle: #f15548 }
+[data-computer=pdp-11] .wb-panel [data-bit]::after {
+  background: linear-gradient(#fff8 0 9%,transparent 11% 74%,#0004 76%), var(--paddle);
+  box-shadow: 0 3px 2px #120701;
+}
+[data-computer=pdp-11] .wb-panel [data-bit][aria-pressed=true]::after {
+  transform: translateY(-4px);
+  background: linear-gradient(#39132666 0 20%,transparent 22% 78%,#fffa 80%),var(--paddle);
+}
+.command-guide { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 10px 0; min-height: 38px }
+.command-guide .outline { min-height: 36px; font: 500 13px var(--mono); color: var(--accent); padding: 5px 10px }
+.command-guide span { font-size: 13px; line-height: 1.38; color: var(--sub); flex: 1; min-width: 140px }
+.command-guide select { max-width: 100%; min-height: 37px; flex: 1; font-size: 14px }
 [data-computer=altair-8800] .wb-panel {
   background: linear-gradient(#95b9cc 4px, #e7e4d9 4px 5px, transparent 5px), linear-gradient(120deg,#255177,#123249);
   padding-top: 11px;

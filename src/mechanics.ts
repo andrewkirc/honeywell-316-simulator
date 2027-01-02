@@ -2,6 +2,7 @@ import { effectRate, type HardwareEffect, type SIDGate } from './acoustics'
 import { speaker, gate } from './acoustics-tone'
 import { recordingBank } from './field-recordings'
 import { hardwareBuffer } from './hardware-audio'
+import { panelIds } from './exhibits-registry'
 export type { HardwareEffect } from './acoustics'
 
 // Recordings, sample edits and Creative Commons terms are in sounds/CREDITS.md.
@@ -136,7 +137,7 @@ export class Mechanics {
   }
 
   private teletypeSamples(ctx: AudioContext) {
-    if (this.samples.size || !['h316', 'pdp8e', 'altair-8800', 'imsai-8080'].includes(this.machine)) return
+    if (this.samples.size || !panelIds.some(id => id === this.machine)) return
     for (const name of Object.keys(volume) as Effect[]) {
       const url = clips['./sounds/' + name + '.wav']
       const load = async () => {
@@ -247,7 +248,7 @@ export class Mechanics {
       return
     }
     if ((name === 'paper-read' || name === 'paper-punch') &&
-        (this.machine === 'imsai-8080' || this.machine === 'h316')) {
+        (this.machine === 'imsai-8080' || this.machine === 'h316' || this.machine === 'pdp-11')) {
       void this.play(name === 'paper-read' ? 'read' : 'punch', 'tape', .045)
       return
     }
@@ -262,7 +263,7 @@ export class Mechanics {
     if (!ctx) return
     const keyboard = name === 'key' || name === 'crt-key'
     const variant = keyboard ? (value === 32 ? 6 : value === 13 ? 3 : 0) + this.serial++ % 3 :
-      name === 'seek' ? Math.sign(value) * Math.min(Math.abs(value), 40) :
+      name === 'seek' ? Math.sign(value) * Math.min(Math.abs(value), this.machine === 'pdp-11' ? 200 : 40) :
       name === 'joystick' ? Number(value === 1 || value === 8) :
       name === 'switch' || name === 'spring' || name === 'button'
         ? (value ? Number(value < 0) : this.detent++ % 2) : 0

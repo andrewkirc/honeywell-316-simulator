@@ -4,6 +4,7 @@ import { viteSingleFile } from 'vite-plugin-singlefile'
 import { galleryData } from './scripts/machines'
 
 export default defineConfig({
+  assetsInclude: ['**/*.gz'],
   plugins: [
     viteSingleFile(),
     {
@@ -38,7 +39,9 @@ export default defineConfig({
         const licenses = [
           readFileSync('LICENSE', 'utf8'),
           readFileSync('src/sounds/CREDITS.md', 'utf8'),
+          readFileSync('machines/pdp-11/disks/Caldera-license.txt', 'utf8'),
           ...[
+            'fflate',
             'three',
             'lucide',
             '@fontsource-variable/inter',

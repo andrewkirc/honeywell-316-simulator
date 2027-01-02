@@ -47,12 +47,14 @@ const keys: Record<string, Take[]> = {
 const panels: Record<string, [Take, Take, number]> = {
   h316: ['plunger','return', .97],
   pdp8e: ['snap1','snap2', 1.09],
+  'pdp-11': ['plastic2','plastic1', 1.04],
   'altair-8800': ['metal1','metal2', 1],
   'imsai-8080': ['plastic1','plastic2', .86],
 }
 
 export function hardwareBuffer(machine: string, action: HardwareEffect, variant: number, read: Recording) {
   const altair = machine === 'altair-8800', pet = machine === 'pet-2001'
+  const eleven = machine === 'pdp-11'
   const apple = machine === 'apple-ii', osborne = machine === 'osborne-1'
   const keyboard = keys[action === 'crt-key' ? 'adm' : machine]
   if ((action === 'key' || action === 'crt-key') && keyboard) {
@@ -72,6 +74,12 @@ export function hardwareBuffer(machine: string, action: HardwareEffect, variant:
     if (machine === 'h316') {
       add(down, 0, .31, button ? 1.09 : speed)
       add(up, button ? .079 : .098, .204, variant ? 1.03 : .99)
+    } else if (eleven) {
+      // Short plastic paddle, switch detent, then the return spring only
+      // on momentary controls such as DEP and EXAM.
+      add(variant ? up : down, 0, .178, speed)
+      add(variant ? 'snap1' : 'snap2', .013, .167, .94)
+      if (button || spring) add(variant ? down : up, .085, .16, 1.17)
     } else if (button) {
       add(variant ? 'button2' : 'button1', 0, .21)
       add('plastic1', .065, .103)
@@ -89,6 +97,7 @@ export function hardwareBuffer(machine: string, action: HardwareEffect, variant:
     const power = machine === 'imsai-8080' ? 'rocker' : altair ? (on ? 'toggle1' : 'toggle2')
       : machine === 'h316' ? (on ? 'plunger' : 'return') : (on ? 'supply1' : 'supply2')
     add(power, 0, .32, pet ? .92 : osborne ? .83 : 1)
+    if (eleven) add(on ? 'toggle1' : 'toggle2', .035, .14, .86)
     // Only the PET and Osborne have a CRT on the computer's power switch.
     if (on && (pet || osborne)) add('crt', .083, .109, pet ? .98 : 1.1)
     if (panels[machine] || osborne)
@@ -126,7 +135,14 @@ export function hardwareBuffer(machine: string, action: HardwareEffect, variant:
   if (action === 'mount' || action === 'eject') {
     const { add, body, finish } = mix(1.02, read)
     const mount = action === 'mount'
-    if (disk) {
+    if (eleven) {
+      // The RK05 receiver lifts the cartridge as the door opens. Lower
+      // it into the spindle and engage the latch in the reverse order.
+      add('slide8', mount ? 0 : .297, .128, mount ? .76 : .88)
+      add('shut8', mount ? .516 : 0, .235, .83)
+      add(mount ? 'catch2' : 'catch1', mount ? .643 : .097, .158, .84)
+      if (mount) add('fan8', .667, .049, .96, .352, 0, .115, .16, 25)
+    } else if (disk) {
       const speed = osborne ? 1.24 : apple ? 1.08 : .97
       add(altair ? 'slide8' : 'slide5', mount ? 0 : .195, .14, speed * (mount ? 1 : 1.19))
       add(mount ? (altair ? 'shut8' : 'shut5') : 'load5', mount ? (altair ? .476 : .515) : 0, .32, speed)
@@ -140,6 +156,14 @@ export function hardwareBuffer(machine: string, action: HardwareEffect, variant:
     return finish()
   }
   if (action === 'seek' || action === 'read' || action === 'write' || action === 'rewind') {
+    if (eleven) {
+      const { add, body, finish } = mix(.46, read)
+      // The spindle turns at 1,500 rpm, or 25 revolutions a second.
+      add('fan8', 0, .043, .96, .46, 0, .031, .163, 25)
+      body(machine, 'read', 0, .59)
+      if ((action === 'seek' && variant) || action === 'rewind') body(machine, action, variant, .92)
+      return finish()
+    }
     if (disk) return diskMotion(machine, action === 'seek' ? variant : 0, read)
     const rewind = action === 'rewind', seek = action === 'seek'
     const length = rewind ? 1.2 : seek ? .61 + .1 * Math.min(4, Math.abs(variant)) : .606

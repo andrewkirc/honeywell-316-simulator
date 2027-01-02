@@ -34,8 +34,8 @@ function equipment({ terminal, reader, drive, driveModel, cable }: Configuration
     view: 'crt', title: 'ADM-3A CRT terminal', caption: 'Lear Siegler · 80 columns × 24 lines', symbol: 'crt',
   })
   if (drive) {
-    const title = { cassette: 'Cassette recorder', reel: 'Magnetic tape drive', dectape: 'DECtape drive', floppy: 'Floppy disk drive' }[drive.kind]
-    const format = { cassette: 'Data cassette', reel: 'Reel-to-reel', dectape: 'Block-addressed tape', floppy: '8-inch disks' }[drive.kind]
+    const title = { cartridge: 'Cartridge disk drive', cassette: 'Cassette recorder', reel: 'Magnetic tape drive', dectape: 'DECtape drive', floppy: 'Floppy disk drive' }[drive.kind]
+    const format = { cartridge: 'Removable disk pack', cassette: 'Data cassette', reel: 'Reel-to-reel', dectape: 'Block-addressed tape', floppy: '8-inch disks' }[drive.kind]
     items.push({ view: 'transport', title, caption: [driveModel, format].filter(Boolean).join(' · '), symbol: 'drive' })
   }
   if (cable) items.push({ view: 'cable', title: 'Cables and connectors', caption: cable, symbol: 'cable' })
@@ -153,7 +153,7 @@ export function setupPeripherals(icon: Icon, config: Configuration) {
     status.hidden = view !== 'transport'
     action.hidden = view !== 'transport' && view !== 'cable'
     if (view === 'transport') {
-      action.replaceChildren(icon('drive'), drive?.kind === 'floppy' ? 'Manage disks' : 'Manage reels')
+      action.replaceChildren(icon('drive'), drive?.kind === 'floppy' || drive?.kind === 'cartridge' ? 'Manage disks' : 'Manage reels')
       action.onclick = config.media
     } else if (view === 'cable') {
       description.textContent += '. Use the arrows beside the model to follow the connections.'

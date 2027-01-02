@@ -55,7 +55,7 @@ test('Field mixes use distinct real strikes, balanced levels, silent boundaries 
 })
 
 test('Disk reads have only spindle sound and seeks carry direction and distance', () => {
-  for (const id of ['altair-8800','apple-ii','osborne-1','c64']) {
+  for (const id of ['pdp-11','altair-8800','apple-ii','osborne-1','c64']) {
     const spin = hardwareBuffer(id, 'read', 0, take)
     assert.deepEqual(spin, hardwareBuffer(id, 'write', 0, take))
     const near = hardwareBuffer(id, 'seek', 1, take), far = hardwareBuffer(id, 'seek', 28, take)
@@ -63,6 +63,26 @@ test('Disk reads have only spindle sound and seeks carry direction and distance'
     assert.ok(rms(far) > rms(near), id)
     assert.notDeepEqual(far, hardwareBuffer(id, 'seek', -28, take))
   }
+})
+
+test('RK05 uses a single carriage sweep plus the same spindle on every cylinder', () => {
+  const heard = new Set<Take>()
+  const seek = (delta: number) => hardwareBuffer('pdp-11', 'seek', delta, name => {
+    heard.add(name)
+    return take(name)
+  })
+  const spin = seek(0), near = seek(1), far = seek(200)
+  assert.deepEqual(spin, hardwareBuffer('pdp-11', 'read', 0, take))
+  assert.deepEqual(heard, new Set(['fan8']), 'No floppy stepper or reel recordings')
+  assert.deepEqual(far, seek(202), 'Reserve cylinders use the full carriage stroke')
+  assert.notDeepEqual(seek(40), far)
+  assert.notDeepEqual(far, seek(-200))
+  // Remove the common spindle to check when the carriage alone is in motion.
+  const motion = (pcm: Float32Array) => pcm.map((x, i) => x - spin[i])
+  const brake = (pcm: Float32Array) => rms(motion(pcm).subarray(.115 * effectRate, .130 * effectRate))
+  assert.ok(brake(far) > .01 && brake(near) < .001)
+  assert.deepEqual(far.subarray(0, .03 * effectRate), spin.subarray(0, .03 * effectRate))
+  distinct(['switch','spring','mount','eject'].map(name => hardwareBuffer('pdp-11', name as HardwareEffect, 0, take)))
 })
 
 function distinct(signals: Float32Array[]) {

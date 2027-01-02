@@ -122,7 +122,33 @@ function paperRoll() {
   </g>`
 }
 
-export function mediaObject(kind: 'floppy' | 'reel' | 'paper' | 'dectape', empty = false): string {
+// DECpack cartridge, with the hinged carrying handle folded flat.
+function cartridge() {
+  return `<defs>
+    <linearGradient id="mo-pack" x2=".12" y2="1">
+      <stop stop-color="#fffdf1"/><stop offset=".65" stop-color="#e5ddc8"/><stop offset="1" stop-color="#b0a998"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="120" cy="135" rx="114" ry="90" fill="#625e58"/>
+  <path fill="#b7b2a2" stroke="#736c5f" d="M6 102H234V124a114 92 0 0 1-228 0Z"/>
+  <ellipse cx="120" cy="104" rx="114" ry="91" fill="url(#mo-pack)" stroke="#898577"/>
+  <ellipse cx="120" cy="103" rx="106" ry="84" fill="none" stroke="#bdb6a4" stroke-width="2"/>
+  <ellipse cx="120" cy="103" rx="100" ry="79" fill="none" stroke="#fff9eb" stroke-width="2"/>
+  <rect x="67" y="41" width="106" height="38" rx="2" fill="#fffbeb" stroke="#a19a86"/>
+  <path d="M68 46h104" stroke="#9f274d" stroke-width="9"/>
+  <text x="120" y="63" font-family="monospace" font-weight="bold" font-size="11" text-anchor="middle" fill="#292629">UNIX · V6</text>
+  <text x="120" y="73" font-family="monospace" font-size="8" text-anchor="middle" fill="#514a41">RK0   /   ROOT</text>
+  <path d="M38 97h164v17H38z" fill="#aaa596" stroke="#736c5f"/>
+  <path d="M48 105v19q0 14 17 14h110q17 0 17-14v-19" fill="none" stroke="#757268" stroke-width="11"/>
+  <path d="M48 103v19q0 14 17 14h110q17 0 17-14v-19" fill="none" stroke="#f4eedc" stroke-width="8"/>
+  <rect x="75" y="128" width="90" height="15" rx="5" fill="#393a39"/>
+  <rect x="48" y="98" width="144" height="11" rx="2" fill="#e5decc"/>
+  <path d="M65 186q54 17 110 0v21q-55 18-110 0Z" fill="#c56936"/>
+  <path d="M68 189q52 15 104 0" fill="none" stroke="#ffdfa2" stroke-width="2"/>`
+}
+
+export function mediaObject(kind: 'floppy' | 'reel' | 'paper' | 'dectape' | 'cartridge', empty = false): string {
+  if (kind === 'cartridge') return cartridge()
   if (kind === 'floppy') return diskette()
   if (kind === 'paper') return paperRoll()
   return magneticReel(kind === 'dectape', empty)

@@ -41,6 +41,9 @@ export interface Computer {
   addressBits: number
   wordBits: number
   memory: Uint8Array | Uint16Array
+  /** For byte-addressed processors whose debugger presents complete words. */
+  memoryStride?: number
+  readMemory?(address: number): number
   programs: Program[]
   tapes: { name: string; bytes: Uint8Array; description: string }[]
   pc: number

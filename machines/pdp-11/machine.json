@@ -1,0 +1,122 @@
+{
+  "version": 1,
+  "collection": "Minicomputers",
+  "keywords": "DEC Digital Equipment Corporation PDP 11 40 PDP11 1140 PDP1140 KD11-A UNIX V6 Version 6 Bell Labs Thompson Ritchie C shell 1975 time sharing RK05 UNIBUS disks cartridge ASR-33 CRT ADM-3A",
+  "name": "DEC PDP-11/40",
+  "year": 1972,
+  "bits": 16,
+  "memory": "64K words",
+  "color": "coral",
+  "tools": [
+    "programs",
+    "tapes"
+  ],
+  "intro": "Berkeley researchers bought a PDP-11/40 to give their pioneering INGRES database its own UNIX computer.",
+  "history": [
+    {
+      "title": "From a patent office to a university lab",
+      "text": "In 1969, Ken Thompson began building UNIX on a PDP-7 at Bell Labs. One of the first jobs for UNIX on the PDP-11/20 was preparing patent applications. Three typists shared the computer with programmers.\n\nAt Berkeley, three departments shared a PDP-11/45. UNIX got eight hours a day, sometimes from midnight to breakfast. In spring 1974 the INGRES database team bought a PDP-11/40 of its own, running Fifth Edition UNIX.\n\nTry the next year’s Sixth Edition here. The ten words in the editor are just enough to fetch the first block from disk. From there, the computer loads UNIX and runs its own shell, editor and C compiler.",
+      "sources": [
+        {
+          "label": "Computer History Museum · The earliest UNIX code",
+          "url": "https://computerhistory.org/blog/the-earliest-unix-code-an-anniversary-source-code-release/"
+        },
+        {
+          "label": "Bell Labs · The patent department",
+          "url": "https://www.nokia.com/bell-labs/unix-history/firstport.html"
+        },
+        {
+          "label": "DEC · Computing timeline, 1972",
+          "url": "https://archive.computerhistory.org/resources/text/DEC/dec.digital_(DEC)_timeline_1957-1997.102630354/timelinetext.htm"
+        },
+        {
+          "label": "Marshall Kirk McKusick · Early UNIX at Berkeley",
+          "url": "https://www.oreilly.com/openbook/opensources/book/kirkmck.html"
+        },
+        {
+          "label": "Bell Labs · Setting Up UNIX, Sixth Edition",
+          "url": "https://www.tuhs.org/Archive/Distributions/Research/Documentation/v6_setup.html"
+        },
+        {
+          "label": "The Unix Heritage Society · Preserved V6 distribution",
+          "url": "https://www.tuhs.org/Archive/Distributions/Research/Dennis_v6/"
+        }
+      ]
+    },
+    {
+      "title": "RK05 cartridge disk",
+      "view": "transport",
+      "text": "A single removable platter held data on both faces. Each head could reach 203 tracks, with 12 sectors per track on this machine. UNIX used the first 4,000 blocks for files and reserved the remaining 872 for swapping programs between memory and disk.\n\nThe museum mounts a writable copy. Type sync in the shell before saving an image. You can put the original system back at any time.",
+      "sources": [
+        {
+          "label": "DEC · RK05 disk drive, physical description",
+          "url": "https://bitsavers.org/pdf/dec/disc/rk05/EY-D2055-WB-001_RK05_SPI.pdf#page=52"
+        },
+        {
+          "label": "Bell Labs · Disk layout and boot procedure",
+          "url": "https://www.tuhs.org/Archive/Distributions/Research/Documentation/v6_setup.html"
+        }
+      ]
+    },
+    {
+      "title": "Lear Siegler ADM-3A",
+      "view": "crt",
+      "text": "The letters you type travel to the computer and back. The terminal displays the characters that UNIX sends in reply. This later terminal has the lowercase option, handy for typing commands such as ls. Try ls /bin | wc to pass a directory listing straight to a word counter.",
+      "sources": [
+        {
+          "label": "Lear Siegler · ADM-3A operator’s manual",
+          "url": "https://deramp.com/downloads/mfe_archive/030-Terminals/LearSiegler/ADM-3A/Lear%20Siegler%20ADM3A%20operators%20manual.pdf"
+        },
+        {
+          "label": "Bell Labs · UNIX Summary, Sixth Edition",
+          "url": "https://www.tuhs.org/Archive/Documentation/TechReports/USG_Library/1043_UNIX_Summary_Sixth_Edition.pdf"
+        }
+      ]
+    },
+    {
+      "title": "ASR-33 Teletype",
+      "view": "printer",
+      "text": "An operator could leave the computer with a paper record of the session. Switch to the ASR-33 and run the greeting. At its original speed, the printer takes about a second to strike ten characters.",
+      "sources": [
+        {
+          "label": "PDP-8 Online · Model 33 Teletype",
+          "url": "https://www.pdp8online.com/asr33/asr33.shtml"
+        }
+      ]
+    },
+    {
+      "title": "Paper tape",
+      "view": "tape",
+      "text": "The Model 33 could also punch each character onto narrow paper tape. Try punching the bootstrap in the museum editor and loading it again. The tape holds the short program that starts the disk drive. The operating system stays on the cartridge.",
+      "sources": [
+        {
+          "label": "PDP-8 Online · Paper tape and the ASR-33",
+          "url": "https://www.pdp8online.com/asr33/asr33.shtml"
+        },
+        {
+          "label": "Bell Labs · RK05 bootstrap",
+          "url": "https://www.tuhs.org/Archive/Distributions/Research/Documentation/v6_setup.html"
+        }
+      ]
+    },
+    {
+      "title": "DL11 serial interface",
+      "view": "cable",
+      "text": "The keyboard and printer appeared to the processor as locations in memory. A program could check whether the transmitter was ready and then write a character to address 177566 in octal. Follow the terminal cable back to the serial interface.",
+      "sources": [
+        {
+          "label": "DEC · DL11 asynchronous line interface",
+          "url": "https://bitsavers.org/pdf/dec/unibus/EK-DL11-OP-001_Sep76.pdf"
+        },
+        {
+          "label": "DEC · PDP-11/40 processor handbook",
+          "url": "https://pdos.csail.mit.edu/6.828/2004/readings/pdp11-40.pdf"
+        }
+      ]
+    }
+  ],
+  "summary": "Boot Sixth Edition UNIX on a PDP-11/40 with an RK05 disk, a serial terminal and 128 KiB of core. This product includes software developed or owned by Caldera International, Inc.",
+  "source": "https://www.tuhs.org/Archive/Distributions/Research/Documentation/v6_setup.html",
+  "author": "3D Museum of Computing project",
+  "license": "MIT for the simulation · UNIX V6 under the Caldera license"
+}

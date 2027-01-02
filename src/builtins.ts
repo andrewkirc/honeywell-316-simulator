@@ -11,12 +11,26 @@ import { makeFloppy } from '../machines/altair-8800/drive-model'
 import { makeReader as makeSerialReader } from '../machines/altair-8800/reader-model'
 import * as dec from '../machines/pdp8e/harness'
 import * as mits from '../machines/altair-8800/harness'
+import { createMachine as eleven } from '../machines/pdp-11'
+import rootImage from '../machines/pdp-11/disks/v6root.gz?inline'
+import { makeModel as elevenPanel } from '../machines/pdp-11/model'
+import * as dec11 from '../machines/pdp-11/harness'
+import { unixGuide } from '../machines/pdp-11/guide'
 import type { Definition } from './workbench'
 import { microDefinition } from './micros'
 import type { panelIds } from './exhibits-registry'
 
 // Registration is explicit. No code supplied through a manifest runs in the host.
 const definitions: Record<Exclude<typeof panelIds[number], 'h316'>, Definition> = {
+  'pdp-11': {
+    createMachine: () => eleven(rootImage), makeModel: elevenPanel, widthInches: 19, depthInches: 24, panelY: 5.22,
+    monitor: { primary: true, lowerCase: true, lead: dec11.monitorLead },
+    driveInstallation: dec11.driveInstallation, wiring: dec11.wiring, terminalOutlet: dec11.terminalOutlet,
+    dialect: 'PDP-11 · Octal', switchName: bit => String(bit), reset: 'Initialize',
+    consoleGuide: unixGuide, rate: 500000,
+    syntax: 'Use octal byte addresses. Each word occupies two bytes. Try MOV #12345,R0 then HALT on the next line. Use # for an immediate value and @# for an absolute address. A trailing dot means decimal. Memory follows the current virtual map. The panel addresses physical core.',
+    devices: 'Try it starts with the RK05 bootstrap. Run it, then type rkunix at @ and root at login. Press Return after each. The CRT accepts lowercase. UNIX uses # to erase a character, @ to erase the line and Delete to interrupt. Run sync before saving a disk image. Restart resets memory and keeps the disk. Use Drive to restore a fresh pack.',
+  },
   'imsai-8080': {
     monitor: { primary: true, lead: ims.monitorLead }, tapeChannel: true,
     terminalOutlet: ims.terminalOutlet,

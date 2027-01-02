@@ -61,7 +61,7 @@ export function driveControl(d: RemovableDrive, key: string, pause: () => void) 
   pause()
   if (key === 'drive-home') d.seek(0)
   else d.protected = !d.protected
-  mediaGesture(d, key === 'drive-protect' ? 'switch' : d.kind === 'floppy' ? 'seek' : 'rewind')
+  mediaGesture(d, key === 'drive-protect' ? 'switch' : d.kind === 'floppy' || d.kind === 'cartridge' ? 'seek' : 'rewind')
   return true
 }
 

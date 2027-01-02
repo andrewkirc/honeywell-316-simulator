@@ -2,9 +2,9 @@
 
 **[Visit the museum](https://andrewkirc.github.io/honeywell-316-simulator/)** · [Operate the Honeywell 316](https://andrewkirc.github.io/honeywell-316-simulator/#h316) · [Browse programs](https://andrewkirc.github.io/honeywell-316-simulator/#library) · [Play a game](https://andrewkirc.github.io/honeywell-316-simulator/#games)
 
-Explore eight working computers from 1969 to 1982. Operate front-panel switches, punch paper tape, play a game on a color CRT, or edit assembly and follow the processor one instruction at a time. The models, software, sounds and historical notes run locally in your browser.
+Explore nine working computers from 1969 to 1982. Operate front-panel switches, punch paper tape, play a game on a color CRT, or edit assembly and follow the processor one instruction at a time. The models, software, sounds and historical notes run locally in your browser.
 
-![Eight computers in the searchable museum gallery](docs/gallery.png)
+![Nine computers in the searchable museum gallery](docs/gallery.png)
 
 **[Download the offline museum](https://github.com/andrewkirc/honeywell-316-simulator/raw/refs/heads/gh-pages/index.html)** and open the saved HTML in a modern browser. The [standalone H316 edition](https://github.com/andrewkirc/honeywell-316-simulator/raw/refs/heads/main/dist/index.html) opens directly at the console. Both include the gallery. No installation, account or server is needed.
 
@@ -12,7 +12,7 @@ Explore eight working computers from 1969 to 1982. Operate front-panel switches,
 
 Select **3D Museum of Computing** in the top bar to return to the [computer list](https://andrewkirc.github.io/honeywell-316-simulator/#gallery/list). Use the layout buttons to switch between model portraits and a compact list. The gallery remembers your choice when browser storage is available. The title link opens the list without changing that preference.
 
-Press **/** or tap the search field. Try **1977**, **Apple 2**, **Z80**, **cassette** or **ARPANET**. Filter by Minicomputers, Hobbyist, Personal or Portable, then sort by name or year. Search and filters carry across both layouts.
+Press **/** or tap the search field. Try **UNIX**, **1977**, **Apple 2**, **Z80**, **cassette** or **ARPANET**. Filter by Minicomputers, Hobbyist, Personal or Portable, then sort by name or year. Search and filters carry across both layouts.
 
 Choose a computer in either gallery layout to open its **History** tab. Each story covers the computer and its accessories. Choose **View in 3D** to inspect one without loading a program. Expand **Sources** beneath a passage to see its references. The stories and citations are available offline. The linked documents open online in a new tab.
 
@@ -24,6 +24,7 @@ The gallery’s **Programs** and **Peripherals** shortcuts open those tools dire
 | --- | --- | --- |
 | [Honeywell 316](#operate-the-honeywell-316) | [Land on the moon](https://andrewkirc.github.io/honeywell-316-simulator/#program=lunar) or try the Kitchen Computer | [16-bit listings](machines/h316/programs) and [H316 reels](machines/h316/tapes) |
 | [DEC PDP-8/E manual](machines/pdp8e/README.md) | [Crack Vault 8](https://andrewkirc.github.io/honeywell-316-simulator/#pdp8e/program=vault) with the octal digits 0–7 | [Eight 12-bit listings](machines/pdp8e/programs) and [RIM and text reels](machines/pdp8e/tapes) |
+| [DEC PDP-11/40](machines/pdp-11/README.md) | [Boot Sixth Edition UNIX](https://andrewkirc.github.io/honeywell-316-simulator/#pdp-11/program=unix) and run a shell pipeline | [Eight PDP-11 listings](machines/pdp-11/programs), [absolute tapes](machines/pdp-11/tapes) and a [system disk](machines/pdp-11/disks) |
 | [Altair 8800 manual](machines/altair-8800/README.md) | [Play Dock 9](https://andrewkirc.github.io/honeywell-316-simulator/#altair-8800/program=game) against the 8080 | [Seven 8-bit listings](machines/altair-8800/programs) and [Intel HEX and text reels](machines/altair-8800/tapes) |
 | [IMSAI 8080 manual](machines/imsai-8080/README.md) | [Orbit Saturn](https://andrewkirc.github.io/honeywell-316-simulator/#imsai-8080/program=hello) or solve [Night shift](https://andrewkirc.github.io/honeywell-316-simulator/#imsai-8080/program=game) on the CRT | [Seven 8080 listings](machines/imsai-8080/programs) and [three paper tapes](machines/imsai-8080/tapes) |
 | [Commodore PET 2001](machines/pet-2001/README.md) | [Feed the fish](https://andrewkirc.github.io/honeywell-316-simulator/#pet-2001/program=lagoon) with F, then lift the hood | [Eight 6502 listings](machines/pet-2001/programs) on the integrated cassette |
@@ -34,6 +35,16 @@ The gallery’s **Programs** and **Peripherals** shortcuts open those tools dire
 To open the gallery by default, run `npm run build:gallery` and open or copy `dist/gallery/index.html`. The normal `npm run build` produces `dist/index.html` with the simulator first. Run that command before the gallery build if you want both files. Each edition works on its own, including from disk. Both honor existing program and library links.
 
 To [contribute a computer](CONTRIBUTING.md), run `npm run new:machine -- my-computer` for a display exhibit. Add `--console` after the ID to start with a working four-bit example and tests. The gallery discovers the folder at build time. Posters, 3D models and illustrated program covers can come later.
+
+## Boot UNIX on the PDP-11/40
+
+[Open the 11/40](https://andrewkirc.github.io/honeywell-316-simulator/#pdp-11/program=unix) and select **Run program**. Use the **rkunix** shortcut at the @ prompt and **root** at login. When # appears, type **banner unix** and press Return. Try **ls /bin | wc** or choose **Try a command**. On a small display, **Text** enlarges the characters.
+
+[![Sixth Edition UNIX running on the PDP-11/40](docs/pdp-11.png)](machines/pdp-11/README.md)
+
+The emulator runs the preserved Bell Labs kernel, shell, C compiler and BASIC interpreter. See [how to compile a program, save a disk and operate the front panel](machines/pdp-11/README.md).
+
+This product includes software developed or owned by Caldera International, Inc. See the [UNIX license](machines/pdp-11/disks/Caldera-license.txt).
 
 ## Write a BASIC program
 
@@ -134,6 +145,7 @@ Choose **Setup** on a front-panel computer. On a personal computer, **Computer**
 | --- | --- |
 | [Honeywell 316](machines/h316/DRIVE.md) | Tap the seven-track cabinet, mount a reel, seek to a record and use the physical Rewind or Protect key. |
 | [PDP-8/E](machines/pdp8e/README.md) | Select the upper TU56H for DECtape or the PC04 below it for punched paper. Zoom in and rotate the upper unit to see the tape move between the flanges. |
+| [PDP-11/40](machines/pdp-11/README.md) | Open the RK05 drive, inspect block zero or eject the cartridge and mount a fresh UNIX system. Inspect the DL11 connector in Cables. |
 | [Altair 8800](machines/altair-8800/README.md) | Mount an eight-inch disk in the 88-DCDD under the CPU. Try the read example to light the disk-enable and head-load lamps. Select the Roytron 1560-AS for serial paper tape. This installation represents a later expansion. |
 
 Choose **Cables** on the PDP-8/E or Altair, or **Teletype → Cable** on the Honeywell. Use the arrows or list to move from the installed wiring to a loose connector. Drag to turn it over. These views leave your program and all connected devices running. See [how the cables and surfaces were reconstructed](docs/MODELS.md#cables-and-surface-finishes).
@@ -224,13 +236,13 @@ The reader and punch share one simulated path. Software threads the strip and ad
 
 ## Mechanical sounds
 
-The [audio guide](docs/AUDIO.md) describes the eight hardware profiles. Try toggling a switch on each front panel, typing on a PET and an Osborne, lifting the PET hood, or seeking a sector on the Apple II. Open **Operator guide → Listen to the hardware** on any exhibit to hear three examples. The museum combines recordings of the ASR-33 and C64 keyboard with recordings of similar switches, keyboards, tape decks and disk drives. Simulated mechanisms fill the gaps. Program sound includes the C64’s three SID voice channels, Apple speaker, Osborne alarm and an optional amplifier on the PET.
+The [audio guide](docs/AUDIO.md) describes the nine hardware profiles. Try toggling a switch on each front panel, typing on a PET and an Osborne, lifting the PET hood, or seeking a sector on the Apple II. Open **Operator guide → Listen to the hardware** on any exhibit to hear three examples. The museum combines recordings of the ASR-33 and C64 keyboard with recordings of similar switches, keyboards, tape decks and disk drives. Simulated mechanisms fill the gaps. Program sound includes the C64’s three SID voice channels, Apple speaker, Osborne alarm and an optional amplifier on the PET.
 
 The sound button controls the entire mechanism. Printer strikes, keys, spacing, carriage return, platen, bell and motor use modern recordings of a working ASR-33 by [Hugh Pyle](https://github.com/hughpyle/ASR33/tree/master/sounds). The punch layers a spacing cycle and a key strike. The reader uses a [Lorenz Lo 133 reading punched tape](https://www.soundsofchanges.eu/sound/konrad-gutkowski-63/) recorded by Konrad Gutkowski for Sounds of Changes. Those recordings follow the Teletype across exhibits. The ADM-3A keyboard and buzzer have separate effects. All clips play locally. The simulator works silently when Web Audio is unavailable.
 
 On iPhone, leave the speaker button on, turn up **media volume** and tap **Workbench → Debugger → Step** to hear a key click. Safari on iOS 17 and later supports [media playback in Silent Mode](https://bugs.webkit.org/show_bug.cgi?id=237322#c6). This can pause music from other apps. Muting the simulator or leaving the page releases the playback request. If a call interrupts the sound, tap a control to resume it. Older versions of Safari may require turning Silent Mode off.
 
-## What is simulated
+## What is simulated on the Honeywell
 
 - A 16-bit Series 16 processor with 4,096 words of core and high-speed arithmetic. The ten examples assemble to executable words. The switches, lamp display, editor and virtual teletype share a single processor.
 - Interactive 3D pedestal with a sculpted red shell, cream worktop, access panels, switches, register buttons and individually lit lamps. Both configurations use the pedestal. Kitchen mode adds a book, menu cards and a pencil.
@@ -239,6 +251,8 @@ On iPhone, leave the speaker button on, turn up **media volume** and tap **Workb
 - The simulator executes whole instructions at an adjustable teaching speed. It combines P and Y at the next instruction, samples OP phases, and simplifies single-step and standby behavior. It omits external interrupts, DMA, extended memory and the separate high-speed tape devices. The assembler uses a compact modern syntax.
 
 ## Reuse the model
+
+Download the [PDP-11/40](models/DEC-PDP-11-40.glb), [RK05 drive](models/DEC-RK05.glb) and [DL11 connector](models/DEC-DL11-Berg.glb). Run `npm run model -- pdp-11 rk05 dl11` to regenerate these three exports.
 
 Download the [PET 2001](models/Commodore-PET-2001.glb), [Apple II](models/Apple-II.glb), [Osborne 1](models/Osborne-1.glb) or [Commodore 64](models/Commodore-64.glb) with its equipment and a frame of the first program. Use `npm run model -- pet-2001 apple-ii osborne-1 c64` to regenerate the four files.
 
@@ -309,5 +323,7 @@ The museum uses the original Honeywell 316 Pages address, so existing program li
 - The [PDP-8 Online ASR-33 hardware gallery](https://www.pdp8online.com/asr33/asr33.shtml) informed the shape, keyboard layout, platen, tape mechanism and stand. The source photographs are external references.
 
 ## License
+
+The [PDP-11 UNIX disk](machines/pdp-11/disks) is separately licensed under the [Caldera grant](https://www.tuhs.org/Archive/Caldera-license.pdf). Both offline editions include the [required notices](machines/pdp-11/disks/Caldera-license.txt).
 
 The original simulator code, documentation and models are available under the [MIT License](LICENSE). Adapted audio clips retain their own licenses. The sound collection includes CC0, CC BY 3.0, CC BY 4.0 and CC BY-SA 4.0 material. See the [recording credits and edits](src/sounds/CREDITS.md). The offline build embeds third-party notices for its recordings, libraries, icons and fonts. Honeywell and Teletype are names of the historical products. This independent educational project has no affiliation with their manufacturers.
