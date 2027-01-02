@@ -1,10 +1,69 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { readFileSync, readdirSync } from 'node:fs'
+import { fieldRate, recordingBank, type Take } from '../src/field-recordings'
+import { hardwareBuffer } from '../src/hardware-audio'
+import cues from '../src/sounds/field/cues.json'
 import { effectRate, mechanicalBuffer, type HardwareEffect } from '../src/acoustics'
 import { microIds, panelIds, builtIns } from '../src/exhibits-registry'
 
 const rms = (samples: Float32Array) => Math.sqrt(samples.reduce((sum, x) => sum + x * x, 0) / samples.length)
 const peak = (samples: Float32Array) => samples.reduce((high, x) => Math.max(high, Math.abs(x)), 0)
+
+const field = 'src/sounds/field/'
+const files = readdirSync(field).filter(name => name.endsWith('.wav'))
+const take = recordingBank(Object.fromEntries(files.map(name => [
+  './sounds/field/' + name, 'data:audio/wav;base64,' + readFileSync(field + name).toString('base64'),
+])))
+
+test('All offline recording cues match the actual PCM, including unaligned base64 boundaries', () => {
+  const banks = new Set()
+  for (const name of Object.keys(cues) as Take[]) {
+    const [bank, offset, frames] = cues[name] as [string, number, number]
+    banks.add(bank + '.wav')
+    const wav = readFileSync(field + bank + '.wav')
+    assert.equal(wav.toString('ascii', 36, 40), 'data')
+    assert.equal(wav.readUInt16LE(20), 1)
+    assert.equal(wav.readUInt16LE(22), 1)
+    assert.equal(wav.readUInt32LE(24), fieldRate)
+    assert.equal(wav.readUInt16LE(34), 16)
+    const samples = take(name)
+    assert.equal(samples.length, frames)
+    assert.equal(take(name), samples)
+    assert.ok(peak(samples) > .9 && peak(samples) < .93)
+    for (let i = 0; i < frames; i++)
+      assert.equal(samples[i], wav.readInt16LE(44 + 2 * (offset + i)) / 32768, name)
+  }
+  assert.deepEqual(banks, new Set(files))
+})
+
+test('Field mixes use distinct real strikes, balanced levels, silent boundaries and finite tails', () => {
+  const actions: HardwareEffect[] = ['power-on','power-off','button','key','crt-key','switch','spring','head-load',
+    'head-release','fire','joystick','mount','eject','case-open','case-close','read','write','seek','rewind','stop']
+  for (const id of builtIns) for (const name of actions) {
+    const samples = hardwareBuffer(id, name, name === 'seek' ? -35 : 0, take)
+    const label = id + '/' + name
+    assert.ok(peak(samples) <= .421 && rms(samples) > .001, label)
+    assert.ok(samples[0] === 0 && samples.at(-1) === 0 && samples.length < effectRate * 1.4, label)
+  }
+  for (const id of microIds) {
+    distinct([0, 1, 2, 3, 6].map(v => hardwareBuffer(id, 'key', v, take)))
+    assert.notDeepEqual(hardwareBuffer(id, 'key', 0, take), mechanicalBuffer(id, 'key', 0))
+  }
+  distinct(panelIds.map(id => hardwareBuffer(id, 'switch', 0, take)))
+  for (const id of panelIds) assert.deepEqual(hardwareBuffer(id, 'crt-key', 0, take), hardwareBuffer('h316', 'crt-key', 0, take))
+})
+
+test('Disk reads have only spindle sound and seeks carry direction and distance', () => {
+  for (const id of ['altair-8800','apple-ii','osborne-1','c64']) {
+    const spin = hardwareBuffer(id, 'read', 0, take)
+    assert.deepEqual(spin, hardwareBuffer(id, 'write', 0, take))
+    const near = hardwareBuffer(id, 'seek', 1, take), far = hardwareBuffer(id, 'seek', 28, take)
+    assert.ok(peak(spin) < peak(near), id)
+    assert.ok(rms(far) > rms(near), id)
+    assert.notDeepEqual(far, hardwareBuffer(id, 'seek', -28, take))
+  }
+})
 
 function distinct(signals: Float32Array[]) {
   // Compare energy in short time slices so a simple pitch offset, amplitude

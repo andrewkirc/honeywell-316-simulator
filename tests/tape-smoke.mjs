@@ -62,7 +62,7 @@ try {
     await page.mouse.click(...coords)
   }
   await hit(505, 532, 'Start reader')
-  await page.waitForFunction(() => window.decoded === 14)
+  await page.waitForFunction(() => window.decoded === 19)
   await page.waitForFunction(() => parseInt(document.getElementById('tape-counter').textContent) >= 3)
   await hit(510, 553, 'Stop reader')
   await wait('#tape-state', 'Paused')

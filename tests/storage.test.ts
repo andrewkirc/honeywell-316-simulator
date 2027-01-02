@@ -1,11 +1,110 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createMachine as altair } from '../machines/altair-8800'
+import { FloppyDrive } from '../machines/altair-8800/floppy'
 import { createMachine as pdp8 } from '../machines/pdp8e'
 import { catalog, type Listing } from '../src/catalog'
 import { H316, assemble } from '../src/cpu'
-import { Volume } from '../src/storage'
+import { driveSound, mediaGesture } from '../src/media-sound'
+import { mediaFor } from '../src/micro-drive'
+import { micros } from '../src/micros'
+import { Volume, type RemovableDrive } from '../src/storage'
 import { driveMotion, driveControl, drivePosition } from '../src/drive-model'
+
+function observeDrive(drive: RemovableDrive, unit = 0) {
+  const events: [string, number, number][] = []
+  const sample = driveSound(drive, {
+    unlock() {},
+    effect(name, distance = 0, driveNumber = 0) { events.push([name, distance, driveNumber]) },
+  }, unit)
+  return { sample, events }
+}
+
+test('88-DCDD sounds follow the head and transfers, never polling or rotation', () => {
+  const d = new FloppyDrive()
+  d.mount()
+  const { events, sample } = observeDrive(d)
+  d.output(8, 0)
+  d.output(9, 0x14) // load head and enable sector interrupts
+  sample()
+  for (let i = 0; i < 70; i++) {
+    d.input(9, false)
+    sample()
+  }
+  d.tick(11_000)
+  sample()
+  assert.notEqual(d.position, 0)
+  assert.equal(d.track, 0)
+  d.input(10, false)
+  sample()
+  d.output(9, 1)
+  sample()
+  d.output(9, 2)
+  sample()
+  d.output(9, 8)
+  sample()
+  sample()
+  assert.deepEqual(events, [
+    ['head-load', 0, 0], ['read', 0, 0], ['seek', 1, 0], ['seek', -1, 0], ['head-release', 0, 0],
+  ])
+})
+
+for (const [id, unit, sectors] of [['apple-ii', 0, 13], ['osborne-1', 1, 10], ['c64', 0, 21]] as const) {
+  test(id + ' · a transfer across a track boundary plays one seek with the correct unit', () => {
+    const spec = micros[id], machine = spec.createMachine()
+    const drive = mediaFor(id, spec, machine)[unit]
+    const { sample, events } = observeDrive(drive, unit)
+    machine.readBlock!(unit, sectors - 1)
+    sample()
+    machine.readBlock!(unit, sectors)
+    sample()
+    machine.writeBlock!(unit, sectors + 2, new Uint8Array(256))
+    sample()
+    drive.seek(sectors)
+    mediaGesture(drive, 'seek') // sector only
+    drive.seek(0)
+    mediaGesture(drive, 'seek')
+    sample()
+    drive.eject()
+    sample()
+    drive.mount()
+    sample()
+    assert.deepEqual(events, [
+      ['read', 0, unit], ['seek', 1, unit], ['write', 0, unit], ['seek', -1, unit],
+      ['eject', 0, unit], ['mount', 0, unit],
+    ])
+  })
+}
+
+test('1541 seeks respect all four sector zones and the innermost track', () => {
+  const spec = micros.c64, machine = spec.createMachine()
+  const [drive] = mediaFor('c64', spec, machine)
+  const { sample, events } = observeDrive(drive)
+  for (const block of [356, 357, 375, 489, 490, 507, 597, 598, 614, 682, 0]) {
+    machine.readBlock!(0, block)
+    sample()
+  }
+  assert.deepEqual(events, [
+    ['seek', 16, 0], ['seek', 1, 0], ['read', 0, 0],
+    ['seek', 6, 0], ['seek', 1, 0], ['read', 0, 0],
+    ['seek', 5, 0], ['seek', 1, 0], ['read', 0, 0],
+    ['seek', 4, 0], ['seek', -34, 0],
+  ])
+})
+
+test('DECtape seeks retain signed block distances and rewind at the start', () => {
+  const drive = pdp8().drive!
+  drive.mount()
+  const { sample, events } = observeDrive(drive)
+  drive.seek(35)
+  sample()
+  drive.seek(8)
+  mediaGesture(drive, 'seek')
+  sample()
+  drive.seek(0)
+  sample()
+  assert.deepEqual(events, [['seek', 35, 0], ['seek', -27, 0], ['rewind', 0, 0]])
+})
 
 const computers = { h316: () => new H316(), pdp8e: pdp8, 'altair-8800': altair }
 

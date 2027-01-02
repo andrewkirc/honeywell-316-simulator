@@ -1,9 +1,12 @@
-import { effectRate, mechanicalBuffer, type HardwareEffect, type SIDGate } from './acoustics'
+import { effectRate, type HardwareEffect, type SIDGate } from './acoustics'
 import { speaker, gate } from './acoustics-tone'
+import { recordingBank } from './field-recordings'
+import { hardwareBuffer } from './hardware-audio'
 export type { HardwareEffect } from './acoustics'
 
 // Recordings, sample edits and Creative Commons terms are in sounds/CREDITS.md.
-// These clips belong to the ASR-33. Other hardware has its own synthesized sounds.
+const takes = recordingBank(import.meta.glob<string>('./sounds/field/*.wav', { eager: true, query: '?inline', import: 'default' }))
+// The ASR-33 has its own set of complete, asynchronous one-shots and a motor loop.
 const clips = import.meta.glob<string>('./sounds/*.wav', { eager: true, query: '?url', import: 'default' })
 const volume = {
   print1: 0.49,
@@ -12,7 +15,12 @@ const volume = {
   space: 0.33,
   key1: 0.43,
   key2: 0.43,
+  key3: 0.43,
+  key4: 0.43,
+  key5: 0.43,
   return: 0.55,
+  return2: 0.55,
+  return3: 0.55,
   feed: 0.38,
   bell: 0.25,
   on: 0.5,
@@ -23,10 +31,10 @@ const volume = {
 }
 type Effect = keyof typeof volume
 type Voice = { voice: AudioScheduledSourceNode; gain: GainNode }
-const automatic = new Set<HardwareEffect>(['mount', 'seek', 'read', 'write', 'paper-read', 'paper-punch', 'crt-bell'])
-const transport = new Set<HardwareEffect>(['read', 'write', 'rewind', 'stop', 'mount', 'eject'])
+const automatic = new Set<HardwareEffect>(['mount', 'seek', 'read', 'write', 'paper-read', 'paper-punch', 'crt-bell', 'head-load', 'head-release'])
+const transport = new Set<HardwareEffect>(['seek', 'read', 'write', 'rewind', 'stop', 'mount', 'eject'])
 const intervals: Partial<Record<HardwareEffect, number>> = {
-  key: .021, 'crt-key': .021, 'crt-bell': .22, 'paper-read': .046, 'paper-punch': .046,
+  key: .021, 'crt-key': .021, 'crt-bell': .22, 'paper-read': .068, 'paper-punch': .068,
   controller: .067, paddle: .079, joystick: .076, seek: .108, read: .19, write: .19, rewind: .22,
   'case-open': .32, 'case-close': .32,
 }
@@ -49,7 +57,9 @@ export class Mechanics {
   private spinning = false
   private last = new Map<string, number>()
   private strike = 0
-  private key = false
+  private key = 0
+  private carriage = 0
+  private detent = 0
 
   // Safari otherwise treats Web Audio as ambient sound, muted by the ring switch.
   // Give back the previous session when the simulator is muted or in the background.
@@ -228,12 +238,12 @@ export class Mechanics {
 
   /** Browser gestures unlock audio. A CPU transfer or initial media mount
    * alone must never create or resume a context in the background. */
-  effect(name: HardwareEffect, value = 0) {
+  effect(name: HardwareEffect, value = 0, unit = 0) {
     if (!this.audible) return
     if (!automatic.has(name)) this.unlock()
     if (name === 'tty-key') {
-      this.key = !this.key
-      void this.play(this.key ? 'key1' : 'key2', 'key', .027)
+      const keys = ['key1', 'key4', 'key2', 'key5', 'key3'] as const
+      void this.play(keys[this.key++ % keys.length], 'key', .027)
       return
     }
     if ((name === 'paper-read' || name === 'paper-punch') &&
@@ -242,29 +252,36 @@ export class Mechanics {
       return
     }
     const transfer = transport.has(name)
-    const second = transfer && this.machine === 'osborne-1' && value === 1
+    const second = transfer && this.machine === 'osborne-1' && unit === 1
+    const drive = second ? 'drive-B' : 'drive-A'
+    // Consecutive sectors share one spinning assembly. A motor-only transfer
+    // must not cut off the carriage sound that brought the head to this track.
+    const motor = name === 'read' || name === 'write'
+    if (motor && this.channels.has(drive)) return
     const ctx = this.ready(second ? name + '-B' : name, intervals[name] ?? .033)
     if (!ctx) return
     const keyboard = name === 'key' || name === 'crt-key'
     const variant = keyboard ? (value === 32 ? 6 : value === 13 ? 3 : 0) + this.serial++ % 3 :
-      name === 'seek' ? (Math.abs(value) > 40 ? 3 : Math.abs(value) > 8 ? 2 : 1) : 0
+      name === 'seek' ? Math.sign(value) * Math.min(Math.abs(value), 40) :
+      name === 'joystick' ? Number(value === 1 || value === 8) :
+      name === 'switch' || name === 'spring' || name === 'button'
+        ? (value ? Number(value < 0) : this.detent++ % 2) : 0
     const key = name + '-' + variant
     let sample = this.cache.get(key)
     if (!sample) {
-      const pcm = mechanicalBuffer(this.machine, name, variant)
+      const pcm = hardwareBuffer(this.machine, name, variant, takes)
       sample = ctx.createBuffer(1, pcm.length, effectRate)
       sample.getChannelData(0).set(pcm)
+      // Bound memory even when scrubbing through dozens of different tracks.
+      if (this.cache.size >= 40) this.cache.delete(this.cache.keys().next().value!)
       this.cache.set(key, sample)
     }
     const voice = ctx.createBufferSource(), gain = ctx.createGain()
     voice.buffer = sample
-    const adjustment = keyboard ? 1 + ((value % 11) - 5) * .009 : second ? 1.072 : 1
-    if (name !== 'crt-bell') voice.playbackRate.value = adjustment * (.98 + Math.random() * .04)
+    const adjustment = keyboard ? 1 + ((value % 11) - 5) * .004 : second ? 1.032 : 1
+    if (name !== 'crt-bell') voice.playbackRate.value = adjustment * (transfer ? 1 : .992 + Math.random() * .016)
     voice.connect(gain)
-    // Seek and transfer can be reported in the same frame. Keep the head
-    // transient audible over the motor, even on a very fast processor.
-    if ((name === 'read' || name === 'write') && this.channels.has('seek')) gain.gain.value = .51
-    this.start(voice, gain, name === 'seek' ? name : transfer ? (second ? 'drive-B' : 'drive-A') : undefined)
+    this.start(voice, gain, transfer ? drive : undefined)
   }
 
   tone(frequency: number, seconds: number, wave: OscillatorType = 'square', sid?: SIDGate) {
@@ -293,7 +310,10 @@ export class Mechanics {
   frame(code: number, column: number) {
     const ch = code & 127
     if (ch === 7 || (column === 64 && ch > 31 && ch < 127)) void this.play('bell', 'bell', 0.45)
-    if (ch === 13) void this.play('return', 'return', 0.12)
+    if (ch === 13) {
+      const returns = ['return', 'return2', 'return3'] as const
+      void this.play(returns[this.carriage++ % returns.length], 'return', 0.12)
+    }
     else if (ch === 10) void this.play('feed', 'feed', 0.09)
     else if (ch === 32 || ch === 9 || ch === 8) void this.play('space', 'strike', 0.045)
     else if (ch > 32 && ch < 127) {

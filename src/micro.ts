@@ -25,6 +25,8 @@ export interface Micro {
   readBlock?: (unit: number, block: number) => Uint8Array | undefined
   writeBlock?: (unit: number, block: number, bytes: Uint8Array) => boolean
   tone?: (frequency: number, seconds: number, wave?: OscillatorType, sid?: import('./acoustics').SIDGate) => void
+  // Physical reset or switching power on. Loading a listing is silent.
+  resetSound?(): void
   control?: (name: string, value: number) => void
   shifted?: (byte: number) => number
   controlled?: (byte: number) => number

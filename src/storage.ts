@@ -12,6 +12,8 @@ export interface RemovableDrive {
   readonly blockSize: number
   readonly mounted: boolean
   readonly position: number
+  /** Zero-based physical track. Disk rotation changes the sector, not the track. */
+  readonly track?: number
   readonly revision: number
   /** CPU transfers can complete between frames, even at the same address.
    * Keep activity separate from the revision used for unsaved writes. */

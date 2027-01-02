@@ -1,6 +1,7 @@
 // Original mechanical effects. Short, deterministic mono buffers are built on
 // first use. See docs/AUDIO.md for references and reconstruction limits.
 export type HardwareEffect = 'key' | 'switch' | 'button' | 'power-on' | 'power-off'
+  | 'spring' | 'head-load' | 'head-release'
   | 'case-open' | 'case-close' | 'mount' | 'eject' | 'seek' | 'read' | 'write' | 'rewind' | 'stop'
   | 'controller' | 'fire' | 'joystick' | 'paddle' | 'crt-key' | 'crt-bell'
   | 'paper-read' | 'paper-punch' | 'tty-key'
@@ -171,10 +172,15 @@ export function mechanicalBuffer(machine: string, action: HardwareEffect, varian
   if (action === 'paper-read' || action === 'paper-punch') {
     const punch = action === 'paper-punch'
     const { tap, rub, finish } = instrument(.098, seed)
-    const spacing = m.step * .84
-    rub(.001, .071, .27, 1800, 7900)
-    for (let i = 0; i < (punch ? 2 : 4); i++) {
-      tap(.002 + spacing * i, m.body * (punch ? .73 : 1.48), m.cap, .68, punch ? .84 : .21)
+    // One short burst per batch. Optical feed has only a soft flutter.
+    // PC04 and Roytron punches strike at 50 and 60 characters per second.
+    const dec = machine === 'pdp8e'
+    const cps = punch ? (dec ? 50 : 60) : (dec ? 300 : 240)
+    rub(.001, .084, punch ? .23 : .48, 1240, 7900)
+    for (let i = 0; i < Math.round(.068 * cps); i++) {
+      const t = .002 + i / cps
+      if (!punch) rub(t, .005, .18, 420, 4000)
+      else tap(t, m.body * .73, m.cap, .68, .84)
     }
     return finish(punch ? .24 : .11)
   }

@@ -6,6 +6,13 @@ interface AppleBus extends Bus {
   paddle(n: number): number
 }
 
+export const clockHz = 1_023_000
+// Monitor BELL2 ($FBE4) toggles the speaker 192 times. WAIT(12) takes
+// 535 cycles and the rest of the repeating loop takes 11.
+export function monitorBell(tone: Micro['tone']) {
+  tone?.(clockHz / (2 * 546), 192 * 546 / clockHz, 'square')
+}
+
 // Keep the display in real Apple screen RAM, including the gaps between
 // bands. PEEK and a program's graphics always agree on the contents.
 export class AppleDisplay extends Terminal {
@@ -37,7 +44,7 @@ export class AppleDisplay extends Terminal {
     const first = textRow(row)
     this.machine.memory.fill(byte, first, first + 40)
   }
-  protected bell() { this.machine.tone?.(1000, .105, 'square') }
+  protected bell() { monitorBell(this.machine.tone) }
   key(byte: number) { this.machine.input(byte) }
   getKey() {
     const key = this.io.read(0xc000)

@@ -186,7 +186,7 @@ test('Apple BASIC · signed keyboard latch, strobe and individual controller swi
   io.print('\x07')
   io.peek(-16336)
   io.peek(-16336)
-  assert.deepEqual(audio, [1000,1023])
+  assert.deepEqual(audio, [1_023_000 / 1092,1023])
 })
 
 test('Osborne BASIC · virtual display stride, ESC addressing, scrolling, attributes and bell', () => {

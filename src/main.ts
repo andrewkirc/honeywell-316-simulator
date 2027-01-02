@@ -6,6 +6,7 @@ import { setupGallery, startsInGallery } from './gallery'
 import { renderHistory } from './history'
 import { setupUpdates } from './updates'
 import { Mechanics } from './mechanics'
+import { soundGuide } from './sound-guide'
 import { driveSound } from './media-sound'
 import { catalog, personal, readLink, type Entry, type LibraryEntry } from './catalog'
 import { sourceFrames } from '../machines/h316/tapes'
@@ -200,6 +201,7 @@ let tab = 'console',
   lastStandard: Job = 'chase'
 let viewer: ReturnType<typeof createViewer> | undefined
 const mechanics = new Mechanics()
+soundGuide($('guide-dialog'), 'h316', mechanics, () => sound)
 const sampleDrive = driveSound(cpu.drive, mechanics)
 if (!startsInGallery) mechanics.select('h316')
 let threaded = false

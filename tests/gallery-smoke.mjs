@@ -142,7 +142,10 @@ try {
   await page.goto(base + '#gallery')
   await visible('#gallery[open]')
   assert.equal(await page.title(), '3D Museum of Computing')
-  assert.equal(await page.getAttribute('#museum-guide a', 'href'), 'https://github.com/andrewkirc/honeywell-316-simulator')
+  const visitor = page.locator('#museum-guide')
+  const repo = 'https://github.com/andrewkirc/honeywell-316-simulator'
+  assert.equal(await visitor.locator('a').filter({ hasText: 'Project on GitHub' }).getAttribute('href'), repo)
+  assert.equal(await visitor.locator('a').filter({ hasText: 'recording credits' }).getAttribute('href'), repo + '/blob/main/src/sounds/CREDITS.md')
   await layout('grid')
   await (await homeLink('.gallery-top')).click()
   await checkList()

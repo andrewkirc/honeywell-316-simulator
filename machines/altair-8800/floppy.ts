@@ -51,6 +51,7 @@ DONE:   HLT`,
   get mounted() { return !!this.image }
   get revision() { return this.changed }
   get position() { return this.block }
+  get track() { return Math.floor(this.block / sectors) }
   get protected() { return this.locked }
   set protected(value: boolean) {
     this.locked = value

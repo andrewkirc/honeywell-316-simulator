@@ -1083,6 +1083,24 @@ summary {
 details {
   border-top: 1px solid var(--rule);
 }
+.sound-guide {
+  border-bottom: 1px solid var(--rule);
+}
+.sound-guide div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sound-guide button {
+  min-height: 44px;
+  padding: 8px 12px;
+}
+.sound-guide span:not(:empty), .sound-guide a {
+  display: block;
+  margin: 12px 0;
+  font-size: 14px;
+  color: var(--accent, var(--red));
+}
 #editor details {
   margin-top: 20px;
 }

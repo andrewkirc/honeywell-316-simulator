@@ -7,7 +7,6 @@ import { mediaFor } from '../src/micro-drive'
 import { microIds } from '../src/exhibits-registry'
 import { personal, readLink, readShelf, shareLink, updateShelf } from '../src/catalog'
 import { driveSound, mediaGesture } from '../src/media-sound'
-import type { Mechanics } from '../src/mechanics'
 
 for (const id of microIds) {
   const def = micros[id]
@@ -80,8 +79,8 @@ test('BASIC source, language and title survive save and untrusted link review', 
 test('Transport sound ignores directory scans, reacts to successful transfers once and distinguishes drive B', () => {
   const spec = micros['osborne-1'], m = spec.createMachine()
   const [first, second] = mediaFor('osborne-1', spec, m)
-  const events: [string, number][] = []
-  const audio = { unlock() {}, effect(name: string, n: number) { events.push([name, n]) } } as unknown as Mechanics
+  const events: [string, number, number][] = []
+  const audio = { unlock() {}, effect(name: string, n = 0, unit = 0) { events.push([name, n, unit]) } }
   const a = driveSound(first, audio), b = driveSound(second, audio, 1)
   first.volume.catalog()
   a()
@@ -95,5 +94,5 @@ test('Transport sound ignores directory scans, reacts to successful transfers on
   second.seek(0)
   mediaGesture(second, 'seek')
   b()
-  assert.deepEqual(events, [['read', 0], ['seek', 15], ['write', 1], ['seek', -15]])
+  assert.deepEqual(events, [['read', 0, 0], ['seek', 1, 1], ['seek', -1, 1]])
 })

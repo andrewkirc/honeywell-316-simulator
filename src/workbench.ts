@@ -12,6 +12,7 @@ import template from './workbench.html?raw'
 import { panelView, type Exhibit, type PanelView as HistoryView, type MachineTool } from './exhibits-registry'
 import type { Mechanics } from './mechanics'
 import { driveSound } from './media-sound'
+import { soundGuide } from './sound-guide'
 import type { setupTranscript } from './printout'
 import type { Computer } from './computer'
 import { workbenchView, type Cabinet, type Camera } from './workbench-view'
@@ -94,6 +95,7 @@ function panelBench(app: Museum, entry: Exhibit, def: Definition, back: () => vo
   const keys = el<HTMLInputElement>('key')
   const mode = el<HTMLSelectElement>('line')
   const guide = el<HTMLDialogElement>('guide')
+  soundGuide(guide, entry.id, mechanics, app.sound)
   const roll = el('roll')
   let viewer: ReturnType<typeof workbenchView> | undefined
   let page: Page = 'console', view: Camera = 'cabinet'
@@ -391,7 +393,12 @@ function panelBench(app: Museum, entry: Exhibit, def: Definition, back: () => vo
         return
       }
       const readerButton = entry.id === 'altair-8800' && (name.startsWith('reader-') || name.startsWith('punch-'))
-      mechanics.effect(readerButton || name === 'tape-on' || name === 'tape-off' ? 'button' : 'switch')
+      if (name.startsWith('bit')) {
+        const wasSet = cpu.switches & (1 << Number(name.slice(3)))
+        mechanics.effect('switch', wasSet ? -1 : 1)
+      } else if (readerButton || name === 'tape-on' || name === 'tape-off') mechanics.effect('button')
+      else mechanics.effect(['run','step','examine','next','deposit','depositNext','load','exam','dep','clear','ext'].includes(name)
+        ? 'spring' : 'switch')
       if (name === 'reader-toggle') {
         s.readerEnabled = !s.readerEnabled
         notice(s.readerEnabled ? 'Device reader on' : 'Device reader off')

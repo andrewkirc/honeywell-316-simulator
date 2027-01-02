@@ -9,8 +9,8 @@ try {
   const page = await browser.newPage({ viewport: { width: 1360, height: 880 }, reducedMotion: 'reduce' })
   page.on('pageerror', e => errors.push(e.message))
   await page.addInitScript(() => {
-    // Only the ASR-33 uses decoded recordings. Observe the buffers reaching
-    // Web Audio without relying on clip durations or replacing the player.
+    // ASR-33 uses decodeAudioData. All other mechanical voices mix directly
+    // from the PCM banks. Observe the buffers without replacing the player.
     const recordings = new WeakSet()
     const decode = AudioContext.prototype.decodeAudioData
     AudioContext.prototype.decodeAudioData = function (...args) {

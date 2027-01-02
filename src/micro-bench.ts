@@ -15,6 +15,7 @@ import { debuggerUI } from './bench-debug'
 import './micro.css'
 import { BasicWorkspace } from './basic/workspace'
 import { driveSound, mediaGesture } from './media-sound'
+import { soundGuide } from './sound-guide'
 
 function keyName(code: number) {
   const keys: Record<number,string> = { 8: 'Delete', 13: 'Return', 27: 'Escape', 28: 'Left', 29: 'Right', 30: 'Up', 31: 'Down', 32: 'Space' }
@@ -123,6 +124,7 @@ export function microBench(app: Museum, entry: Exhibit, def: MicroDefinition, ba
     <h4>Storage</h4><p data-el="drive-help">Peripherals opens the media controls. The first drive contains the museum programs. Mount a blank medium and write the editor listing, or mount a copy from the library. Choose Save image to keep your work. The museum uses .mcm images with 256-byte blocks. These hold original listings and data. The simulator does not boot commercial disks or run a system ROM.</p>
     <a data-el="reference" target="_blank" rel="noopener noreferrer">Historical reference</a>`
   el('intro').textContent = entry.summary
+  soundGuide(guide, entry.id, mechanics, app.sound)
   el('extra').textContent = def.controller === 'joystick' ? 'Use the arrow keys and Space, or hold a direction and Fire below the display.' :
     def.controller === 'paddle' ? 'Use the slider or left and right arrows to turn the paddle. Press Space or Fire for the button.' :
     def.case === 'pack' ? 'Pack the computer with the Case button. Select either drive in Peripherals to change disks. The selected drive remains active for library and editor controls.' :
@@ -294,9 +296,13 @@ export function microBench(app: Museum, entry: Exhibit, def: MicroDefinition, ba
       if (state.power) { if (basic.active) basic.terminal.reset(); else s.restart() }
       else s.status = 'Off'
       mechanics.effect(state.power ? 'power-on' : 'power-off')
+      if (state.power) computer().resetSound?.()
       return
     }
-    if (name === 'reset') return basic.active ? basic.terminal.reset() : s.restart()
+    if (name === 'reset') {
+      if (state.power) computer().resetSound?.()
+      return basic.active ? basic.terminal.reset() : s.restart()
+    }
     if (name === 'stop') return pause()
     const match = /^(media|play|eject|rewind|record|forward)-(0|1)$/.exec(name)
     if (!match || !drives[+match[2]]) return

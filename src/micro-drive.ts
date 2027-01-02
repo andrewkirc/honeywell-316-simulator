@@ -32,6 +32,19 @@ export class MicroDrive implements RemovableDrive {
     this.example = { source: demo?.source ?? '', result: demo?.instructions ?? '' }
   }
   get mounted() { return !!this.bytes }
+  get track() {
+    const block = this.position
+    switch (this.volume.machine) {
+      case 'apple-ii': return Math.floor(block / 13)
+      case 'osborne-1': return Math.floor(block / 10)
+      case 'c64':
+        // The 1541's 35 tracks hold 21, 19, 18 or 17 sectors, outside in.
+        if (block < 357) return Math.floor(block / 21)
+        if (block < 490) return 17 + Math.floor((block - 357) / 19)
+        if (block < 598) return 24 + Math.floor((block - 490) / 18)
+        return 30 + Math.floor((block - 598) / 17)
+    }
+  }
   mount(image?: Uint8Array) {
     const length = this.capacity * this.blockSize
     if (image && (image.length !== this.prefix.length + length || this.prefix.some((n, i) => n !== image[i])))

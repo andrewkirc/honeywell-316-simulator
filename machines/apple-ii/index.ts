@@ -2,11 +2,10 @@ import { MOS6502, assemble, disassemble } from '../../src/mos6502'
 import type { Assembly } from '../../src/computer'
 import type { Micro } from '../../src/micro'
 import { AppleVideo, textRow } from './video'
-import { AppleDisplay } from './basic'
+import { AppleDisplay, clockHz, monitorBell } from './basic'
 import { programs } from './programs'
 
 const ramEnd = 0xc000
-const clockHz = 1_023_000
 
 function requireRam(image: Assembly) {
   if (image.start < 0 || image.start >= ramEnd || [...image.words.keys()].some(a => a < 0 || a >= ramEnd))
@@ -23,6 +22,7 @@ class AppleII implements Micro {
   readonly syntax = 'MOS 6502 · Start with .org $0800. Try LDA #$C1, STA $0400 and BRK on separate lines. This puts A at the upper left. Use a colon after labels, $ for hex and a semicolon for comments. The museum stops at BRK.'
   readonly devices = 'Read $C000 until bit 7 is set, then touch $C010 to acknowledge. Access $C050 for graphics, $C051 for text, $C053 for four text lines, $C056 for low resolution or $C057 for high. $C030 toggles the speaker. Trigger both paddle timers at $C070 and poll $C064 or $C065. Read the buttons at $C061 and $C062. Sector lens uses a museum service for 256-byte disk transfers.'
   tone?: Micro['tone']
+  resetSound() { monitorBell(this.tone) }
   readBlock?: Micro['readBlock']
   writeBlock?: Micro['writeBlock']
 
