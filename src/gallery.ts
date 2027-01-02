@@ -180,6 +180,7 @@ export function setupGallery(app: Museum & {
   }
   function returnToGallery(list = false) {
     active?.close()
+    app.mechanics.select('gallery')
     active = undefined
     if (guest.open) guest.close()
     enter()
@@ -337,6 +338,7 @@ export function setupGallery(app: Museum & {
     document.title = museumTitle
     gallery.showModal()
     app.pause()
+    app.mechanics.select('gallery')
   }
 
   function leave(next?: () => void) {

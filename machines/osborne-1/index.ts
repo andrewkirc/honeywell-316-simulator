@@ -3,6 +3,7 @@ import type { Micro } from '../../src/micro'
 import { assemble, disassemble, Z80 } from '../../src/z80'
 import { programs } from './programs'
 import { Display, screen } from './video'
+import { OsborneDisplay } from './basic'
 
 // Figure 8.4, in address-bit order. Control and Shift are contacts on
 // row zero. Backspace shares the left arrow contact on the matrix.
@@ -147,6 +148,7 @@ class Osborne implements Micro {
     this.memory.fill(32, 0xf000)
     this.crt.light.fill(128)
     this.crt.left = this.crt.top = 0
+    this.crt.caret = -1
     this.shadow = this.attributes = false
     this.video = new Pia()
     this.video.write(0, 0xeb) // 117 + 11 blank clocks gives column zero. FM selected.
@@ -160,6 +162,15 @@ class Osborne implements Micro {
 
   step() { this.cpu.step() }
   disassemble(address: number) { return disassemble(this.memory, address) }
+  basicDisplay() {
+    return new OsborneDisplay(this, this.crt, {
+      read: at => this.read(at),
+      write: (at, byte) => this.write(at, byte),
+      overlay: n => { if (this.crt.caret !== n) { this.crt.caret = n; this.revision++ } },
+      next: () => this.inPort(0x10),
+      invalidate: () => { this.revision++ },
+    })
+  }
   text() { return this.crt.text() }
   draw(g: CanvasRenderingContext2D) { this.crt.draw(g) }
 

@@ -1,6 +1,7 @@
 import './tape-controls.css'
 import { oct } from './cpu'
 import { library, type Job, type Machine } from './machine'
+import type { Mechanics } from './mechanics'
 import { maxFrames, type Destination } from './paper-tape'
 import {
   checkBootstrap,
@@ -76,13 +77,14 @@ export function setupTape(
     showConsole: () => void
     run: () => void
     draft: () => string
-    click: () => void
+    mechanics: Mechanics
     fast: () => boolean
     mode: (mode: 'line' | 'local') => void
     notice: (message: string) => void
   },
 ) {
   const tape = m.tape
+  const { mechanics } = controls
   const el = <T extends HTMLElement = HTMLElement>(name: string) =>
     document.getElementById('tape-' + name) as T
   const button = (name: string) => el<HTMLButtonElement>(name)
@@ -109,7 +111,6 @@ export function setupTape(
   }
   function command(fn: () => void) {
     try {
-      controls.click()
       text('message', '')
       fn()
     } catch (error) {
@@ -135,6 +136,7 @@ export function setupTape(
     }
     if (destination === 'load') m.pause()
     tape.read(destination)
+    mechanics.effect('switch')
   }
   let serial = 0
   function punch() {
@@ -150,6 +152,7 @@ export function setupTape(
           : library[m.program].title
     const bytes = record ? undefined : sourceFrames(editor ? controls.draft() : m.source)
     tape.punch(name + ' · ' + ++serial, bytes, record ? 'list' : 'load')
+    mechanics.effect('button')
     shelf.push(tape.reel)
     showReel()
   }
@@ -182,19 +185,37 @@ export function setupTape(
     }
   }
 
+  // The regular clock and Finish both move the paper. Live recording is
+  // driven separately by the printer's actual impressions.
+  function advance(count: number) {
+    const before = tape.position
+    const done = tape.advance(m, count)
+    if (tape.position > before) mechanics.effect(tape.mode === 'read' ? 'paper-read' : 'paper-punch')
+    return done
+  }
+  function rewind() {
+    tape.rewind()
+    mechanics.effect('switch')
+  }
+  function pause(paused: boolean) {
+    if (tape.paused === paused) return
+    tape.paused = paused
+    mechanics.effect(tape.mode === 'read' ? 'switch' : 'button')
+  }
   listen('read', startRead)
   listen('punch', punch)
-  listen('pause', () => {
-    tape.paused = !tape.paused
+  listen('pause', () => pause(!tape.paused))
+  listen('stop', () => {
+    mechanics.effect(tape.mode === 'read' ? 'switch' : 'button')
+    stop()
   })
-  listen('stop', stop)
-  listen('rewind', () => tape.rewind())
+  listen('rewind', rewind)
   listen('jam', () => {
     tape.jammed = !tape.jammed
   })
   listen('finish', () => {
     const listing = tape.activity === 'read' && tape.reel.destination === 'list'
-    if (tape.advance(m, Infinity)) {
+    if (advance(Infinity)) {
       if (listing) m.paper.advance(Infinity)
       complete()
     }
@@ -207,6 +228,7 @@ export function setupTape(
   selector.onchange = () =>
     command(() => {
       tape.mount(shelf[selector.selectedIndex])
+      mechanics.effect('switch')
       showReel()
     })
   route.onchange = () =>
@@ -224,6 +246,7 @@ export function setupTape(
       const bytes = Array.from(new Uint8Array(await selected.arrayBuffer()))
       const reel = importedTape(selected.name, bytes)
       tape.mount(reel)
+      if (!document.querySelector('#gallery[open]')) mechanics.effect('switch')
       shelf.push(reel)
       showReel()
       controls.render()
@@ -348,19 +371,22 @@ export function setupTape(
     command(() => {
       if (action === 'tape-free' && tape.activity !== 'punch' && tape.activity !== 'record') {
         if (tape.active) stop()
-        tape.rewind()
+        rewind()
       }
-      if (action === 'tape-stop' && tape.activity === 'read') tape.paused = true
+      if (action === 'tape-stop' && tape.activity === 'read') pause(true)
       if (action === 'tape-start') {
-        if (tape.activity === 'read') tape.paused = false
+        if (tape.activity === 'read') pause(false)
         else if (!tape.active) startRead()
       }
-      if (action === 'tape-off' && tape.mode === 'punch' && tape.active) stop()
+      if (action === 'tape-off' && tape.mode === 'punch' && tape.active) {
+        stop()
+        mechanics.effect('button')
+      }
       if (action === 'tape-on' && !tape.active) {
         from.value = 'output'
         punch()
       }
     })
   }
-  return { update, complete, physical }
+  return { update, advance, complete, physical }
 }

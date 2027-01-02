@@ -18,17 +18,28 @@ export function programIcon(p: Program) {
 }
 
 function listing(p: Program): LibraryEntry {
-  const fields = { title: p.name, source: p.source, author: p.author ?? '', instructions: p.instructions }
+  const fields = { ...(p.language && { language: p.language }), title: p.name, source: p.source, author: p.author ?? '', instructions: p.instructions }
   return p.id ? { ...fields, id: p.id, category: p.category ?? 'Demos', goal: p.description,
     medium: p.medium, art: p.art, author: p.author ?? '3D Museum of Computing project' } : personal(fields, 'Saved')
 }
 
-export function benchLibrary(ui: BenchUI, s: Execution, entry: Exhibit, app: Museum) {
+export interface BasicShelf {
+  programs: Program[]
+  active: boolean
+  select(active: boolean): void
+  pause(): void
+  replace(program: Program, load: boolean): boolean
+  saved(program: Program): void
+  draft(): Program
+}
+
+export function benchLibrary(ui: BenchUI, s: Execution, entry: Exhibit, app: Museum, basic?: BasicShelf) {
   const { el, on, showPage, notice, cmd } = ui
   const { programsUI } = app
   const title = el<HTMLInputElement>('label')
   const source = el<HTMLTextAreaElement>('source')
   const file = el<HTMLInputElement>('sourceFile')
+  const programs = basic ? [...s.cpu.programs, ...basic.programs] : s.cpu.programs
   let original = s.program
   function edit(p: Program) {
     original = p
@@ -44,30 +55,36 @@ export function benchLibrary(ui: BenchUI, s: Execution, entry: Exhibit, app: Mus
       instructions: original.id ? 'Run the program or step through it in Workbench.' : original.instructions }
   }
   function replace(p: Program, load: boolean) {
+    if (p.language === 'basic') {
+      if (!basic) throw Error('BASIC is unavailable on this computer.')
+      return basic.replace(p, load)
+    }
     if (draft() !== original && (source.value !== p.source || title.value !== p.name) &&
         !confirm('Replace the unsaved editor draft?')) return false
     if (load) s.load(p)
+    else basic?.select(false)
     edit(p)
     showPage(load ? 'console' : 'editor')
     return true
   }
   function program(item: LibraryEntry): Program {
-    if (item.id) return s.cpu.programs.find(p => p.id === item.id)!
-    return { id: '', name: item.title, source: item.source, description: item.goal,
+    if (item.id) return programs.find(p => p.id === item.id)!
+    return { id: '', language: item.language, name: item.title, source: item.source, description: item.goal,
       instructions: item.instructions, author: item.author }
   }
   const library: Library = {
-    id: entry.id, name: entry.name, catalog: s.cpu.programs.map(listing),
+    id: entry.id, name: entry.name, catalog: programs.map(listing),
     storage: s.cpu.drive && {
       get drive() { return s.cpu.drive! }, get unit() { return ui.unit?.() },
-      button: cmd('drive'), draft: () => listing(draft()), preview: ui.preview,
-      pause() { s.pause(); ui.sync() },
+      button: cmd('drive'), draft: () => listing(basic?.active ? basic.draft() : draft()), preview: ui.preview,
+      pause() { if (basic?.active) basic.pause(); else s.pause(); ui.sync() },
     },
     tape: s instanceof Session ? source => s.cpu.encodeTape(s.cpu.assemble(source)) : undefined,
     load: item => replace(program(item), true),
     inspect: item => replace(program(item), false),
     saved(item) {
       const saved = program(item)
+      if (basic && saved.language === 'basic') return basic.saved(saved)
       edit(saved)
       if (!s.program.id && s.program.source === saved.source) s.program = saved
     },
@@ -91,7 +108,7 @@ export function benchLibrary(ui: BenchUI, s: Execution, entry: Exhibit, app: Mus
   on('browse', () => programsUI.open(library, 'Saved'))
   on('save', () => programsUI.keep(library, listing(draft())))
   on('share', () => programsUI.share(library, listing(draft())))
-  on('shareLoaded', () => programsUI.share(library, listing(s.program)))
+  on('shareLoaded', () => programsUI.share(library, listing(basic?.active ? basic.draft() : s.program)))
   on('assemble', () => {
     try {
       const p = draft()
@@ -112,7 +129,7 @@ export function benchLibrary(ui: BenchUI, s: Execution, entry: Exhibit, app: Mus
     if (f.size > 1024 * 1024) return notice('Source files can be up to 1 MiB.')
     try {
       const text = await f.text()
-      replace({ name: f.name.replace(/\.[^.]+$/, '').slice(0, 64), id: '', description: 'Imported source',
+      replace({ language: basic && /\.bas$/i.test(f.name) ? 'basic' : undefined, name: f.name.replace(/\.[^.]+$/, '').slice(0, 64), id: '', description: 'Imported source',
         source: text, instructions: 'Press Run to begin.' }, false)
     } catch { notice('Could not read the source file.') }
   }
@@ -122,13 +139,16 @@ export function benchLibrary(ui: BenchUI, s: Execution, entry: Exhibit, app: Mus
     } else if (link === 'library' || link === 'games') {
       programsUI.open(library, link === 'games' ? 'Games' : 'All')
     } else if (link.startsWith('program=')) {
-      const p = s.cpu.programs.find(p => p.id === link.slice(8))
+      const p = programs.find(p => p.id === link.slice(8))
       if (!p) throw Error('Unknown program for this computer.')
       replace(p, true)
-    } else if (link.startsWith('asm=')) {
+    } else if (link.startsWith('asm=') || (basic && link.startsWith('bas='))) {
       const shared = readLink('#' + link)
       if (shared) programsUI.open(library, 'All', shared)
     } else if (link) throw Error('Unknown program link.')
   }
-  return { open, visit, draft, closeList, replace }
+  return { open, visit, draft, closeList, replace,
+    saveBasic: (p: Program) => programsUI.keep(library, listing(p)),
+    shareBasic: (p: Program) => programsUI.share(library, listing(p)),
+  }
 }

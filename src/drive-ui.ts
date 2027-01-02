@@ -1,4 +1,5 @@
 import './drive.css'
+import { mediaGesture } from './media-sound'
 import { peripheralArt } from './peripheral-art'
 import { personal, type LibraryEntry } from './catalog'
 import type { Library } from './library-ui'
@@ -110,7 +111,7 @@ export function setupDrive(browse: (app: Library) => void) {
     button('write').disabled = !d.mounted || d.protected || !!error
     button('write').querySelector('span')!.textContent = 'Write editor to ' + medium
     el('contents').hidden = !files.length
-    choices.replaceChildren(...files.map(item => new Option(item.title + '  ·  ' + fmt.unit + ' ' + item.start, String(item.start))))
+    choices.replaceChildren(...files.map(item => new Option(item.title + (item.language ? ' · BASIC' : '') + '  ·  ' + fmt.unit + ' ' + item.start, String(item.start))))
     if (files.length) choices.value = String(selected)
     inspector.hidden = !d.mounted
     if (!d.mounted) inspector.open = false
@@ -131,7 +132,7 @@ export function setupDrive(browse: (app: Library) => void) {
     const next = d.volume ?? volumes.get(d) ?? new Volume(d, app.id)
     if (entry && !replaceable(next)) return
     app.storage.pause()
-    if (entry) next.write(entry, true)
+    if (entry) { next.write(entry, true); mediaGesture(d, 'mount') }
     volumes.set(d, next)
     library = app
     volume = next
@@ -162,6 +163,7 @@ export function setupDrive(browse: (app: Library) => void) {
 
   action('home', () => {
     volume.drive.seek(0)
+    mediaGesture(volume.drive, volume.drive.kind === 'floppy' ? 'seek' : 'rewind')
     move(true)
   })
   el('seek').onsubmit = event => {
@@ -169,16 +171,19 @@ export function setupDrive(browse: (app: Library) => void) {
     try {
       const position = address.valueAsNumber, old = volume.drive.position
       volume.drive.seek(position)
+      if (position !== old) mediaGesture(volume.drive, 'seek')
       move(position < old)
     } catch (error) { fail(error) }
   }
   protect.onchange = () => {
     volume.drive.protected = protect.checked
+    mediaGesture(volume.drive, 'switch')
     render(Number(choices.value))
   }
   action('new', () => {
     if (!replaceable(volume)) return
     volume.mount('Blank ' + driveLabel(volume.drive))
+    mediaGesture(volume.drive, 'mount')
     changes++
     render()
     draw(volume.drive, 'mount')
@@ -186,10 +191,11 @@ export function setupDrive(browse: (app: Library) => void) {
   action('eject', () => {
     if (!replaceable(volume)) return
     volume.drive.eject()
+    mediaGesture(volume.drive, 'eject')
     changes++
     render()
   })
-  action('open', () => file.click())
+  action('open', () => { mediaGesture(volume.drive); file.click() })
   file.onchange = async () => {
     const f = file.files?.[0]
     file.value = ''
@@ -200,6 +206,7 @@ export function setupDrive(browse: (app: Library) => void) {
       const data = new Uint8Array(await f.arrayBuffer())
       if (!modal.open || changes !== token || !replaceable(volume)) return
       volume.mount(f.name, data)
+      mediaGesture(volume.drive, 'mount')
       render()
       draw(volume.drive, 'mount')
     } catch (error) { if (modal.open && changes === token) fail(error) }
@@ -218,6 +225,7 @@ export function setupDrive(browse: (app: Library) => void) {
   action('write', () => {
     const draft = library.storage!.draft()
     const start = volume.write(draft)
+    mediaGesture(volume.drive, 'write')
     if (start === 0 && volume.name === 'Blank ' + driveLabel(volume.drive)) volume.name = draft.title
     changes++
     render(start, 'Appended “' + draft.title + '”. Save image to keep your changes.')
@@ -227,8 +235,9 @@ export function setupDrive(browse: (app: Library) => void) {
     const item = volume.read(Number(choices.value))
     const d = volume.drive
     d.seek(Math.min(item.start + item.blocks, d.length ?? d.capacity - 1))
+    mediaGesture(d, 'read')
     move()
-    const entry = library.catalog.find(p => p.source === item.source && p.title === item.title) ?? personal(item, 'Shared')
+    const entry = library.catalog.find(p => p.language === item.language && p.source === item.source && p.title === item.title) ?? personal(item, 'Shared')
     if ((load ? library.load(entry) : library.inspect(entry)) !== false) modal.close()
   }
   action('load', () => use(true))

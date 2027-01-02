@@ -1,5 +1,9 @@
 # Commodore PET 2001-8
 
+Open [Museum BASIC](https://andrewkirc.github.io/honeywell-316-simulator/#pet-2001/basic) in **Try it**, or choose [Moon moth](https://andrewkirc.github.io/honeywell-316-simulator/#pet-2001/program=basic-moon-moth) and press **Run BASIC**. Change a screen cell directly with `POKE 32768,1`. The top-left character becomes A. Use the cassette for `SAVE "TEST"`, `DIR` and `LOAD "TEST"`.
+
+Three [BASIC listings](programs/basic.ts) accompany the eight assembly programs. The [language guide](../../docs/BASIC-LANGUAGE.md) and [hardware notes](../../docs/BASIC-HARDWARE.md) describe the interpreter, supported commands and differences from historical software.
+
 This exhibit follows the 1977 8 KB PET with the small keyboard and integrated cassette deck. Load a program in **Try it** and press **Run**. The same screen memory drives both the enlarged display and the CRT on the 3D model. The initial PET title card is a museum introduction.
 
 ## First visit
@@ -19,11 +23,11 @@ This exhibit follows the 1977 8 KB PET with the small keyboard and integrated ca
 | Corner shop | Enter **7545** to ring up two items totaling $1.20. The packed decimal total uses two bytes. The low byte at `00F0` holds hex `20` and `00F1` holds `01`. |
 | Paper lace | Press **1**, **2** or **3** to change the starting row. The 6502 compares the two neighbors above each new dot. Edit `EOR` to `ORA` to see what changes. |
 
-The eight listings run on the [museum’s NMOS 6502](../../docs/6502.md). Their assembly source contains the animation, timing loops, play rules and screen data.
+The eight assembly listings run on the [museum’s NMOS 6502](../../docs/6502.md). Their assembly source contains the animation, timing loops, play rules and screen data.
 
 ## One byte on the screen
 
-In **Workbench → Editor**, enter this listing and choose **Assemble & load**. Step through it in Debugger. The first pair of instructions writes a letter A. The second pair writes a spade. The third writes the same spade with the dots reversed.
+In **Workbench → Assembly**, enter this listing and choose **Assemble & load**. Step through it in Debugger. The first pair of instructions writes a letter A. The second pair writes a spade. The third writes the same spade with the dots reversed.
 
 ~~~asm
 .org $0400
@@ -70,4 +74,4 @@ The real recorder stored signals on audio tape. The exhibit uses the museum’s 
 - [Commodore · 2001 service documentation](https://www.zimmers.net/anonftp/pub/cbm/schematics/computers/pet/2001/index.html) covers the processor board and monitor. See the [model notes](MODEL.md) for physical details.
 - [Unicode Consortium document L2/25-037, page 3](https://www.unicode.org/L2/L2025/25037-legacy-box-drawing-disunification.pdf#page=3) discusses the mapping of PET line and block symbols. The exhibit uses original dot patterns.
 
-Run `node --import tsx --test machines/pet-2001/machine.test.ts` from the project root. The suite checks all eight listings, memory boundaries, display banks, inverse video, keyboard input, game solutions, decimal arithmetic, scrolling patterns and cassette transfers.
+Run `node --import tsx --test machines/pet-2001/machine.test.ts` from the project root. The suite checks all eight assembly listings, memory boundaries, display banks, inverse video, keyboard input, game solutions, decimal arithmetic, scrolling patterns and cassette transfers.

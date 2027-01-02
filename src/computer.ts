@@ -3,6 +3,7 @@ import type { RemovableDrive } from './storage'
 
 /** Small contract shared by built-in front-panel computers. Addresses are in native words. */
 export interface Program {
+  language?: 'basic'
   id: string
   name: string
   description: string

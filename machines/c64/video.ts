@@ -101,6 +101,7 @@ export function transcript(m: Uint8Array) {
 }
 
 export class Video {
+  caret = -1
   private image?: ImageData
   readonly pixels = new Uint8Array(width * height)
   readonly underIO = new Uint8Array(4096)
@@ -122,7 +123,8 @@ export class Video {
     const bitmap = bank + ((m[0xd018] & 8) << 10)
     const ink = [bg, 0, 0, 0]
     for (let cell = 0; cell < 1000; cell++) {
-      const code = data(start + cell), color = m[0xd800 + cell] & 15
+      const code = data(start + cell) ^ (!bitmapped && cell === this.caret ? 128 : 0)
+      const color = m[0xd800 + cell] & 15
       const wide = multi && (bitmapped || (color & 8))
       const letter = (extended ? code & 63 : code) << 3
       ink[0] = bitmapped ? (wide ? bg : code & 15) : extended ? m[0xd021 + (code >> 6)] & 15 : bg

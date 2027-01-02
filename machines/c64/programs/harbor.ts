@@ -145,6 +145,9 @@ SEND:
   STA $D418
   LDA #10
   STA $D401
+  LDA #$23
+  STA $D405
+  LDA #$9A
   STA $D406
   LDA #16
   STA $D404

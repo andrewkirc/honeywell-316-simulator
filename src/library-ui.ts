@@ -93,7 +93,7 @@ function download(app: Library, entry: Entry, tape: boolean) {
   const blob = new Blob([data], { type: tape ? 'application/octet-stream' : 'text/plain;charset=utf-8' })
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
-  a.download = (entry.title.replace(/[^\w-]+/g, '-').slice(0, 64) || app.id) + (tape ? '.tap' : '.asm')
+  a.download = (entry.title.replace(/[^\w-]+/g, '-').slice(0, 64) || app.id) + (tape ? '.tap' : entry.language === 'basic' ? '.bas' : '.asm')
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
@@ -123,7 +123,7 @@ export function setupLibrary() {
       saved = readShelf(localStorage, key()).map((item) => personal(item, 'Saved'))
       shelfError = ''
     } catch {
-      shelfError = 'Saved programs are unavailable. Check storage permissions or use .asm files.'
+      shelfError = 'Saved programs are unavailable. Check storage permissions or use source files.'
       saved = []
     }
   }
@@ -136,7 +136,7 @@ export function setupLibrary() {
     text('goal', entry.goal)
     text(
       'instructions',
-      entry.instructions || 'Inspect the assembly in Editor, then load the program and press Run.',
+      entry.instructions || 'View the source in Workbench, then load the program and press Run.',
     )
     el('forget').hidden = entry.category !== 'Saved'
     el('library-keep').hidden = entry.category !== 'Shared'
@@ -171,7 +171,7 @@ export function setupLibrary() {
     const matches = all.filter(
       (item) =>
         (category === 'All' || item.category === category) &&
-        [item.title, item.goal, item.author, item.instructions, mediumName(item)].some((s) => s.toLowerCase().includes(query)),
+        [item.title, item.goal, item.author, item.instructions, mediumName(item), item.language ?? 'assembly'].some((s) => s.toLowerCase().includes(query)),
     )
     rows.replaceChildren()
     el('empty-shelf').hidden = !!matches.length
@@ -190,7 +190,7 @@ export function setupLibrary() {
       const label = document.createElement('span')
       label.textContent = item.title
       const caption = document.createElement('small')
-      caption.textContent = item.id ? mediumName(item) : item.category + ' listing'
+      caption.textContent = (item.language === 'basic' ? 'BASIC · ' : '') + (item.id ? mediumName(item) : item.category + ' listing')
       caption.setAttribute('aria-hidden', 'true')
       label.append(caption)
       b.append(thumbnail(item), label)
@@ -282,9 +282,10 @@ export function setupLibrary() {
       author: input('listing-author').value.trim(),
       instructions: input('listing-notes').value.trim(),
       source: draft.source,
+      ...(draft.language && { language: draft.language }),
     }
     if (!record.title || !record.source.trim())
-      return text('save-error', 'Enter a title and some assembly source.')
+      return text('save-error', 'Enter a title and some source code.')
     try {
       if (
         readShelf(localStorage, key()).some((s) => s.title === record.title) &&
@@ -293,7 +294,7 @@ export function setupLibrary() {
         return
       updateShelf(localStorage, record.title, record, key())
     } catch {
-      return text('save-error', 'Could not save. Check browser storage or download an .asm file.')
+      return text('save-error', 'Could not save. Check browser storage or download the source file.')
     }
     save.close()
     const item = personal(record, 'Saved')
@@ -309,6 +310,7 @@ export function setupLibrary() {
 
   function shareProgram(library: Library, entry: Entry) {
     el('share-tape').hidden = !library.tape
+    el('share-asm').lastChild!.textContent = entry.language === 'basic' ? 'Save .bas' : 'Save .asm'
     text('share-name', entry.title)
     text('copy-note', '')
     try {

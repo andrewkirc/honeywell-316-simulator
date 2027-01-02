@@ -15,7 +15,7 @@
   "history": [
     {
       "title": "A complete computer in one case",
-      "text": "In January 1977, Commodore showed visitors to the Consumer Electronics Show what a personal computer could look like. The PET arrived with a screen, a keyboard and a way to save programs. Even its name made a promise. PET stood for Personal Electronic Transactor.\n\nThis is the 2001-8, with eight kilobytes of working memory. An owner could switch it on and begin writing in BASIC. Here you can go one level deeper and change the instructions that its 6502 processor runs.",
+      "text": "In January 1977, Commodore showed visitors to the Consumer Electronics Show what a personal computer could look like. The PET arrived with a screen, a keyboard and a way to save programs. Even its name made a promise. PET stood for Personal Electronic Transactor.\n\nThis is the 2001-8, with eight kilobytes of working memory. An owner could switch it on and begin writing in BASIC. Open Try it → BASIC and run Moon moth to draw with the PET’s character set. Switch to Programs to work directly with the 6502.",
       "sources": [
         {
           "label": "Science Museum Group · Commodore PET 2001-8-BS, 1977",

@@ -7,7 +7,8 @@ export type WorkTool = 'editor' | 'memory' | 'debugger'
 const tools: WorkTool[] = ['editor', 'memory', 'debugger']
 
 /** Secondary navigation only. The exhibit owns page transitions, focus and execution. */
-export function setupWorkTools(root: HTMLElement, select: (tab: WorkTool) => void, machine?: Machine) {
+export function setupWorkTools(root: HTMLElement, select: (tab: WorkTool) => void, machine?: Machine,
+  basic?: () => void) {
   const bar = document.createElement('div')
   bar.className = 'work-tools'
   bar.hidden = true
@@ -21,6 +22,15 @@ export function setupWorkTools(root: HTMLElement, select: (tab: WorkTool) => voi
     bar.append(button)
     return button
   })
+  if (basic) {
+    const button = document.createElement('button')
+    button.dataset.workTool = 'basic'
+    button.textContent = 'BASIC'
+    button.onclick = basic
+    buttons[0].textContent = 'Assembly'
+    buttons[0].after(button)
+    buttons.push(button)
+  }
   root.querySelector(machine ? 'aside > nav' : '.wb-tabs')!.after(bar)
   const memory = !machine && root.querySelector<HTMLElement>('[data-page=debug]')
   const render = machine && honeywellDebugger(root, machine)
@@ -29,7 +39,7 @@ export function setupWorkTools(root: HTMLElement, select: (tab: WorkTool) => voi
     const mode = name === 'debug' ? 'memory' : name
     if (last !== mode) {
       last = mode
-      bar.hidden = !tools.some(tool => tool === mode)
+      bar.hidden = !buttons.some(button => button.dataset.workTool === mode)
       buttons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.workTool === mode)))
       if (memory && !bar.hidden) {
         memory.dataset.workMode = mode

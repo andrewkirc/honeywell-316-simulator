@@ -2,6 +2,7 @@ import { catalog, type Entry } from '../machines/h316/programs/catalog'
 export { catalog, type Entry } from '../machines/h316/programs/catalog'
 
 export type Listing = {
+  language?: 'basic'
   title: string
   source: string
   author: string
@@ -21,12 +22,13 @@ export type LibraryEntry<Id extends string = string> = Listing & {
 
 export function personal(listing: Listing, category: 'Saved' | 'Shared'): LibraryEntry<never> {
   return {
+    ...(listing.language === 'basic' && { language: 'basic' }),
     title: listing.title,
     author: listing.author,
     source: listing.source,
     instructions: listing.instructions,
     category,
-    goal: category === 'Saved' ? 'Saved in this browser' : 'Shared assembly listing',
+    goal: category === 'Saved' ? 'Saved in this browser' : listing.language === 'basic' ? 'Shared BASIC listing' : 'Shared assembly listing',
   }
 }
 
@@ -43,12 +45,13 @@ export function shareSite(page: Pick<Location, 'origin' | 'pathname'> | undefine
   return 'https://andrewkirc.github.io/honeywell-316-simulator/'
 }
 
-// Only copy the four text fields. Imported data cannot select a built-in
+// Only copy the text fields and a recognized language. Imported data cannot select a built-in
 // program, supply markup or request execution.
 export function validateListing(value: unknown): Listing {
   if (!value || typeof value !== 'object') throw Error('Invalid program record.')
-  const { title, author, instructions, source } = value as Listing
+  const { title, author, instructions, source, language } = value as Listing
   if (
+    (language !== undefined && language !== 'basic') ||
     typeof title !== 'string' ||
     !title.trim() ||
     title.length > 64 ||
@@ -61,7 +64,8 @@ export function validateListing(value: unknown): Listing {
     source.length > maxSource
   )
     throw Error('Check the program title, notes and source (up to 1 MB).')
-  return { title: title.trim(), author: author.trim(), instructions: instructions.trim(), source }
+  return { title: title.trim(), author: author.trim(), instructions: instructions.trim(), source,
+    ...(language && { language }) }
 }
 
 export function readShelf(storage: Pick<Storage, 'getItem'>, key = storageKey): Listing[] {
@@ -89,12 +93,12 @@ export function shareLink(entry: LibraryEntry, machine = 'h316') {
 export function shareSource(entry: Listing) {
   const data = new TextEncoder().encode(JSON.stringify(validateListing(entry)))
   if (data.length > maxLinkBytes)
-    throw Error('This program is too long for a link. Share the .asm or .tap file instead.')
+    throw Error('This program is too long for a link. Share the ' + (entry.language === 'basic' ? '.bas' : '.asm') + ' file.')
   const payload = btoa(String.fromCharCode(...data))
     .replaceAll('+', '-')
     .replaceAll('/', '_')
     .replace(/=+$/, '')
-  return 'asm=1.' + payload
+  return (entry.language === 'basic' ? 'bas=1.' : 'asm=1.') + payload
 }
 
 export function readLink(hash: string): Entry | undefined {
@@ -103,14 +107,16 @@ export function readLink(hash: string): Entry | undefined {
     if (!entry) throw Error('This link refers to an unknown program.')
     return entry
   }
-  if (!hash.startsWith('#asm=')) return
+  if (!hash.startsWith('#asm=') && !hash.startsWith('#bas=')) return
   try {
-    if (hash.length > maxEncoded + 7 || !/^#asm=1\.[A-Za-z0-9_-]+$/.test(hash)) throw Error()
+    if (hash.length > maxEncoded + 7 || !/^#(asm|bas)=1\.[A-Za-z0-9_-]+$/.test(hash)) throw Error()
     const raw = atob(hash.slice(7).replaceAll('-', '+').replaceAll('_', '/'))
     const text = new TextDecoder('utf-8', { fatal: true }).decode(
       Uint8Array.from(raw, (ch) => ch.charCodeAt(0)),
     )
-    return personal(validateListing(JSON.parse(text)), 'Shared')
+    const record = validateListing(JSON.parse(text))
+    if (hash.startsWith('#bas=') !== (record.language === 'basic')) throw Error()
+    return personal(record, 'Shared')
   } catch {
     throw Error('This program link is incomplete or invalid. Ask for the full link or the .asm file.')
   }

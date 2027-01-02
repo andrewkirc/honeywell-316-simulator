@@ -1,5 +1,6 @@
 import type { Assembly } from '../../src/computer'
 import type { Micro } from '../../src/micro'
+import { CommodoreDisplay } from '../../src/basic/display'
 import { MOS6502, assemble, disassemble } from '../../src/mos6502'
 import { character, width, height, raster } from './video'
 import { programs } from './programs'
@@ -34,12 +35,14 @@ export class Pet implements Micro {
   private readonly video = this.memory.subarray(screen, screen + 1000)
   private queue: number[] = []
   private cursor = 0
+  private caret = -1
   private reverse = false
   private ddrA = 15
   private ddrB = 0
   revision = 0
   readBlock?: Micro['readBlock']
   writeBlock?: Micro['writeBlock']
+  tone?: Micro['tone']
 
   constructor() { this.reset() }
   get pc() { return this.cpu.pc }
@@ -68,6 +71,7 @@ export class Pet implements Micro {
     this.memory.set([0xad, key & 255, key >> 8, 0x60], 0xffe4)
     this.memory.set([0x8d, print & 255, print >> 8, 0x60], 0xffd2)
     this.cursor = 0
+    this.caret = -1
     this.reverse = false
     this.queue.length = 0
     this.splash()
@@ -142,6 +146,17 @@ export class Pet implements Micro {
   private write(at: number, value: number) {
     if (at === print) return this.put(value)
     if (at === tape) return this.transfer(value)
+    // External amplifier at CB2. The VIA shifts the eight-bit pattern
+    // repeatedly at a rate set by the low byte of timer 2.
+    if (at === 59467 || at === 59464 || at === 59466) {
+      this.memory[at] = value
+      if ((this.memory[59467] & 28) === 16) {
+        const pattern = this.memory[59466]
+        const period = pattern === 15 ? 8 : pattern === 51 ? 4 : pattern === 85 ? 2 : 0
+        if (period) this.tone?.(500000 / (this.memory[59464] + 2) / period, .16, 'square')
+      }
+      return
+    }
     if (at === pa && !(this.memory[ca] & 4)) { this.ddrA = value; return }
     if (at === pb && !(this.memory[cb] & 4)) { this.ddrB = value; return }
     if (!writable(at) && at !== pa && at !== pb && at !== ca && at !== cb && at !== pcr && at !== block) return
@@ -197,7 +212,26 @@ export class Pet implements Micro {
     }
     this.revision++
   }
-  draw(ctx: CanvasRenderingContext2D) { raster(ctx,this.video,this.blank,this.lower) }
+  basicDisplay() {
+    return new CommodoreDisplay(this, {
+      read: at => this.read(at),
+      write: (at, value) => {
+        if (at === tape && value === 2) throw Error('USE SAVE')
+        this.write(at, value)
+      },
+      output: byte => this.put(byte),
+      cursor: n => n === undefined ? this.cursor : (this.cursor = n),
+      overlay: offset => { if (this.caret !== offset) { this.caret = offset; this.revision++ } },
+      keycode: byte => this.input(byte) ? this.queue.shift() ?? 0 : 0,
+      count: 525, buffer: 527,
+      scanAt: [515, 516],
+      scan: code => {
+        const i = code ? positions.indexOf(String.fromCharCode(code & 127)) : -1
+        return [i < 0 ? 255 : 80 - i, code >> 7]
+      },
+    })
+  }
+  draw(ctx: CanvasRenderingContext2D) { raster(ctx,this.video,this.blank,this.lower,this.caret) }
   text() {
     if (this.blank) return ''
     const lines: string[] = []

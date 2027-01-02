@@ -2,6 +2,7 @@ import { MOS6502, assemble, disassemble } from '../../src/mos6502'
 import type { Assembly } from '../../src/computer'
 import type { Micro } from '../../src/micro'
 import { AppleVideo, textRow } from './video'
+import { AppleDisplay } from './basic'
 import { programs } from './programs'
 
 const ramEnd = 0xc000
@@ -128,6 +129,31 @@ class AppleII implements Micro {
     const channel = name.endsWith('2') ? 1 : 0
     if (name === 'paddle' || name === 'paddle2') this.paddles[channel] = Math.min(255, Math.max(0, Math.round(value)))
     if (name === 'fire' || name === 'fire2') this.pressed[channel] = !!value
+  }
+
+  basicDisplay() {
+    const access = (address: number, value?: number) => {
+      // The keyboard and paddle timers share the assembly soft switches.
+      // A BASIC access consumes an estimated interval on the processor clock.
+      this.cycles += address === 0xc030 ? 500 : 11
+      return this.io(address, value)
+    }
+    return new AppleDisplay(this, this.video, {
+      read: address => address < ramEnd ? this.memory[address] : access(address),
+      write: (address, data) => {
+        if (address === 0xc0f3 && data === 2) throw Error('USE SAVE')
+        if (address < ramEnd) this.deposit(address, data)
+        else access(address, data)
+      },
+      overlay: n => {
+        if (this.video.caret !== n) {
+          this.video.caret = n
+          this.video.flash = n >= 0
+          this.video.revision++
+        }
+      },
+      paddle: n => this.paddles[n] ?? 255,
+    })
   }
 
   private io(address: number, value?: number): number {

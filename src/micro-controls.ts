@@ -102,8 +102,9 @@ export function equipmentPanel(root: HTMLElement, id: string, def: MicroDefiniti
 
 const dirs: Record<string, number> = { up: 1, down: 2, left: 4, right: 8, fire: 16, fire2: 32 }
 const codes: Record<string, number> = { Enter: 13, Backspace: 8, ArrowLeft: 28, ArrowRight: 29, ArrowUp: 30, ArrowDown: 31 }
-export function controls(root: HTMLDialogElement, def: MicroDefinition, machine: Micro, state: MicroState,
-  type: (byte: number) => void, repaint: () => void) {
+export function controls(root: HTMLDialogElement, def: MicroDefinition, machine: () => Micro, state: MicroState,
+  type: (byte: number) => void, repaint: () => void,
+  effect: (action: 'paddle' | 'joystick' | 'fire', value: number) => void) {
   const host = root.querySelector<HTMLElement>('.micro-controls')!
   const range = document.createElement('input')
   range.type = 'range'
@@ -117,10 +118,10 @@ export function controls(root: HTMLDialogElement, def: MicroDefinition, machine:
   const held = new Map<string, number>()
   function send() {
     state.joystick = [...held.values()].reduce((a,b) => a | b, 0)
-    machine.control?.('joystick', state.joystick)
-    machine.control?.('fire', state.joystick & 16 ? 1 : 0)
+    machine().control?.('joystick', state.joystick)
+    machine().control?.('fire', state.joystick & 16 ? 1 : 0)
     state.fire2 = !!(state.joystick & 32)
-    machine.control?.('fire2', Number(state.fire2))
+    machine().control?.('fire2', Number(state.fire2))
     for (const b of host.querySelectorAll<HTMLButtonElement>('[data-joy]'))
       b.setAttribute('aria-pressed', String(!!(state.joystick & dirs[b.dataset.joy!])))
     repaint()
@@ -128,13 +129,16 @@ export function controls(root: HTMLDialogElement, def: MicroDefinition, machine:
   function paddle(value: number, second = false) {
     const target = second ? other : range
     const key = second ? 'paddle2' : 'paddle'
+    const previous = state[key] ?? 128
     target.value = String(value)
     state[key] = target.valueAsNumber
+    if (state[key] !== previous) effect('paddle', state[key])
     target.style.setProperty('--progress', target.valueAsNumber / 255 * 100 + '%')
-    machine.control?.(key, target.valueAsNumber)
+    machine().control?.(key, target.valueAsNumber)
     repaint()
   }
   function hold(key: string, name: string) {
+    if (!(state.joystick & dirs[name])) effect(name.startsWith('fire') ? 'fire' : 'joystick', dirs[name])
     held.set(key, dirs[name])
     send()
   }

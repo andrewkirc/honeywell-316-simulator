@@ -1,5 +1,9 @@
 # Osborne 1 · 1981
 
+Open [Museum BASIC](https://andrewkirc.github.io/honeywell-316-simulator/#osborne-1/basic) in **Try it**, or choose [Terminal bloom](https://andrewkirc.github.io/honeywell-316-simulator/#osborne-1/program=basic-terminal-bloom) and press **Run BASIC**. Try `CLS:LOCATE 7,10:PRINT "OFFICE"` and use `SAVE "B:MYFILE"` to keep your listing on the mounted work disk.
+
+Three [BASIC listings](programs/basic.ts) accompany the eight assembly programs. The [language guide](../../docs/BASIC-LANGUAGE.md) and [hardware notes](../../docs/BASIC-HARDWARE.md) describe the interpreter, supported commands and differences from historical software.
+
 In 1981, $1,795 bought a 24-pound portable with a Z80A, 64 KB of RAM, a five-inch monochrome display and two 5¼-inch floppy drives. Osborne included CP/M, WordStar, SuperCalc and two BASIC systems. See the [1981 sales brochure](https://www.computerhistory.org/brochures/doc-437295712be71/) and the [Computer History Museum's account of the bundle](https://www.computerhistory.org/brochures/osborne-computer-corporation/).
 
 This exhibit runs eight original Z80 listings. The museum loads assembled bytes directly into memory and starts at the first instruction. It includes no firmware dumps, CP/M code, commercial applications or boot disks. See [MODEL.md](./MODEL.md) for the case, keyboard and drive mechanisms.

@@ -1,10 +1,14 @@
 # Apple II
 
+Open [Museum BASIC](https://andrewkirc.github.io/honeywell-316-simulator/#apple-ii/basic) in **Try it**, or choose [Ice giant](https://andrewkirc.github.io/honeywell-316-simulator/#apple-ii/program=basic-ice-giant) and press **Run BASIC**. Try `GR:COLOR=9:HLIN 5,34 AT 12`. Type `TEXT:HOME` to return. `PRINT PDL(0),PDL(1)` reads both paddles.
+
+Three [BASIC listings](programs/basic.ts) accompany the eight assembly programs. The [language guide](../../docs/BASIC-LANGUAGE.md) and [hardware notes](../../docs/BASIC-HARDWARE.md) describe the interpreter, supported commands and differences from historical software.
+
 The exhibit combines the [1977 Apple II](https://www.computerhistory.org/revolution/personal-computers/17/300/1162) with 48 KB of RAM, a color CRT, game paddles and one Disk II drive in a circa-1979 installation. The first motherboards displayed four colors at high resolution. The museum follows those [Revision 0 video rules](https://www.apple2history.org/history/ah04/). See [the reconstruction notes](MODEL.md) for the equipment.
 
 ## Try the computer
 
-Choose **Try it** and run **Last light**. The 6502 paints a mountain sunset, copies a balloon onto the screen, then restores the scenery as it drifts across. Press **H** to hover. In **Workbench → Editor**, change `LDY #19` to `LDY #8`, assemble and run. The delay is shorter, so the balloon moves faster.
+Choose **Try it** and run **Last light**. The 6502 paints a mountain sunset, copies a balloon onto the screen, then restores the scenery as it drifts across. Press **H** to hover. In **Workbench → Assembly**, change `LDY #19` to `LDY #8`, assemble and run. The delay is shorter, so the balloon moves faster.
 
 | Program | What to try |
 | --- | --- |
@@ -17,7 +21,7 @@ Choose **Try it** and run **Last light**. The 6502 paints a mountain sunset, cop
 | Letterpress | Type a banner, erase with Backspace and press Return to finish. Each character appears in ordinary and inverse video. |
 | Sector lens | Find MC01 on sector zero. Press F to flip to the second half. N and P step through all 455 sectors. R goes home. |
 
-These are original, editable [assembly listings](programs). Graphics, scoring, input handling and disk requests all run on the simulated processor. No Apple system ROM, game ROM, BASIC interpreter, VisiCalc or operating system is included. The machine boots into the selected example through the museum loader. **Restart** installs a fresh copy and preserves the mounted disk.
+These are original, editable [assembly listings](programs). Graphics, scoring, input handling and disk requests all run on the simulated processor. No Apple system ROM, game ROM, VisiCalc or operating system is included. The machine boots into the selected example through the museum loader. **Restart** installs a fresh copy and preserves the mounted disk.
 
 ## Write to the screen
 

@@ -3,6 +3,7 @@ import { shadeHardware } from './studio'
 import * as T from 'three'
 import { shadowPlane } from './cabinet'
 import type { RemovableDrive } from './storage'
+import { mediaGesture } from './media-sound'
 
 export interface DriveState {
   mounted: boolean
@@ -60,6 +61,7 @@ export function driveControl(d: RemovableDrive, key: string, pause: () => void) 
   pause()
   if (key === 'drive-home') d.seek(0)
   else d.protected = !d.protected
+  mediaGesture(d, key === 'drive-protect' ? 'switch' : d.kind === 'floppy' ? 'seek' : 'rewind')
   return true
 }
 

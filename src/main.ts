@@ -6,6 +6,7 @@ import { setupGallery, startsInGallery } from './gallery'
 import { renderHistory } from './history'
 import { setupUpdates } from './updates'
 import { Mechanics } from './mechanics'
+import { driveSound } from './media-sound'
 import { catalog, personal, readLink, type Entry, type LibraryEntry } from './catalog'
 import { sourceFrames } from '../machines/h316/tapes'
 import { setupLibrary, quickPicker, type Library } from './library-ui'
@@ -199,6 +200,8 @@ let tab = 'console',
   lastStandard: Job = 'chase'
 let viewer: ReturnType<typeof createViewer> | undefined
 const mechanics = new Mechanics()
+const sampleDrive = driveSound(cpu.drive, mechanics)
+if (!startsInGallery) mechanics.select('h316')
 let threaded = false
 // Only sound-producing actions open audio, on click, 3D pointerup or a keypress.
 // Opening the guide or moving the camera shouldn't interrupt other media.
@@ -323,16 +326,13 @@ const regNames = ['A', 'B', 'P', 'X']
 const values = () => [cpu.a, cpu.b, cpu.pc, cpu.x]
 const valueText = (n: number) => (decimal ? String(n) : oct(n))
 const memoryValue = (addr: number) => oct(cpu.memory[addr])
-function clickSound() {
-  mechanics.click()
-}
 listen('audio', () => {
   sound = !sound
   mechanics.enable(sound)
   refreshPrinter()
   $('audio').replaceChildren(icon(sound ? 'audio' : 'mute'))
   keyName('audio', sound ? 'Turn sound off' : 'Turn sound on')
-  if (sound) clickSound()
+  if (sound) mechanics.effect('button')
 })
 listen('fullscreen', async () => {
   try {
@@ -351,10 +351,11 @@ document.addEventListener('fullscreenchange', () => {
 
 const workTools = setupWorkTools(document.body, showTab, m)
 const execution = runTools(document.querySelector('aside')!, icon, button('run'), () => {
+  pressStart()
   m.pause()
   render()
 })
-m.crt.bell = () => void mechanics.play('bell', 'bell', .35)
+m.crt.bell = () => mechanics.effect('crt-bell')
 const screen = terminalUI(icon, m.crt, $('h-terminal'), typeKey, useTerminal, () => viewer?.display.refresh())
 listen('crt-greeting', () => loadProgram('tty'))
 function useTerminal(crt: boolean) {
@@ -545,19 +546,23 @@ function animatePress(name: string) {
     sync3d()
   }, 155)
 }
+function pressStart() {
+  mechanics.effect('button')
+  animatePress('start')
+}
 function physical(name: string) {
   if (name === 'crt') return showTab('peripherals', 'crt')
   if (name.startsWith('crt-key-')) {
     if (!m.crt.connected) return notify('Choose Use CRT in Try it to connect the keyboard.')
     const code = viewer?.display.key(name)
     if (code !== undefined) typeKey(String.fromCharCode(code))
+    else if (!m.crt.locked) mechanics.effect('crt-key') // A modifier moves without sending a byte.
     return
   }
   if (name === 'pedestal') return look(name)
   if (name === 'transport') return showTab('peripherals', name)
   if (name.startsWith('drive-')) {
     if (!driveControl(cpu.drive, name, () => hostLibrary.storage!.pause())) return button('open-drive').click()
-    clickSound()
     render()
     return
   }
@@ -584,10 +589,13 @@ function physical(name: string) {
     else notify('Select an entrée and run the menu index')
     return
   }
-  clickSound()
   animatePress(name)
   if (name === 'start' && m.won && m.power) m.reset()
   else notify(m.action(name))
+  if (name === 'power') {
+    if (!m.power) mechanics.silence()
+    mechanics.effect(m.power ? 'power-on' : 'power-off')
+  } else mechanics.effect(name === 'start' || name.startsWith('reg') ? 'button' : 'switch')
   if ((name === 'mode' || name === 'fetch' || name === 'store' || name === 'increment') && camera !== 'panel')
     look('panel')
   render()
@@ -771,7 +779,8 @@ const transcript = setupTranscript(m, refreshPrinter)
 const modeSelect = $<HTMLSelectElement>('tty-mode')
 let fast = false,
   printerFrame = 0,
-  printTime = 0
+  printTime = 0,
+  lastFeed = -Infinity
 
 const tapeUI = setupTape(m, {
   load: loadProgram,
@@ -779,7 +788,7 @@ const tapeUI = setupTape(m, {
   showConsole: () => showTab('console'),
   run,
   draft: () => (lastSource === m.source ? source.value : m.source),
-  click: clickSound,
+  mechanics,
   fast: () => fast,
   mode: setMode,
   notice: notify,
@@ -802,7 +811,7 @@ function typeKey(key: string) {
   if (m.crt.connected) viewer?.display.press(key.charCodeAt(0))
   else viewer?.press(key)
   m.ttyKey(key)
-  clickSound()
+  mechanics.effect(m.crt.connected ? 'crt-key' : 'tty-key', key.charCodeAt(0))
   render()
 }
 function setMode(mode: Machine['ttyMode']) {
@@ -810,10 +819,11 @@ function setMode(mode: Machine['ttyMode']) {
   m.ttyMode = mode
   modeSelect.value = mode
   viewer?.selector(mode)
-  mechanics.unlock()
-  if (mode === 'off') void mechanics.play('off')
-  else if (previous === 'off') void mechanics.play('on')
-  else clickSound()
+  if (mode === previous) return
+  if (mode === 'off' || previous === 'off') {
+    mechanics.unlock()
+    void mechanics.play(mode === 'off' ? 'off' : 'on')
+  } else mechanics.effect('switch')
   render()
   notify(
     mode === 'line'
@@ -866,7 +876,7 @@ for (const parent of [peripherals.tty, $('echo-keys')]) {
   }
   form.onsubmit = event => {
     event.preventDefault()
-    typeKey('\\r')
+    typeKey('\r')
     input.focus({ preventScroll: true })
   }
   parent.append(form)
@@ -945,14 +955,16 @@ function refreshPrinter() {
     // Freeze pending impressions too, so a live punch never loses a frame.
     if (printerFrame) cancelAnimationFrame(printerFrame)
     printerFrame = 0
-    mechanics.spin(false)
     return
   }
   if (threaded)
     viewer?.tape({ bytes: tape.bytes, position: tape.position, mode: tape.mode, running: tape.engaged(m) })
   const feeding = tape.running && tape.activity !== 'record' && !tape.waiting(m)
   const active = m.ttyMode !== 'off' && (m.paper.pending > 0 || feeding)
-  mechanics.spin(active || (tape.streaming && tape.engaged(m) && m.cpu.receiving))
+  // Bridge a normal gap between input requests, but don't hum indefinitely
+  // if the program stops consuming the byte in the input register.
+  if (feeding) lastFeed = performance.now()
+  mechanics.spin(active || (tape.streaming && tape.engaged(m) && m.cpu.receiving && performance.now() - lastFeed < 150))
   if (active && !interleaved()) {
     if (!printerFrame) {
       printTime = performance.now()
@@ -969,16 +981,16 @@ function advancePrinter(time: number) {
   printerFrame = requestAnimationFrame(advancePrinter)
   if (count < 1) return
   printTime += count * spacing
-  const tape = m.tape
-  const before = tape.position
-  const complete = tape.advance(m, count)
+  const complete = tapeUI.advance(count)
   m.paper.advance(count)
-  if (tape.position > before) void mechanics.play(tape.mode === 'read' ? 'read' : 'punch', 'tape', 0.045)
   if (complete) tapeUI.complete()
   refreshPrinter()
 }
 
-m.onImpression = (frame) => mechanics.frame(frame, m.paper.column)
+m.onImpression = (frame, punched) => {
+  mechanics.frame(frame, m.paper.column)
+  if (punched) mechanics.effect('paper-punch')
+}
 
 function showResults() {
   const job = m.program
@@ -1093,8 +1105,7 @@ function run() {
     field('guess').focus()
     return
   }
-  clickSound()
-  animatePress('start')
+  pressStart()
   if (m.running) m.pause()
   else {
     m.run()
@@ -1104,13 +1115,12 @@ function run() {
 }
 function step() {
   if (!m.power || m.running || m.won) return
-  clickSound()
-  animatePress('start')
+  pressStart()
   m.step()
   render()
 }
 function reset() {
-  clickSound()
+  mechanics.effect('button')
   m.reset()
   programUI()
   render()
@@ -1157,6 +1167,7 @@ function sync3d() {
   viewer?.update(m.panel, isKitchen(), m.menu, m.crt.connected)
 }
 function render() {
+  sampleDrive()
   const status = !m.power ? 'off' : cpu.error ? 'error' : m.running ? 'running' : m.atBreakpoint ? 'breakpoint' : m.phase
   workTools(tab)
   execution.update(tab, m.running, status === 'halted' ? 'Finished' : status[0].toUpperCase() + status.slice(1))
@@ -1349,6 +1360,7 @@ listen('save', () => {
 $('send').onsubmit = (e) => {
   e.preventDefault()
   cpu.input += field('keyboard').value + '\n'
+  if (m.crt.connected || m.ttyMode === 'line') mechanics.effect(m.crt.connected ? 'crt-key' : 'tty-key', 13)
   field('keyboard').value = ''
   render()
 }
@@ -1429,6 +1441,7 @@ const honeywell = setupGallery({
     render()
   },
   returnToHost() {
+    mechanics.select('h316')
     ensureViewer()
     refreshPrinter()
   },

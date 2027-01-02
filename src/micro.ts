@@ -4,6 +4,7 @@ import type { Group } from 'three'
 // A native video computer can own its buses and raster without emulating
 // a serial printer or adopting the control panel of a minicomputer.
 export interface Micro {
+  basicDisplay?(): import('./basic/io').BasicDisplay
   memory: Uint8Array
   programs: Program[]
   pc: number
@@ -23,7 +24,7 @@ export interface Micro {
   // Hooks provided by host. Non-blocking sector transfer for original listings.
   readBlock?: (unit: number, block: number) => Uint8Array | undefined
   writeBlock?: (unit: number, block: number, bytes: Uint8Array) => boolean
-  tone?: (frequency: number, seconds: number, wave?: OscillatorType) => void
+  tone?: (frequency: number, seconds: number, wave?: OscillatorType, sid?: import('./acoustics').SIDGate) => void
   control?: (name: string, value: number) => void
   shifted?: (byte: number) => number
   controlled?: (byte: number) => number

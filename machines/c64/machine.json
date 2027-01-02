@@ -5,7 +5,7 @@
   "bits": 8,
   "memory": "64 KB",
   "collection": "Personal",
-  "keywords": "C64 C-64 breadbin home computer Commodore MOS 6510 6502 6581 SID VIC-II sprites sound color graphics 1702 CRT monitor joystick 1541 floppy disk",
+  "keywords": "C64 C-64 breadbin home computer Commodore MOS 6510 6502 6581 SID VIC-II sprites sound BASIC color graphics 1702 CRT monitor joystick 1541 floppy disk",
   "color": "blue",
   "tools": ["programs", "tapes"],
   "intro": "The C64 brought a synthesizer and moving color graphics to home computers sold in everyday stores.",
@@ -16,7 +16,7 @@
   "history": [
     {
       "title": "A home computer with a synthesizer inside",
-      "text": "Commodore introduced the 64 in 1982. It reached shoppers in stores that had never sold a computer. Its name advertised 64 kilobytes of memory. Two special chips gave people a reason to bring one home.\n\nThe VIC-II could move eight little pictures called sprites over a background. Run Harbor lights and watch the sailboat pass the lighthouse. The processor moves the boat by changing its coordinates. It leaves every tile of the shoreline in place. Press Fire to send a signal.\n\nThe SID sound chip gave programmers three voices with separate pitch and wave controls. In SID workbench, compare a triangle, sawtooth and pulse at the same pitch. The museum recreates each as a short oscillator sound.\n\nThis exhibit pairs the early rounded case with equipment a family might have assembled by 1984.",
+      "text": "Commodore introduced the 64 in 1982. It reached shoppers in stores that had never sold a computer. Its name advertised 64 kilobytes of memory. Two special chips gave people a reason to bring one home.\n\nThe VIC-II could move eight little pictures called sprites over a background. Run Harbor lights and watch the sailboat pass the lighthouse. The processor moves the boat by changing its coordinates. It leaves every tile of the shoreline in place. Press Fire to send a signal.\n\nThe SID sound chip gave programmers three voices with separate pitch and wave controls. In SID workbench, compare a triangle, sawtooth and pulse at the same pitch. The museum models each voice’s attack and decay. Try Sprite stamp in Museum BASIC to draw three matching hearts one byte at a time.\n\nThis exhibit pairs the early rounded case with equipment a family might have assembled by 1984.",
       "sources": [
         {
           "label": "Computer History Museum · Commodore 64 and its retail reach",

@@ -11,6 +11,7 @@ import { renderHistory } from './history'
 import template from './workbench.html?raw'
 import { panelView, type Exhibit, type PanelView as HistoryView, type MachineTool } from './exhibits-registry'
 import type { Mechanics } from './mechanics'
+import { driveSound } from './media-sound'
 import type { setupTranscript } from './printout'
 import type { Computer } from './computer'
 import { workbenchView, type Cabinet, type Camera } from './workbench-view'
@@ -77,6 +78,7 @@ function panelBench(app: Museum, entry: Exhibit, def: Definition, back: () => vo
   const { icon, transcript, mechanics } = app
   const cpu = def.createMachine()
   const s = new Session(cpu)
+  const sampleDrive = cpu.drive && driveSound(cpu.drive, mechanics)
   const root = document.createElement('dialog')
   root.className = 'workbench'
   root.dataset.computer = entry.id
@@ -108,11 +110,7 @@ function panelBench(app: Museum, entry: Exhibit, def: Definition, back: () => vo
     sync()
   }
   function on(key: string, fn: () => void) {
-    cmd(key).onclick = () => {
-      if (['read', 'printReel', 'feed', 'pauseTape', 'punch', 'encode', 'asr', 'device'].includes(key))
-        mechanics.click()
-      attempt(fn)
-    }
+    cmd(key).onclick = () => attempt(fn)
   }
   function focusTape(asr: boolean) {
     if (viewer && def.reader && view !== 'desk') look(asr ? 'asrTape' : 'tape')
@@ -120,11 +118,11 @@ function panelBench(app: Museum, entry: Exhibit, def: Definition, back: () => vo
   const ui = { el, on, cmd, notice, showPage, sync, focusTape, preview: () => viewer?.preview }
   const debug = debuggerUI(ui, s)
   const library = benchLibrary(ui, s, entry, app)
-  const tape = tapeDeck(ui, s, entry.name, library.draft)
+  const tape = tapeDeck(ui, s, entry, library.draft, mechanics)
   const workTools = setupWorkTools(root, tab => showPage(tab === 'memory' ? 'debug' : tab))
   const execution = runTools(root, icon, cmd('go'), () => physical('stop'))
   s.crt.connected = !!def.monitor?.primary
-  s.crt.bell = () => void mechanics.play('bell', 'bell', .35)
+  s.crt.bell = () => mechanics.effect('crt-bell')
   const screen = def.monitor && terminalUI(icon, s.crt, get('.try-printer'), key => attempt(() => type(key)),
     useTerminal, () => viewer?.display?.refresh())
   function useTerminal(crt: boolean) {
@@ -312,17 +310,22 @@ function panelBench(app: Museum, entry: Exhibit, def: Definition, back: () => vo
   function type(str: string) {
     if (s.crt.connected && s.crt.locked) throw Error('The program locked the terminal keyboard.')
     for (const key of str.toUpperCase()) {
-      if (key.charCodeAt(0) > 127) continue
-      if (!s.key(key.charCodeAt(0))) throw Error('The keyboard buffer is full or the computer is off.')
-      if (s.crt.connected) viewer?.display?.press(key.charCodeAt(0))
+      const code = key.charCodeAt(0)
+      if (code > 127) continue
+      if (!s.key(code)) throw Error('The keyboard buffer is full or the computer is off.')
+      if (s.crt.connected) viewer?.display?.press(code)
       else viewer?.press(key)
+      mechanics.effect(s.crt.connected ? 'crt-key' : 'tty-key', code)
     }
-    mechanics.click()
   }
   function changeLine() {
+    const previous = s.mode
     s.mode = mode.value as Session['mode']
-    mechanics.unlock()
-    void mechanics.play(s.mode === 'off' ? 'off' : 'on')
+    if (previous === s.mode) return
+    if (s.mode === 'off' || previous === 'off') {
+      mechanics.unlock()
+      void mechanics.play(s.mode === 'off' ? 'off' : 'on')
+    } else mechanics.effect('switch')
   }
   mode.onchange = () => attempt(changeLine)
   keys.oninput = event => {
@@ -354,13 +357,17 @@ function panelBench(app: Museum, entry: Exhibit, def: Definition, back: () => vo
         if (!s.crt.connected) return notice('Choose Use CRT in Try it to connect the keyboard.')
         const code = viewer?.display?.key(name)
         if (code !== undefined) type(String.fromCharCode(code))
+        else if (!s.crt.locked) mechanics.effect('crt-key')
         return
       }
+      // On the Altair these shortcuts are the four positions of the AUX switches.
+      if (entry.id === 'altair-8800' && ['debug', 'tapes', 'programs', 'guide'].includes(name))
+        mechanics.effect('switch')
       if (name === 'debug') return showPage('debug')
       if (name === 'tapes') return showPage('tapes')
       if (name === 'transport' || name === 'asrTape' || name === 'cable') return cmd(name).click()
       if (name.startsWith('drive-') && cpu.drive) {
-        if (driveControl(cpu.drive, name, () => s.pause())) return mechanics.click()
+        if (driveControl(cpu.drive, name, () => s.pause())) return
         return cmd('drive').click()
       }
       if (name.startsWith('ttykey:')) {
@@ -373,11 +380,18 @@ function panelBench(app: Museum, entry: Exhibit, def: Definition, back: () => vo
         mode.selectedIndex = (mode.selectedIndex + 1) % mode.length
         return changeLine()
       }
-      mechanics.click()
       held = name
       clearTimeout(release)
       release = window.setTimeout(() => { held = ''; sync() }, 130)
       if (name === 'tape-free') return cmd('rewind').click()
+      if (name === 'power') {
+        s.action(name)
+        if (!cpu.power) mechanics.silence()
+        mechanics.effect(cpu.power ? 'power-on' : 'power-off')
+        return
+      }
+      const readerButton = entry.id === 'altair-8800' && (name.startsWith('reader-') || name.startsWith('punch-'))
+      mechanics.effect(readerButton || name === 'tape-on' || name === 'tape-off' ? 'button' : 'switch')
       if (name === 'reader-toggle') {
         s.readerEnabled = !s.readerEnabled
         notice(s.readerEnabled ? 'Device reader on' : 'Device reader off')
@@ -400,7 +414,7 @@ function panelBench(app: Museum, entry: Exhibit, def: Definition, back: () => vo
   })
   on('go', () => physical(cpu.running ? 'stop' : 'run'))
   on('step', () => physical('step'))
-  on('restart', () => { mechanics.click(); s.restart() })
+  on('restart', () => { mechanics.effect('switch'); s.restart() })
   root.onkeydown = event => {
     if (event.ctrlKey || event.altKey || event.metaKey || root.querySelector('dialog[open]')) return
     const target = event.target as HTMLElement
@@ -422,8 +436,20 @@ function panelBench(app: Museum, entry: Exhibit, def: Definition, back: () => vo
 
   s.onNotice = notice
   s.onLoad = () => { debug.reset(); revision = -1 }
-  s.onFrame = effect => void mechanics.play(effect, effect, .045)
-  s.onStrike = byte => mechanics.frame(byte, s.paper.column)
+  // The PC04 and Roytron have their own transports. Only the IMSAI uses
+  // the ASR-33 for both the device channel and the console tape controls.
+  const asrTape = () => !def.reader || s.activity === 'input' || s.activity === 'print'
+  let lastFeed = -Infinity
+  s.onFrame = effect => {
+    if (asrTape() || (effect === 'punch' && s.recording === 'asr')) {
+      if (s.mode === 'off') return
+      lastFeed = performance.now()
+      void mechanics.play(effect, 'asr-' + effect, .045)
+    } else mechanics.effect(effect === 'read' ? 'paper-read' : 'paper-punch')
+  }
+  s.onStrike = byte => {
+    if (s.mode !== 'off') mechanics.frame(byte, s.paper.column)
+  }
   function frame(time: number) {
     raf = 0
     if (!root.open) return
@@ -440,6 +466,7 @@ function panelBench(app: Museum, entry: Exhibit, def: Definition, back: () => vo
   let shownProgram: typeof s.program | undefined
   function sync() {
     if (!root.open) return
+    sampleDrive?.()
     screen?.sync()
     el('keys').hidden = s.crt.connected
     const noRun = !cpu.power || s.activity === 'load'
@@ -498,7 +525,9 @@ function panelBench(app: Museum, entry: Exhibit, def: Definition, back: () => vo
     }
     viewer?.update(s, held)
     transcript.update()
-    mechanics.spin(!!(s.paper.pending || s.busy))
+    // A full input buffer can leave a transfer waiting indefinitely.
+    const feeding = s.busy && asrTape() && performance.now() - lastFeed < 150
+    mechanics.spin(s.mode !== 'off' && (s.paper.pending > 0 || feeding))
     if (s.awake && !raf) {
       if (!last) last = performance.now()
       raf = requestAnimationFrame(frame)
@@ -506,6 +535,7 @@ function panelBench(app: Museum, entry: Exhibit, def: Definition, back: () => vo
   }
 
   function open(tool?: MachineTool, link?: string) {
+    mechanics.select(entry.id)
     if (!root.open) root.showModal()
     audio()
     if (!viewer && !canvas.hidden) {
@@ -534,7 +564,7 @@ function panelBench(app: Museum, entry: Exhibit, def: Definition, back: () => vo
     s.pause()
     cancelAnimationFrame(raf)
     raf = last = 0
-    mechanics.spin(false)
+    mechanics.silence()
     library.closeList()
     app.programsUI.close()
     transcript.close()

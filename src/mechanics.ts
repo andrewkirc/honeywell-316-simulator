@@ -1,5 +1,9 @@
+import { effectRate, mechanicalBuffer, type HardwareEffect, type SIDGate } from './acoustics'
+import { speaker, gate } from './acoustics-tone'
+export type { HardwareEffect } from './acoustics'
+
 // Recordings, sample edits and Creative Commons terms are in sounds/CREDITS.md.
-// The build embeds every clip. Decode once on the first action that makes sound.
+// These clips belong to the ASR-33. Other hardware has its own synthesized sounds.
 const clips = import.meta.glob<string>('./sounds/*.wav', { eager: true, query: '?url', import: 'default' })
 const volume = {
   print1: 0.49,
@@ -18,7 +22,14 @@ const volume = {
   motor: 0.06,
 }
 type Effect = keyof typeof volume
-type Loop = { voice: AudioBufferSourceNode; gain: GainNode }
+type Voice = { voice: AudioScheduledSourceNode; gain: GainNode }
+const automatic = new Set<HardwareEffect>(['mount', 'seek', 'read', 'write', 'paper-read', 'paper-punch', 'crt-bell'])
+const transport = new Set<HardwareEffect>(['read', 'write', 'rewind', 'stop', 'mount', 'eject'])
+const intervals: Partial<Record<HardwareEffect, number>> = {
+  key: .021, 'crt-key': .021, 'crt-bell': .22, 'paper-read': .046, 'paper-punch': .046,
+  controller: .067, paddle: .079, joystick: .076, seek: .108, read: .19, write: .19, rewind: .22,
+  'case-open': .32, 'case-close': .32,
+}
 type SessionNavigator = Navigator & { audioSession?: { type: string } }
 
 export class Mechanics {
@@ -26,7 +37,14 @@ export class Mechanics {
   private previousSession?: string
   private master?: GainNode
   private samples = new Map<Effect, Promise<AudioBuffer | undefined>>()
-  private motor?: Loop
+  private motor?: Voice
+  private readonly voices = new Set<Voice>()
+  private readonly channels = new Map<string, Voice>()
+  private readonly cache = new Map<string, AudioBuffer>()
+  private serial = 0
+  private machine = 'h316'
+  private generation = 0
+  private visible = true
   private enabled = true
   private spinning = false
   private last = new Map<string, number>()
@@ -59,18 +77,35 @@ export class Mechanics {
   }
 
   visibility(visible: boolean) {
+    this.visible = visible
     if (!this.context) return
     if (visible) this.unlock()
     else {
+      this.silence()
       this.playback(false)
       if (this.context.state === 'running') void this.context.suspend().catch(() => {})
     }
   }
 
+  select(id: string) {
+    if (this.machine === id) return
+    this.silence()
+    this.cache.clear()
+    this.machine = id
+    if (id === 'gallery') this.playback(false)
+  }
+
+  private get audible() {
+    return this.enabled && this.visible && !document.hidden && this.machine !== 'gallery'
+  }
+
   unlock() {
-    if (!this.enabled || document.hidden || !window.AudioContext) return
+    if (!this.audible || !window.AudioContext) return
     this.playback(true)
-    if (this.context) return this.resume(this.context)
+    if (this.context) {
+      this.resume(this.context)
+      return this.teletypeSamples(this.context)
+    }
     let ctx: AudioContext
     try {
       ctx = this.context = new AudioContext()
@@ -80,7 +115,18 @@ export class Mechanics {
     }
     this.resume(ctx)
     this.master = ctx.createGain()
-    this.master.connect(ctx.destination)
+    const limiter = ctx.createDynamicsCompressor()
+    limiter.threshold.value = -10
+    limiter.knee.value = 5
+    limiter.ratio.value = 6
+    limiter.attack.value = .002
+    limiter.release.value = .1
+    this.master.connect(limiter).connect(ctx.destination)
+    this.teletypeSamples(ctx)
+  }
+
+  private teletypeSamples(ctx: AudioContext) {
+    if (this.samples.size || !['h316', 'pdp8e', 'altair-8800', 'imsai-8080'].includes(this.machine)) return
     for (const name of Object.keys(volume) as Effect[]) {
       const url = clips['./sounds/' + name + '.wav']
       const load = async () => {
@@ -103,69 +149,147 @@ export class Mechanics {
     if (this.master && this.context)
       this.master.gain.setTargetAtTime(value ? 1 : 0, this.context.currentTime, 0.006)
     if (!value) {
-      this.spin(false)
+      this.silence()
       this.playback(false)
     }
   }
 
+  private retire(item: Voice, duration = .007) {
+    const now = item.gain.context.currentTime
+    const gain = item.gain.gain
+    if (gain.cancelAndHoldAtTime) gain.cancelAndHoldAtTime(now)
+    else {
+      const level = gain.value
+      gain.cancelScheduledValues(now)
+      gain.setValueAtTime(level, now)
+    }
+    gain.setTargetAtTime(0, now, Math.max(.001, duration / 5))
+    item.voice.stop(now + duration)
+  }
+
+  silence() {
+    // Ignore any slow sample decode that resolves after leaving an exhibit.
+    this.generation++
+    this.spinning = false
+    this.motor = undefined
+    for (const item of this.voices) this.retire(item)
+    this.last.clear()
+    this.channels.clear()
+  }
+
+  private start(voice: AudioScheduledSourceNode, gain: GainNode, channel?: string) {
+    const item = { voice, gain }
+    if (channel) {
+      const previous = this.channels.get(channel)
+      if (previous) this.retire(previous)
+      this.channels.set(channel, item)
+    }
+    voice.onended = () => {
+      this.voices.delete(item)
+      if (channel && this.channels.get(channel) === item) this.channels.delete(channel)
+      voice.disconnect()
+      gain.disconnect()
+    }
+    gain.connect(this.master!)
+    this.voices.add(item)
+    voice.start()
+    return item
+  }
+
+  private ready(group: string, interval: number) {
+    if (!this.audible || !this.context || !this.master || this.voices.size >= 24) return
+    const now = this.context.currentTime
+    if (now - (this.last.get(group) ?? -Infinity) < interval) return
+    this.last.set(group, now)
+    return this.context
+  }
+
   async play(name: Effect, group: string = name, interval = 0) {
-    const ctx = this.context
-    if (!this.enabled || document.hidden || !ctx || !this.master) return
-    const start = ctx.currentTime
-    if (start - (this.last.get(group) ?? -Infinity) < interval) return
-    this.last.set(group, start)
+    const ctx = this.ready(group, interval)
+    if (!ctx) return
+    const generation = this.generation
     const sample = await this.samples.get(name)
-    if (!this.enabled || !sample || (name === 'motor' && (!this.spinning || this.motor))) return
-    const voice = ctx.createBufferSource()
-    const gain = ctx.createGain()
+    if (generation !== this.generation || !this.audible || !sample ||
+        (name === 'motor' && (!this.spinning || this.motor))) return
+    const voice = ctx.createBufferSource(), gain = ctx.createGain()
     voice.buffer = sample
-    voice.connect(gain).connect(this.master)
+    voice.connect(gain)
     if (name === 'motor') {
       voice.loop = true
       gain.gain.value = 0
-      gain.gain.setTargetAtTime(volume.motor, ctx.currentTime, 0.04)
-      this.motor = { voice, gain }
+      gain.gain.setTargetAtTime(volume.motor, ctx.currentTime, .04)
+      this.motor = this.start(voice, gain)
     } else {
       gain.gain.value = volume[name]
-      if (name !== 'bell') voice.playbackRate.value = 0.985 + Math.random() * 0.03
+      if (name !== 'bell') voice.playbackRate.value = .985 + Math.random() * .03
+      this.start(voice, gain)
     }
-    voice.start()
   }
-  tone(frequency: number, seconds: number, wave: OscillatorType = 'square') {
-    const ctx = this.context
-    if (!ctx || !this.enabled || !this.master || document.hidden || !(frequency > 0 && seconds > 0)) return
-    // Limit voice count even if a user program hammers the speaker port.
-    const now = ctx.currentTime
-    if (now - (this.last.get('tone') ?? -1) < .012) return
-    this.last.set('tone', now)
-    const end = now + Math.max(.012, Math.min(seconds, 1))
-    const source = ctx.createOscillator(), gain = ctx.createGain()
-    source.type = wave
-    source.frequency.value = Math.min(12000, frequency)
-    gain.gain.setValueAtTime(0, now)
-    gain.gain.linearRampToValueAtTime(.048, now + .003)
-    gain.gain.exponentialRampToValueAtTime(.0001, end)
-    source.connect(gain).connect(this.master)
-    source.start(now)
-    source.stop(end)
+
+  /** Browser gestures unlock audio. A CPU transfer or initial media mount
+   * alone must never create or resume a context in the background. */
+  effect(name: HardwareEffect, value = 0) {
+    if (!this.audible) return
+    if (!automatic.has(name)) this.unlock()
+    if (name === 'tty-key') {
+      this.key = !this.key
+      void this.play(this.key ? 'key1' : 'key2', 'key', .027)
+      return
+    }
+    if ((name === 'paper-read' || name === 'paper-punch') &&
+        (this.machine === 'imsai-8080' || this.machine === 'h316')) {
+      void this.play(name === 'paper-read' ? 'read' : 'punch', 'tape', .045)
+      return
+    }
+    const transfer = transport.has(name)
+    const second = transfer && this.machine === 'osborne-1' && value === 1
+    const ctx = this.ready(second ? name + '-B' : name, intervals[name] ?? .033)
+    if (!ctx) return
+    const keyboard = name === 'key' || name === 'crt-key'
+    const variant = keyboard ? (value === 32 ? 6 : value === 13 ? 3 : 0) + this.serial++ % 3 :
+      name === 'seek' ? (Math.abs(value) > 40 ? 3 : Math.abs(value) > 8 ? 2 : 1) : 0
+    const key = name + '-' + variant
+    let sample = this.cache.get(key)
+    if (!sample) {
+      const pcm = mechanicalBuffer(this.machine, name, variant)
+      sample = ctx.createBuffer(1, pcm.length, effectRate)
+      sample.getChannelData(0).set(pcm)
+      this.cache.set(key, sample)
+    }
+    const voice = ctx.createBufferSource(), gain = ctx.createGain()
+    voice.buffer = sample
+    const adjustment = keyboard ? 1 + ((value % 11) - 5) * .009 : second ? 1.072 : 1
+    if (name !== 'crt-bell') voice.playbackRate.value = adjustment * (.98 + Math.random() * .04)
+    voice.connect(gain)
+    // Seek and transfer can be reported in the same frame. Keep the head
+    // transient audible over the motor, even on a very fast processor.
+    if ((name === 'read' || name === 'write') && this.channels.has('seek')) gain.gain.value = .51
+    this.start(voice, gain, name === 'seek' ? name : transfer ? (second ? 'drive-B' : 'drive-A') : undefined)
   }
+
+  tone(frequency: number, seconds: number, wave: OscillatorType = 'square', sid?: SIDGate) {
+    if (!Number.isFinite(frequency) || !Number.isFinite(seconds) || frequency <= 0 || seconds <= 0) return
+    const channel = sid ? 'sid' + (sid.voice % 3) : 'speaker'
+    const ctx = this.ready(channel, .011)
+    if (!ctx) return
+    const sound = sid ? gate(ctx, frequency, seconds, wave, sid) : speaker(ctx, this.machine, frequency, seconds, wave)
+    if (!sound) return
+    const { voice, gain, end } = sound
+    this.start(voice, gain, channel)
+    voice.stop(end)
+  }
+
   spin(running: boolean) {
-    if (!this.enabled || !this.context) running = false
+    if (!this.audible || !this.context) running = false
     if (running === this.spinning) return
     this.spinning = running
     if (running) void this.play('motor')
     else if (this.motor) {
-      const t = this.motor.voice.context.currentTime
-      this.motor.gain.gain.setTargetAtTime(0, t, 0.035)
-      this.motor.voice.stop(t + 0.18)
+      this.retire(this.motor, .18)
       this.motor = undefined
     }
   }
-  click() {
-    this.unlock()
-    this.key = !this.key
-    void this.play(this.key ? 'key1' : 'key2', 'key', 0.027)
-  }
+  click() { this.effect('button') }
   frame(code: number, column: number) {
     const ch = code & 127
     if (ch === 7 || (column === 64 && ch > 31 && ch < 127)) void this.play('bell', 'bell', 0.45)

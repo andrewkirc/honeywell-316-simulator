@@ -139,7 +139,7 @@ function atlas() {
   return canvas
 }
 
-export function raster(g: CanvasRenderingContext2D, video: Uint8Array, blank: boolean, lower: boolean) {
+export function raster(g: CanvasRenderingContext2D, video: Uint8Array, blank: boolean, lower: boolean, caret = -1) {
   if (blank) {
     g.fillStyle = glass
     g.fillRect(0, 0, width, height)
@@ -147,7 +147,7 @@ export function raster(g: CanvasRenderingContext2D, video: Uint8Array, blank: bo
   }
   sheet ??= atlas()
   for (let i = 0; i < 1000; i++) {
-    const code = video[i] | (lower ? 256 : 0)
+    const code = (video[i] ^ (i === caret ? 128 : 0)) | (lower ? 256 : 0)
     g.drawImage(sheet, (code % 32) * pitch, (code >> 5) * pitch, pitch, pitch,
       (i % 40) * pitch, Math.floor(i / 40) * pitch, pitch, pitch)
   }

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { micros } from '../src/micros'
+import { basicExamples } from '../src/basic/examples'
 import { mediaFor } from '../src/micro-drive'
 import { microIds } from '../src/exhibits-registry'
 import { galleryData } from '../scripts/machines'
@@ -33,7 +34,8 @@ for (const id of microIds) {
     const v = first.volume
     const catalog = v.catalog()
     assert.equal(catalog.error, '')
-    assert.deepEqual(catalog.files.map(f => f.source), machine.programs.map(p => p.source))
+    assert.deepEqual(catalog.files.map(f => f.source), [...machine.programs, ...basicExamples(id)].map(p => p.source))
+    assert.equal(catalog.files.filter(f => f.language === 'basic').length, 3)
     assert.equal(first.position, 0)
     assert.equal(v.dirty, false)
     assert.equal(new TextDecoder().decode(machine.readBlock!(0, 0)!.slice(0,4)), 'MC01')

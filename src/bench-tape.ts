@@ -2,9 +2,11 @@ import { download } from './bench-library'
 import type { BenchUI } from './workbench'
 import type { Session } from './session'
 import type { Program } from './computer'
+import type { Exhibit } from './exhibits-registry'
+import type { Mechanics } from './mechanics'
 import { downloadTapeSvg, printTape } from './tape-print'
 
-export function tapeDeck(ui: BenchUI, s: Session, name: string, draft: () => Program) {
+export function tapeDeck(ui: BenchUI, s: Session, { name, id }: Exhibit, draft: () => Program, mechanics: Mechanics) {
   const { el, cmd, on, notice } = ui
   const reel = el<HTMLSelectElement>('reel')
   const file = el<HTMLInputElement>('tapeFile')
@@ -58,17 +60,24 @@ export function tapeDeck(ui: BenchUI, s: Session, name: string, draft: () => Pro
     cmd('pauseTape').textContent = s.paused ? 'Resume' : 'Pause'
     draw()
   }
-  reel.onchange = () => { s.mount(Number(reel.value)); ui.sync() }
-  on('rewind', () => s.mount(s.reel))
-  on('read', () => { s.start('load'); ui.focusTape(false) })
-  on('printReel', () => { s.start('print'); ui.focusTape(true) })
-  on('feed', () => { s.start('input'); ui.focusTape(true) })
-  on('pauseTape', () => { s.paused = !s.paused })
-  on('stopTape', () => s.stopTransfer())
-  on('punch', () => { s.start('punch', draft()); ui.focusTape(false) })
-  on('encode', () => { s.start('punch', draft()); ui.showPage('tapes') })
-  on('asr', () => { s.record('asr'); ui.focusTape(true) })
-  on('device', () => { s.record('device'); ui.focusTape(false) })
+  const deviceControl = id === 'altair-8800' ? 'button' : 'switch'
+  function control(key: string, effect: 'switch' | 'button', action: () => void) {
+    on(key, () => {
+      action()
+      mechanics.effect(effect)
+    })
+  }
+  reel.onchange = () => { s.mount(Number(reel.value)); mechanics.effect('switch'); ui.sync() }
+  control('rewind', 'switch', () => s.mount(s.reel))
+  control('read', deviceControl, () => { s.start('load'); ui.focusTape(false) })
+  control('printReel', 'switch', () => { s.start('print'); ui.focusTape(true) })
+  control('feed', 'switch', () => { s.start('input'); ui.focusTape(true) })
+  control('pauseTape', 'switch', () => { s.paused = !s.paused })
+  control('stopTape', 'switch', () => s.stopTransfer())
+  control('punch', deviceControl, () => { s.start('punch', draft()); ui.focusTape(false) })
+  control('encode', deviceControl, () => { s.start('punch', draft()); ui.showPage('tapes') })
+  control('asr', 'button', () => { s.record('asr'); ui.focusTape(true) })
+  control('device', deviceControl, () => { s.record('device'); ui.focusTape(false) })
   on('mount', () => file.click())
   on('export', () => download(s.tape.name + '.tap', s.tape.bytes.slice()))
   on('svg', () => downloadTapeSvg(s.tape.bytes, s.tape.name, name))
@@ -82,6 +91,7 @@ export function tapeDeck(ui: BenchUI, s: Session, name: string, draft: () => Pro
       const bytes = new Uint8Array(await f.arrayBuffer())
       if (s.activity || s.recording) throw Error('Stop tape before mounting a file.')
       s.addReel({ name: f.name, description: 'Imported bytes · Check the format before loading.', bytes })
+      if (file.closest('dialog[open]')) mechanics.effect('switch')
       ui.sync()
     } catch (e) { notice((e as Error).message) }
   }

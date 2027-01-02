@@ -271,7 +271,9 @@ test('Disk loupe reads real MC01 programs and Mail pouch persists on the second 
       { view: 'transport', title: 'Drive A', caption: '' }, { view: 'media1', title: 'Drive B', caption: '' },
     ],
   }, m)
-  assert.equal(a.volume.catalog().files.length, m.programs.length)
+  const { files } = a.volume.catalog()
+  assert.equal(files.filter(f => !f.language).length, m.programs.length)
+  assert.equal(files.filter(f => f.language === 'basic').length, 3)
   const before = a.exportImage()
   run(m, 'disk-loupe', 25_000)
   assert.match(m.text(), /4D 43 30 31 .*MC01/)

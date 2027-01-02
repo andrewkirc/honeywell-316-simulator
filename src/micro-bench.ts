@@ -13,6 +13,8 @@ import { programArt, runTools } from './exhibit-ui'
 import { benchLibrary } from './bench-library'
 import { debuggerUI } from './bench-debug'
 import './micro.css'
+import { BasicWorkspace } from './basic/workspace'
+import { driveSound, mediaGesture } from './media-sound'
 
 function keyName(code: number) {
   const keys: Record<number,string> = { 8: 'Delete', 13: 'Return', 27: 'Escape', 28: 'Left', 29: 'Right', 30: 'Up', 31: 'Down', 32: 'Space' }
@@ -24,20 +26,35 @@ export function microBench(app: Museum, entry: Exhibit, def: MicroDefinition, ba
   const { icon, mechanics } = app
   const machine = def.createMachine()
   const drives = mediaFor(entry.id, def, machine)
+  const sample = drives.map((drive, unit) => driveSound(drive, mechanics, unit))
+  // Keep assembly RAM and the debugger intact while typing BASIC. Only
+  // the selected processor drives the shared control surface and screen.
+  const interpreter = def.createMachine()
+  interpreter.readBlock = machine.readBlock
+  interpreter.writeBlock = machine.writeBlock
   let unit = 0
+  let basic: BasicWorkspace
+  const computer = () => basic?.active ? interpreter : machine
   const state: MicroState = {
     power: true, running: false, paddle: 128, joystick: 0, open: false,
     media: drives.map(d => ({ mounted: d.mounted, active: false, position: 0, writing: false })),
   }
-  machine.tone = (f,t,w) => mechanics.tone(f,t,w)
+  machine.tone = (f,t,w,sid) => mechanics.tone(f,t,w,sid)
+  interpreter.tone = machine.tone
   const s = new Execution({
-    radix: 16, wordBits: 8, addressBits: 16, memory: machine.memory, programs: machine.programs,
+    radix: 16, wordBits: 8, addressBits: 16, get memory() { return computer().memory }, programs: machine.programs,
     get drive() { return drives[unit] }, get power() { return state.power },
     get pc() { return machine.pc }, set pc(value: number) { machine.pc = value },
-    get running() { return machine.running }, set running(value: boolean) { machine.running = value },
+    get running() { return basic?.active ? basic.terminal.busy : machine.running }, set running(value: boolean) { machine.running = value },
     registers: () => machine.registers(), load: image => machine.load(image),
-    assemble: text => machine.assemble(text), disassemble: at => machine.disassemble(at),
-    deposit: machine.deposit?.bind(machine), step: () => machine.step(),
+    assemble: text => machine.assemble(text), disassemble: at => computer().disassemble(at),
+    deposit(at, value) {
+      if (basic.active) { basic.terminal.io.poke(at, value); return true }
+      if (machine.deposit) return machine.deposit(at, value)
+      machine.memory[at] = value
+      return true
+    },
+    step: () => machine.step(),
     action(name) {
       if (name === 'stop') machine.running = false
       else if (state.power && name === 'run') machine.running = true
@@ -97,7 +114,10 @@ export function microBench(app: Museum, entry: Exhibit, def: MicroDefinition, ba
     <p data-el="intro"></p><h4>Start here</h4>
     <p>Choose Try it and Run program. Tap the program title to switch activities, or Browse programs to see the packages and instructions. Select Enlarge for a larger display. Use your keyboard, tap the keys on the 3D model or type in the field below the screen.</p>
     <p data-el="extra"></p>
-    <h4>Programming</h4><p data-el="syntax"></p>
+    <h4>BASIC</h4>
+    <p>Choose Try it → BASIC, type PRINT 2+2, then press Return. Enter numbered lines to store a program. Type RUN, LIST, STOP or CONT. Use Edit for a full listing, Save to library, Share and .bas files. You can paste multiple lines into the editor. Workbench → Memory follows the active machine. Debugger returns to assembly.</p>
+    <p>Use SAVE "DEMO", DIR and LOAD "DEMO" on the mounted medium. A saved name adds a fresh copy. The museum interpreter supports a common set of vintage commands with machine-specific display and input features. Some original dialect commands and ROM calls are unavailable.</p>
+    <h4>Assembly</h4><p data-el="syntax"></p>
     <p>Workbench opens the listing. Assemble &amp; load resets the processor. Use Memory to inspect and deposit bytes in hexadecimal. In Debugger, set a breakpoint before an instruction, step through the code or trace the last 24 instructions.</p>
     <h4>Display and input</h4><p data-el="devices"></p>
     <h4>Storage</h4><p data-el="drive-help">Peripherals opens the media controls. The first drive contains the museum programs. Mount a blank medium and write the editor listing, or mount a copy from the library. Choose Save image to keep your work. The museum uses .mcm images with 256-byte blocks. These hold original listings and data. The simulator does not boot commercial disks or run a system ROM.</p>
@@ -139,18 +159,43 @@ export function microBench(app: Museum, entry: Exhibit, def: MicroDefinition, ba
     preview: () => viewer?.preview(unit, () => look(unit ? 'media1' : 'transport')),
   }
   const debug = debuggerUI(ui, s)
-  const library = benchLibrary(ui, s, entry, app)
+  basic = new BasicWorkspace(root, entry.id, interpreter, drives, ui, app, () => library, () => {
+    if (machine.running) s.action('stop')
+    mechanics.silence()
+    revision = lastKey = undefined
+    last = 0
+    ctrl = shift = false
+    controller.reset()
+    debug.reset()
+    el('radix').textContent = basic.active ? 'BASIC RAM · Hexadecimal' : 'Hexadecimal registers'
+    sync()
+  })
+  const library: ReturnType<typeof benchLibrary> = benchLibrary(ui, s, entry, app, basic)
   get('[data-page=tapes]').remove()
-  const tools = setupWorkTools(root, mode => showPage(mode === 'memory' ? 'debug' : mode))
-  const execution = runTools(root, icon, cmd('go'), () => attempt(() => s.pause()))
+  const tools = setupWorkTools(root, mode => {
+    if (mode !== 'memory') basic.select(false)
+    showPage(mode === 'memory' ? 'debug' : mode)
+  }, undefined, () => {
+    basic.select(true)
+    showPage('editor')
+  })
+  const pause = () => basic.active ? basic.pause() : s.pause()
+  const execution = runTools(root, icon, cmd('go'), () => attempt(pause))
   const devices = equipmentPanel(root, entry.id, def, drives, icon,
     device => attempt(() => showPage('peripherals', device)), key => attempt(() => physical(key)))
-  const controller = controls(root, def, machine, state, type, () => viewer?.invalidate())
+  const controller = controls(root, def, computer, state, type, () => viewer?.invalidate(),
+    (action, value) => mechanics.effect(action, value))
   for (const target of root.querySelectorAll<HTMLElement>('[data-icon]')) target.replaceWith(icon(target.dataset.icon!))
   for (const b of root.querySelectorAll('button[title]')) if (!b.textContent?.trim()) b.setAttribute('aria-label', b.getAttribute('title')!)
   function look(next: string) {
     view = next
-    state.open = next === 'inside' || next === 'packed'
+    const opened = next === 'inside' || next === 'packed'
+    if (state.open !== opened && def.case) {
+      // The portable packs shut when the PET would be lifting its hood.
+      const opening = def.case === 'pack' ? !opened : opened
+      mechanics.effect(opening ? 'case-open' : 'case-close')
+    }
+    state.open = opened
     if (next === 'transport' || next === 'media1') unit = next === 'media1' ? 1 : 0
     viewer?.look(next)
     devices.mark(next)
@@ -170,11 +215,12 @@ export function microBench(app: Museum, entry: Exhibit, def: MicroDefinition, ba
     library.closeList()
     const primary = ['editor','debug','debugger'].includes(next) ? 'workbench' : next
     for (const key of ['history','console','peripherals','workbench']) mark(key, primary === key)
+    const visible = next === 'debugger' ? 'debug' : next === 'editor' && basic.active ? 'basic' : next
     for (const pane of root.querySelectorAll<HTMLElement>('[data-page]')) {
-      pane.hidden = pane.dataset.page !== (next === 'debugger' ? 'debug' : next)
+      pane.hidden = pane.dataset.page !== visible
       if (!pane.hidden) pane.scrollTop = 0
     }
-    tools(next)
+    tools(visible === 'basic' ? 'basic' : next)
     execution.show(next)
     get('.debug-run').hidden = next !== 'debugger'
     if (next === 'history') {
@@ -202,15 +248,17 @@ export function microBench(app: Museum, entry: Exhibit, def: MicroDefinition, ba
   }
   function type(byte: number) {
     if (!state.power) return notice('Turn on the power first.')
-    if (!machine.input(byte)) return notice('The keyboard buffer is full.')
-    mechanics.click()
+    if (basic.active) basic.key(byte)
+    else if (!machine.input(byte)) return notice('The keyboard buffer is full.')
+    mechanics.effect('key', byte)
     lastKey = byte
     hold('key-' + byte)
+    if (basic.active) sync()
   }
   function physical(name: string) {
     if (name.startsWith('key-')) {
       let code = Number(name.slice(4))
-      if (ctrl) code = machine.controlled?.(code) ?? (code & 31)
+      if (ctrl) code = computer().controlled?.(code) ?? (code & 31)
       else if (shift && machine.shifted) code = machine.shifted(code)
       else if (shift && code >= 48 && code <= 57) code = ')!@#$%^&*('.charCodeAt(code - 48)
       ctrl = shift = false
@@ -218,7 +266,10 @@ export function microBench(app: Museum, entry: Exhibit, def: MicroDefinition, ba
       return hold(name)
     }
     hold(name)
-    mechanics.click()
+    if (name === 'shift' || name === 'ctrl' || name === 'control') mechanics.effect('key')
+    else if (name === 'reset') mechanics.effect('button')
+    else if (name === 'stop') mechanics.effect('stop')
+    else if (/^(media|play|eject|record|forward|rewind)-/.test(name)) mechanics.unlock()
     if (name === 'shift' || name === 'ctrl' || name === 'control') {
       if (name === 'shift') shift = !shift
       else ctrl = !ctrl
@@ -237,29 +288,30 @@ export function microBench(app: Museum, entry: Exhibit, def: MicroDefinition, ba
     if (name === 'paddle2') return controller.paddle(((state.paddle2 ?? 128) + 32) % 256, true)
     if (name === 'paddle') return controller.paddle((state.paddle + 32) % 256)
     if (name === 'power') {
-      s.pause()
+      pause()
+      mechanics.silence()
       state.power = !state.power
-      if (state.power) s.restart()
+      if (state.power) { if (basic.active) basic.terminal.reset(); else s.restart() }
       else s.status = 'Off'
-      void mechanics.play(state.power ? 'on' : 'off')
+      mechanics.effect(state.power ? 'power-on' : 'power-off')
       return
     }
-    if (name === 'reset') return s.restart()
-    if (name === 'stop') return s.pause()
+    if (name === 'reset') return basic.active ? basic.terminal.reset() : s.restart()
+    if (name === 'stop') return pause()
     const match = /^(media|play|eject|rewind|record|forward)-(0|1)$/.exec(name)
     if (!match || !drives[+match[2]]) return
     unit = +match[2]
     const d = drives[unit]
-    s.pause()
+    pause()
     if (match[1] === 'media' || !d.mounted) return cmd('drive').click()
-    if (match[1] === 'rewind') { d.seek(0); d.transfers++; return notice('Rewound to the first program.') }
+    if (match[1] === 'rewind') { d.seek(0); d.transfers++; mediaGesture(d, 'rewind'); return notice('Rewound to the first program.') }
     if (match[1] === 'eject') {
       if (!d.volume.dirty || confirm('Eject and discard the unsaved changes?')) d.eject()
       return
     }
     if (match[1] === 'record') {
-      const p = library.draft()
-      d.volume.write({ title: p.name, source: p.source, author: p.author ?? '', instructions: p.instructions })
+      const p = basic.active ? basic.draft() : library.draft()
+      d.volume.write({ language: p.language, title: p.name, source: p.source, author: p.author ?? '', instructions: p.instructions })
       return notice('Recorded ' + p.name + '. Rewind to play from the beginning.')
     }
     const catalog = d.volume.catalog()
@@ -268,11 +320,13 @@ export function microBench(app: Museum, entry: Exhibit, def: MicroDefinition, ba
       if (!next) return notice('Last program. Choose Rewind to return to the start.')
       d.seek(next.start)
       d.transfers++
+      mediaGesture(d, 'seek')
       return notice('Next program · ' + next.title)
     }
     const file = catalog.files.find(f => f.start >= (def.cassette ? d.position : 0))
     if (!file) return notice(catalog.error || (catalog.files.length ? 'End of cassette. Choose Rewind.' : 'No programs on this medium.'))
-    const program = machine.programs.find(p => p.source === file.source && p.name === file.title) ??
+    const program = (file.language ? basic.programs : machine.programs)
+      .find(p => p.source === file.source && p.name === file.title) ??
       { ...file, name: file.title, id: '', description: 'From ' + d.volume.name }
     if (library.replace(program, true)) {
       d.seek(Math.min(d.capacity - 1, file.start + file.blocks))
@@ -312,7 +366,12 @@ export function microBench(app: Museum, entry: Exhibit, def: MicroDefinition, ba
   on('media', () => cmd('drive').click())
   on('encode', () => cmd('drive').click())
   function run() {
-    mechanics.click()
+    mechanics.effect('button')
+    if (basic.active) {
+      if (basic.terminal.busy) basic.terminal.stop()
+      else basic.command('RUN')
+      return
+    }
     if (s.status === 'Halted') s.restart()
     if (state.open) look('cabinet')
     s.action(machine.running ? 'stop' : 'run')
@@ -321,7 +380,7 @@ export function microBench(app: Museum, entry: Exhibit, def: MicroDefinition, ba
   on('go', run)
   on('toggleRun', run)
   on('step', () => { mechanics.click(); s.action('step') })
-  on('restart', () => { mechanics.click(); s.restart() })
+  on('restart', () => { mechanics.silence(); mechanics.effect('button'); s.restart() })
   const rate = el<HTMLSelectElement>('rate')
   rate.onchange = () => { s.rate = Number(rate.value) }
   on('enlarge', () => { expanded.append(station); expanded.showModal(); video.focus() })
@@ -330,21 +389,42 @@ export function microBench(app: Museum, entry: Exhibit, def: MicroDefinition, ba
   for (const modal of [guide, expanded]) modal.onclick = e => { if (e.target === modal) modal.close() }
   input.oninput = e => {
     if ((e as InputEvent).isComposing) return
+    if (basic.active) {
+      if (state.power) {
+        const code = input.value.slice(-1).toUpperCase().charCodeAt(0) || 8
+        mechanics.effect('key', code)
+        hold('key-' + code)
+        basic.input(input.value)
+      }
+      return sync()
+    }
     for (const c of input.value.toUpperCase()) if (c.charCodeAt(0) <= 127) type(c.charCodeAt(0))
     input.value = ''
   }
-  input.onkeydown = e => { if (e.key === 'Backspace') { e.preventDefault(); type(8) } }
+  input.onkeydown = e => {
+    if (basic.active && e.key === 'ArrowUp' && !basic.terminal.busy) { e.preventDefault(); type(30) }
+    else if (basic.active && basic.terminal.running && e.key.startsWith('Arrow')) controller.down(e)
+    else if (e.key === 'Backspace' && (!basic.active || basic.terminal.running)) { e.preventDefault(); type(8) }
+  }
   el('keys').onsubmit = e => { e.preventDefault(); type(13); input.focus({ preventScroll: true }) }
   root.onkeydown = e => {
+    if (basic.active && basic.terminal.busy && e.ctrlKey && e.key.toLowerCase() === 'c' &&
+        !(e.target as HTMLElement).closest('textarea')) {
+      e.preventDefault()
+      basic.terminal.stop()
+      sync()
+      return
+    }
     if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented || guide.open) return
     const target = e.target as HTMLElement
     if (target.closest('input, textarea, select, summary, a')) return
     if (target.closest('button') && ['Enter',' '].includes(e.key)) return
-    if (page === 'console' || expanded.open || view === 'keyboard' || (machine.running && page !== 'history')) controller.down(e)
+    if (page === 'console' || expanded.open || view === 'keyboard' || (s.cpu.running && page !== 'history')) controller.down(e)
   }
   root.oncancel = e => { e.preventDefault(); back() }
   let revision: number | undefined, power: boolean | undefined, program: typeof s.program | undefined
   s.onLoad = () => {
+    basic.select(false)
     debug.reset()
     revision = lastKey = undefined
     shift = ctrl = false
@@ -354,8 +434,10 @@ export function microBench(app: Museum, entry: Exhibit, def: MicroDefinition, ba
   function frame(time: number) {
     raf = 0
     if (!root.open) return
-    try { s.advance((time - last) / 1000) }
-    catch (e) { s.pause(); notice((e as Error).message) }
+    try {
+      if (basic.active) basic.terminal.advance((time - last) / 1000)
+      else s.advance((time - last) / 1000)
+    } catch (e) { pause(); notice((e as Error).message) }
     last = time
     sync()
   }
@@ -364,23 +446,30 @@ export function microBench(app: Museum, entry: Exhibit, def: MicroDefinition, ba
   const status = el('status')
   function sync() {
     if (!root.open) return
-    const running = machine.running
-    const label = running ? 'Pause' : s.status === 'Ready' ? 'Run program' : s.status === 'Halted' ? 'Run again' : 'Resume'
+    for (const update of sample) update()
+    basic.update(state.power)
+    const running = state.power && (basic.active ? basic.terminal.running : machine.running)
+    const busy = basic.active ? basic.terminal.busy : running
+    const label = basic.active ? busy ? 'Break' : 'Run BASIC' : running ? 'Pause' : s.status === 'Ready' ? 'Run program' : s.status === 'Halted' ? 'Run again' : 'Resume'
     if (cmd('go').textContent !== label) {
-      for (const key of ['go','toggleRun']) cmd(key).replaceChildren(icon(running ? 'pause' : 'play'), label)
+      for (const key of ['go','toggleRun']) cmd(key).replaceChildren(icon(busy ? 'pause' : 'play'), label)
     }
     cmd('go').disabled = cmd('toggleRun').disabled = !state.power
     cmd('step').disabled = running || !state.power
     mark('power', state.power)
-    execution.update(page, running, s.status === 'Halted' ? 'Finished' : s.status)
+    const statusText = !state.power ? 'Off' : basic.active ?
+      (basic.terminal.waiting ? 'Input' : running ? 'Running' : basic.terminal.engine.state === 'stopped' ? 'Break' : 'Ready') :
+      s.status === 'Halted' ? 'Finished' : s.status
+    execution.update(page, running, statusText)
     if (page === 'peripherals') devices.refresh(!!viewer)
     if (page === 'debug' || page === 'debugger') {
       status.textContent = s.status + ' · ' + s.address(machine.pc)
       status.classList.toggle('running', running)
       debug.render()
     }
-    if (program !== s.program) {
-      program = s.program
+    const selected = basic.active ? basic.terminal.current : s.program
+    if (program !== selected) {
+      program = selected
       programArt(el('glyph'), entry.name.split(' ').at(-1)!, program)
       el('title').textContent = program.name
       el('instructions').textContent = program.brief ?? program.instructions
@@ -392,14 +481,15 @@ export function microBench(app: Museum, entry: Exhibit, def: MicroDefinition, ba
         return b
       }))
     }
-    choices.hidden = !running || !s.program.keys
+    choices.hidden = !running || !selected.keys
     if (state.running !== running) { state.running = running; viewer?.invalidate() }
-    if (!running || revision === undefined || revision !== machine.revision || power !== state.power) {
-      revision = machine.revision
+    const screen = computer()
+    if (!running || revision === undefined || revision !== screen.revision || power !== state.power) {
+      revision = screen.revision
       power = state.power
-      if (power) machine.draw(g)
+      if (power) screen.draw(g)
       else { g.fillStyle = '#101619'; g.fillRect(0, 0, video.width, video.height) }
-      const content = power ? machine.text() : 'Power off'
+      const content = power ? screen.text() : 'Power off'
       if (transcript.textContent !== content) {
         transcript.textContent = content
         video.setAttribute('aria-label', content || 'Computer display')
@@ -423,6 +513,7 @@ export function microBench(app: Museum, entry: Exhibit, def: MicroDefinition, ba
   document.getElementById('drive-dialog')!.addEventListener('close', sync)
   function open(tool?: MachineTool, link?: string) {
     if (!root.open) root.showModal()
+    mechanics.select(entry.id)
     audio()
     if (!viewer && !canvas.hidden) {
       try {
@@ -439,11 +530,14 @@ export function microBench(app: Museum, entry: Exhibit, def: MicroDefinition, ba
     }
     showPage(link === 'history' ? 'history' : tool === 'tapes' ? 'peripherals' : 'console')
     if (tool === 'programs') library.open()
-    if (link && link !== 'history') attempt(() => library.visit(link))
+    if (link === 'basic') basic.select(true)
+    else if (link && link !== 'history') attempt(() => library.visit(link))
   }
   function close() {
     if (!root.open) return
-    s.pause()
+    pause()
+    mechanics.silence()
+    basic.update(false)
     controller.reset()
     cancelAnimationFrame(raf)
     raf = last = 0

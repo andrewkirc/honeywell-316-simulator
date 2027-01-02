@@ -35,6 +35,27 @@ To open the gallery by default, run `npm run build:gallery` and open or copy `di
 
 To [contribute a computer](CONTRIBUTING.md), run `npm run new:machine -- my-computer` for a display exhibit. Add `--console` after the ID to start with a working four-bit example and tests. The gallery discovers the folder at build time. Posters, 3D models and illustrated program covers can come later.
 
+## Write a BASIC program
+
+Choose **Try it → BASIC** on the [PET 2001](https://andrewkirc.github.io/honeywell-316-simulator/#pet-2001/basic), [Apple II](https://andrewkirc.github.io/honeywell-316-simulator/#apple-ii/basic), [Osborne 1](https://andrewkirc.github.io/honeywell-316-simulator/#osborne-1/basic) or [Commodore 64](https://andrewkirc.github.io/honeywell-316-simulator/#c64/basic). Type `PRINT 6*7` and press Return. The computer should print 42. Try a numbered program next. Enter these lines one at a time or paste the whole listing into **Edit**.
+
+~~~basic
+10 INPUT "YOUR NAME";N$
+20 FOR I=1 TO 3
+30 PRINT "HELLO ";N$
+40 NEXT I
+~~~
+
+Choose **Run BASIC** and enter your name. Type `LIST` to read the program or `30 PRINT I;N$` to change a line. Enter a line number alone to remove it. **Break** interrupts a loop and `CONT` resumes it. The assembly and BASIC workspaces keep their own RAM and drafts. Choose **Workbench → Memory** to inspect the active screen RAM. **Debugger** returns to assembly.
+
+[![Drawing Ice giant in Museum BASIC on the Apple II](docs/basic.png)](https://andrewkirc.github.io/honeywell-316-simulator/#apple-ii/program=basic-ice-giant)
+
+- Pick one of twelve **BASIC examples** or search for BASIC in **Browse programs**. Try [Moon moth](https://andrewkirc.github.io/honeywell-316-simulator/#pet-2001/program=basic-moon-moth), [Ice giant](https://andrewkirc.github.io/honeywell-316-simulator/#apple-ii/program=basic-ice-giant), [Terminal bloom](https://andrewkirc.github.io/honeywell-316-simulator/#osborne-1/program=basic-terminal-bloom) or [Neon twist](https://andrewkirc.github.io/honeywell-316-simulator/#c64/program=basic-neon-twist).
+- Save to the browser library, download a plain-text **.bas** file, or share a link. Shared code opens for review. Use **Open .bas** in the BASIC editor to bring back an exported file.
+- Use `SAVE "DEMO"`, `DIR` and `LOAD "DEMO"` at the prompt. SAVE appends a copy on the selected medium. LOAD reads the newest matching copy. On the Osborne try `SAVE "B:DEMO"` to use the work disk. Save the image to keep your media after closing the page.
+
+[Museum BASIC](docs/BASIC-LANGUAGE.md) is an original interpreter with a common language and [machine-specific display, keyboard, memory and audio support](docs/BASIC-HARDWARE.md). It runs in the browser alongside the emulated CPUs. BASIC variables and program text live outside simulated RAM. Original ROMs, binary tokenized listings and some vendor-specific commands are unavailable.
+
 ## Personal computers and the Osborne portable
 
 [![PET 2001 running Moonlit lagoon](docs/pet-2001.png)](https://andrewkirc.github.io/honeywell-316-simulator/#pet-2001/history)
@@ -46,9 +67,9 @@ To [contribute a computer](CONTRIBUTING.md), run `npm run new:machine -- my-comp
 - **[Commodore 64](docs/c64.png)** shows moving sprites on a 1702. Use the joystick buttons, arrow keys and Space. In Seaside post, tap Control, 3, then A on the model to print a red letter.
 - **PET 2001** uses character graphics. **Lift hood** reveals a reconstruction of the board. Open **Peripherals → Cassette recorder** to record a draft, rewind or load the next program.
 
-The [6502 family](docs/6502.md) and [Z80](docs/Z80.md) execute machine instructions. Each exhibit implements selected hardware and services for its listings. Timing, sound and controller behavior are approximations. There are no bundled firmware dumps, BASIC interpreters, commercial applications or bootable operating systems.
+The [6502 family](docs/6502.md) and [Z80](docs/Z80.md) execute machine instructions. Each exhibit implements selected hardware and services for its listings. Timing, sound and controller behavior are approximations. There are no bundled firmware dumps, commercial applications or bootable operating systems.
 
-Choose **Peripherals** and a drive to inspect its blocks, mount a copy of a program, create a blank medium or append the editor listing. **Save image** exports a machine-specific `.mcm` file. Reopen it with **Open image**. Imported media start write protected. The first drive contains all eight listings. See [storage and reconstruction notes](docs/MODELS.md#personal-computers) for the format and hardware references.
+Choose **Peripherals** and a drive to inspect its blocks, mount a copy of a program, create a blank medium or append the editor listing. **Save image** exports a machine-specific `.mcm` file. Reopen it with **Open image**. Imported media start write protected. The first drive contains eight assembly and three BASIC listings. See [storage and reconstruction notes](docs/MODELS.md#personal-computers) for the format and hardware references.
 
 ## Operate the IMSAI 8080 and ADM-3A
 
@@ -203,7 +224,9 @@ The reader and punch share one simulated path. Software threads the strip and ad
 
 ## Mechanical sounds
 
-The sound button controls the entire mechanism. Printer strikes, keys, spacing, carriage return, platen, bell and motor use modern recordings of a working ASR-33 by [Hugh Pyle](https://github.com/hughpyle/ASR33/tree/master/sounds). The punch layers a spacing cycle and a key strike. The reader uses a [Lorenz Lo 133 reading punched tape](https://www.soundsofchanges.eu/sound/konrad-gutkowski-63/) recorded by Konrad Gutkowski for Sounds of Changes. Panel buttons also use the ASR key samples. All clips play locally. The simulator works silently when Web Audio is unavailable.
+The [audio guide](docs/AUDIO.md) describes the eight hardware profiles. Try toggling a switch on each front panel, typing on a PET and an Osborne, lifting the PET hood, or seeking a sector on the Apple II. These are synthesized reconstructions. Program sound includes the C64’s three SID voice channels, Apple speaker, Osborne alarm and an optional amplifier on the PET.
+
+The sound button controls the entire mechanism. Printer strikes, keys, spacing, carriage return, platen, bell and motor use modern recordings of a working ASR-33 by [Hugh Pyle](https://github.com/hughpyle/ASR33/tree/master/sounds). The punch layers a spacing cycle and a key strike. The reader uses a [Lorenz Lo 133 reading punched tape](https://www.soundsofchanges.eu/sound/konrad-gutkowski-63/) recorded by Konrad Gutkowski for Sounds of Changes. Those recordings follow the Teletype across exhibits. The ADM-3A keyboard and buzzer have separate effects. All clips play locally. The simulator works silently when Web Audio is unavailable.
 
 On iPhone, leave the speaker button on, turn up **media volume** and tap **Workbench → Debugger → Step** to hear a key click. Safari on iOS 17 and later supports [media playback in Silent Mode](https://bugs.webkit.org/show_bug.cgi?id=237322#c6). This can pause music from other apps. Muting the simulator or leaving the page releases the playback request. If a call interrupts the sound, tap a control to resume it. Older versions of Safari may require turning Silent Mode off.
 
@@ -247,6 +270,8 @@ For a working integration, see [src/scene.ts](src/scene.ts), [src/machine.ts](sr
 | PDP-8/E and Altair | [Machine interface](src/computer.ts), [sessions](src/session.ts) and [3D view](src/workbench-view.ts) | Test CPU instructions, panel entry, assembly, games, transfer interruption, sharing, fallback display and mobile layouts |
 | Removable drives | [Controllers and image format](src/storage.ts), [operator controls](src/drive-ui.ts) | Test CPU reads and writes, protection, damaged images, rewind, seek, offline downloads and remounting |
 | Personal and portable | [Video and controller API](src/micro.ts), [storage](src/micro-drive.ts), [3D viewer](src/micro-view.ts) | Run editable programs and verify keyboard entry, native video, protected drive images, input and debugging |
+| BASIC | [Command line](src/basic/console.ts), [interpreter](src/basic/engine.ts), [hardware](docs/BASIC-HARDWARE.md) | Verify all twelve examples, breaks, native screen memory, file import, sharing and media |
+| Sound | [Mechanisms](src/acoustics.ts) and [speaker models](src/acoustics-tone.ts) | Render the audio graph, check distinct signals, silent idle, transfer events and mute |
 | Collection | [Search](src/collection.ts) and [gallery](src/gallery.ts) | Verify sort, filters, search, keyboard, resume and phone widths in both layouts |
 | Delivery | Single HTML and twenty GLBs | Launch from disk without network requests, exercise the UI and validate the models |
 

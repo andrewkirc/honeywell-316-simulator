@@ -331,6 +331,9 @@ const sid = `; SID workbench / one-shot test pulses on voice 1
   STA $D418
   LDA #8
   STA $D403
+  LDA #$12
+  STA $D405
+  LDA #$B8
   STA $D406
   LDA #14
   STA $FC

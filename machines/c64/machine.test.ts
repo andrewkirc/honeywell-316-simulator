@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { C64 } from './index'
 import { width } from './video'
+import type { SIDGate } from '../../src/acoustics'
 
 function program(id: string) {
   const m = new C64()
@@ -203,13 +204,37 @@ test('C64 · Mirror loom changes ink and paints four reflections from one key', 
 test('C64 · SID test pulses follow waveform, frequency and master mute', () => {
   const m = program('sid')
   const pulses: [number, string | undefined][] = []
-  m.tone = (f, _, wave) => pulses.push([f, wave])
+  const gates: SIDGate[] = []
+  m.tone = (f, _, wave, gate) => {
+    pulses.push([f, wave])
+    if (gate) gates.push(gate)
+  }
   for (const key of '123+') type(m, key, 4000)
+  assert.deepEqual(gates[2], { voice: 0, attackDecay: 0x12, sustainRelease: 0xb8, volume: 15, pulseWidth: 2048, noise: false })
   assert.deepEqual(pulses.map(p => p[1]), ['triangle', 'sawtooth', 'square', 'square'])
   assert.ok(pulses[3][0] > pulses[2][0])
   m.deposit(0xd418, 0)
   type(m, '1')
   assert.equal(pulses.length, 4)
+})
+
+test('C64 · independent noise gate and pulse width come from the selected SID voice', () => {
+  const m = new C64()
+  const gates: SIDGate[] = []
+  m.tone = (_, __, ___, gate) => { if (gate) gates.push(gate) }
+  m.deposit(0xd418, 0xf5)
+  for (const voice of [0, 1, 2]) {
+    const data = 0xd400 + 7 * voice
+    m.deposit(data + 1, 4)
+    m.deposit(data + 2, 255)
+    m.deposit(data + 3, 0xf4)
+    m.deposit(data + 5, 0x18)
+    m.deposit(data + 6, 0x96)
+    m.deposit(data + 4, voice === 1 ? 0x81 : 0x41)
+    assert.deepEqual(gates[voice], {
+      voice, attackDecay: 0x18, sustainRelease: 0x96, volume: 5, pulseWidth: 0x4ff, noise: voice === 1,
+    })
+  }
 })
 
 test('C64 · Seaside post types, edits, advances lines, clears and idles without repainting', () => {

@@ -81,6 +81,12 @@ See [the PET](machines/pet-2001) for a compact example. Its processor writes to 
 4. The [storage bridge](src/micro-drive.ts) shares 256-byte blocks between the program and controls. Include a read example and document any host shortcuts. Use cassette, floppy, magazine or listing as the program medium. Test the library, image round trip, malformed source, power and keyboard with the [microcomputer smoke suite](tests/micro-smoke.mjs).
 5. Run `npm run posters -- your-id` for the poster and peripheral thumbnails. Include an entry in [the export list](scripts/export.mjs) for a downloadable GLB. Check its textures, physical scale and opening program.
 
+### BASIC and sound
+
+For native video machines, supply a `basicDisplay()` adapter implementing [BasicDisplay](src/basic/io.ts). The adapter owns cursor position, screen control codes and access to the relevant memory map. The host keeps BASIC and assembly memory independent. Match the established [hardware tests](tests/basic-hardware.test.ts). Add examples in the machine's `programs/basic.ts`, use `language: 'basic'` and register them in [examples.ts](src/basic/examples.ts). Check the numbered source with [the interpreter](src/basic/engine.ts) and a real display adapter. The library, links and MC01 media keep the language tag.
+
+Select a hardware profile in [acoustics.ts](src/acoustics.ts) using dimensions and mechanism references. See [AUDIO.md](docs/AUDIO.md) for the event routing. Keep sounds tied to real control actions and transfers, and test mute, idle, switching and no-WebGL operation.
+
 ### Serial terminals
 
 [The IMSAI](machines/imsai-8080) demonstrates a screen-first installation. Its 8080 shares instruction decoding with the Altair, while the machine owns its serial ports and panel. Pass raw bytes to `output` and receive keystrokes via `input`. The [session](src/session.ts) routes output to the selected peripheral. Keep control codes and row and column bytes intact. In [builtins.ts](src/builtins.ts), supply the monitor cable path and set `primary` for the two-device desk with CRT initially selected. Test the screen with and without WebGL using [the CRT suite](tests/crt-smoke.mjs).

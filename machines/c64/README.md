@@ -1,12 +1,16 @@
 # Commodore 64
 
+Open [Museum BASIC](https://andrewkirc.github.io/honeywell-316-simulator/#c64/basic) in **Try it**, or choose [Neon twist](https://andrewkirc.github.io/honeywell-316-simulator/#c64/program=basic-neon-twist) and press **Run BASIC**. Try `POKE 53280,2:POKE 53281,0` for a red border and black screen. Sprite stamp draws three copies from the same pattern in RAM.
+
+Three [BASIC listings](programs/basic.ts) accompany the eight assembly programs. The [language guide](../../docs/BASIC-LANGUAGE.md) and [hardware notes](../../docs/BASIC-HARDWARE.md) describe the interpreter, supported commands and differences from historical software.
+
 This exhibit pairs Commodore’s 1982 computer with a 1702 color monitor, a 1541 drive and a digital joystick in port 2. The arrangement represents a home setup around 1984. See [the reconstruction notes](MODEL.md) and the [History sources](machine.json).
 
 ## Take the first trip
 
 Choose **Try it → Run program** to set **Harbor lights** in motion. The striped sailboat is one expanded multicolor sprite. Press **Fire** to signal the lighthouse, then **Q** to drop anchor. In **Workbench → Memory**, inspect hexadecimal addresses `D000` and `D010`. The first holds eight bits of horizontal position. Bit 0 of the second carries the ninth bit as the boat passes column 255. The backdrop remains in the same 1,000 screen cells.
 
-Every activity is an [editable assembly listing](programs/index.ts). The [harbor artwork](programs/harbor.ts) is included as data in its listing. Moving the boat, scanning keys, checking the maze and requesting sounds are all jobs for the emulated processor.
+The eight machine-code activities are [editable assembly listings](programs/index.ts). The [harbor artwork](programs/harbor.ts) is included as data in its listing. Moving the boat, scanning keys, checking the maze and requesting sounds are all jobs for the emulated processor.
 
 | Program | Try this |
 | --- | --- |
@@ -23,7 +27,7 @@ Try the color legends on the fronts of the number keys in Seaside post. Tap **Ct
 
 ## Write a program
 
-Enter this in **Workbench → Editor**. **Assemble & load** prepares a stopped computer, so you can step through it in the debugger. The first screen cell turns yellow and shows a heart. An ordinary C64 would handle `BRK` as an interrupt. The museum uses it to stop the exercise.
+Enter this in **Workbench → Assembly**. **Assemble & load** prepares a stopped computer, so you can step through it in the debugger. The first screen cell turns yellow and shows a heart. An ordinary C64 would handle `BRK` as an interrupt. The museum uses it to stop the exercise.
 
 ~~~asm
 .org $0801
@@ -55,8 +59,8 @@ The museum adds a small transfer window in the expansion I/O area. Put the zero-
 
 The [display](video.ts) uses original glyphs, a selected set of graphics keys and an approximate monitor palette. It renders complete frames without cycle-accurate raster effects, sprite collision interrupts, fine scrolling, video bus contention or PAL/NTSC timing. The raster counter advances at teaching speed. The SID approximation uses browser oscillators, with no noise generator, filter, variable pulse width or full envelope simulation. The keyboard queue and matrix simplify timing and simultaneous key presses.
 
-No BASIC, KERNAL, character-generator or disk ROM is bundled. The two host services stand in for common keyboard and screen calls. There is no full ROM banking, interrupt system, 1541 firmware, serial protocol or commercial disk compatibility. The exhibit runs the included exercises and compatible user-written assembly at the selected instruction rate.
+No Commodore BASIC, KERNAL, character-generator or disk ROM is bundled. The two host services stand in for common keyboard and screen calls. There is no full ROM banking, interrupt system, 1541 firmware, serial protocol or commercial disk compatibility. The exhibit runs the included exercises and compatible user-written assembly at the selected instruction rate.
 
 Technical references include Commodore’s [graphics chapter](https://www.commodore.ca/wp-content/uploads/2018/11/c64-programmers_reference_guide-03-programming_graphics.pdf), [memory management and callable routines](https://www.commodore.ca/manuals/c64_programmers_reference/c64-programmers_reference_guide-05-basic_to_machine_language.pdf#page=52), [joystick programming](https://www.commodore.ca/wp-content/uploads/2018/11/c64-programmers_reference_guide-06-input_output_guide.pdf#page=9), [SID register definitions](https://www.commodore.ca/wp-content/uploads/2018/11/c64-programmers_reference_guide-07-appendices.pdf#page=90) and [1541 user’s manual](https://www.commodore.ca/wp-content/uploads/2018/11/commodore_vic_1541_floppy_drive_users_manual.pdf).
 
-Run `node --import tsx --test machines/c64/machine.test.ts` from the project root to check all eight activities, joystick and keyboard input, bank switching, sprite priority, SID triggers and disk transfers.
+Run `node --import tsx --test machines/c64/machine.test.ts` from the project root to check all eight assembly activities, joystick and keyboard input, bank switching, sprite priority, SID triggers and disk transfers.

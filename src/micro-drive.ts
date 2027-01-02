@@ -1,4 +1,5 @@
 import { Volume, type RemovableDrive } from './storage'
+import { basicExamples } from './basic/examples'
 import type { Micro } from './micro'
 import type { MicroDefinition } from './micros'
 
@@ -79,8 +80,8 @@ export function mediaFor(id: string, spec: MicroDefinition, machine: Micro) {
   const drives = spec.equipment.filter(d => d.view === 'transport' || d.view === 'media1')
     .map(d => new MicroDrive(id, spec, d.title, machine))
   const first = drives[0].volume
-  for (const p of machine.programs) {
-    first.write({ title: p.name, source: p.source, author: p.author ?? '3D Museum of Computing', instructions: p.instructions },
+  for (const p of [...machine.programs, ...basicExamples(id)]) {
+    first.write({ language: p.language, title: p.name, source: p.source, author: p.author ?? '3D Museum of Computing', instructions: p.instructions },
       p === machine.programs[0])
   }
   first.name = 'Museum programs'

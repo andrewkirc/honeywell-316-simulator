@@ -20,7 +20,7 @@ export class Machine {
   readonly tape = new TapeDeck(printerTest())
   ttyMode: TtyMode = 'line'
   timedTeletype = false
-  onImpression?: (frame: number) => void
+  onImpression?: (frame: number, punched: boolean) => void
   power = true
   running = false
   readonly breakpoints = new Set<number>()
@@ -55,8 +55,9 @@ export class Machine {
       } else this.paper.enqueueFrame(frame)
     }
     this.paper.onStrike = (frame) => {
+      const before = this.tape.position
       this.tape.capture(frame)
-      this.onImpression?.(frame)
+      this.onImpression?.(frame, this.tape.position > before)
     }
     this.load('chase')
   }

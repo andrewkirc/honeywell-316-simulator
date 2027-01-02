@@ -33,11 +33,13 @@ export class AppleVideo {
   mixed = false
   hires = false
   flash = false
+  caret = -1
   revision = 0
 
   constructor(readonly memory: Uint8Array) {}
 
   reset() {
+    this.caret = -1
     this.graphic = this.mixed = this.hires = this.flash = false
     this.page = 1
     this.revision++
@@ -90,7 +92,7 @@ export class AppleVideo {
           c.fillRect(x * 14, y * 16 + 8, 14, 8)
           continue
         }
-        const inverse = byte < 64 || (byte < 128 && this.flash)
+        const inverse = (byte < 64 || (byte < 128 && this.flash)) !== (this.caret === y * 40 + x)
         if (inverse) {
           c.fillStyle = textInk
           c.fillRect(x * 14, y * 16, 14, 16)

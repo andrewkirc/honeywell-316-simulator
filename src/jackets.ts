@@ -1,3 +1,5 @@
+import { basicJackets } from './basic-jackets'
+
 // Spot-colour illustrations for the paper library sleeves. All paths and
 // colours are local constants. Titles and author names stay in text nodes.
 const ring = (x: number, y: number, radius: number) =>
@@ -433,6 +435,7 @@ const signal = `<circle cx="107" cy="51" r="31" fill="#ff7663"/>
   <path d="M107 88v29" stroke="#fff0be" stroke-width="4"/>`
 
 const editions = new Map([
+  ...basicJackets,
   ['apple-ii/game', ['#244734', '#ffdc8a', orchard]],
   ['apple-ii/train', ['#1b4254', '#ffd570', train]],
   ['apple-ii/ledger', ['#883e2c', '#ffdea1', fruit + `<g transform="translate(139 85) rotate(12)">

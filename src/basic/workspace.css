@@ -1,0 +1,63 @@
+/* The BASIC prompt and native program launcher use the same display and keyboard. */
+.micro .language-mode {
+  display:flex; flex:none; gap:2px; padding:3px; background:#eae6dd; border-radius:8px;
+}
+.micro .language-mode button {
+  font-size:13px; min-height:30px; border-radius:6px; padding:0 12px; color:#615f59
+}
+.micro .language-mode [aria-pressed=true] {
+  color:var(--accent); background:#fffefa; font-weight:700; box-shadow:0 1px 3px #392e2126;
+}
+.micro .work-tools { grid-template-columns:repeat(4,minmax(0,1fr)) }
+.micro .work-tools button { padding:0 3px }
+.micro:not(.basic-mode) :is(.basic-strip,.basic-tips,[data-cmd=basic-list],[data-cmd=basic-edit]),
+.micro.basic-mode .try-program, .micro.basic-mode .try-run [data-cmd=restart],
+.micro.basic-mode [data-page=debug] :is([data-el=registers],[data-cmd=setpc],[data-cmd=follow]) { display:none }
+.micro .basic-strip { padding:16px 0 4px }
+.micro .basic-strip strong { font: 750 21px/1.16 var(--mono); letter-spacing:-.06em; color:var(--accent); overflow-wrap:anywhere }
+.micro .basic-strip .wb-row { gap:12px }
+.micro .basic-strip .wb-row select { flex:none; max-width:49% }
+.micro.basic-mode .micro-glass canvas { border-radius:2px }
+.micro.basic-mode .micro-glass::after { border-radius:2px; box-shadow:inset 0 0 6px #04081440 }
+.micro.basic-mode .micro-station { display:flex; flex-direction:column }
+.micro.basic-mode .micro-station form { order:1 }
+.micro.basic-mode .micro-controls { order:2 }
+.micro.basic-mode .micro-transcript { order:3 }
+.micro .basic-editor .wb-row .plain { padding-inline:4px }
+.micro .basic-editor .wb-row .plain + .plain { margin-left:4px }
+@media(max-width:395px) {
+  .micro .basic-strip strong { font-size:17px }
+  .micro .basic-strip .wb-row select { font-size:12px }
+}
+.micro .basic-strip select { width:auto; flex:0 1 auto; max-width:68%; font-size:13px; padding:7px 9px }
+.micro .basic-strip p { margin-top:10px }
+.micro.basic-mode .try-run .try-controls button.outline { min-width:20%; padding-inline:12px }
+.micro.basic-mode .try-run .try-controls button.primary { min-width:0 }
+.micro.basic-mode [data-el=key] { font-family:var(--mono); color:#262522; font-size:16px }
+.micro .basic-editor { display:flex; flex-direction:column; gap:10px }
+.micro .basic-editor > * { flex:none }
+.micro .basic-editor .wb-kicker { margin-right:auto; color:var(--accent) }
+.micro .basic-editor .plain { font-size:13px; min-height:34px }
+.micro .basic-editor [data-el=basic-source] {
+  font:500 14px/1.55 var(--mono); flex:1; min-height:215px; resize:vertical; tab-size:4;
+  color:#201e1a; background:#fffefa; padding:13px; border-left:3px solid var(--accent);
+}
+.micro [data-el=basic-error] { margin:0; color:var(--red); font:500 13px/1.5 var(--mono) }
+.micro [data-el=basic-error]:empty { display:none }
+.basic-tips { color:var(--sub); font-size:13px }
+.basic-tips summary { cursor:pointer; padding:5px 0 }
+.basic-tips pre { border-left:3px solid var(--accent); padding:10px 12px; background:var(--tint); color:var(--ink); line-height:1.45 }
+@media(max-width:800px) {
+  .micro .basic-editor [data-el=basic-source] { flex:none; height:38dvh; font-size:16px }
+}
+@media(max-width:395px) {
+  .micro .language-mode button { font-size:12px; padding-inline:8px }
+  .micro .work-tools button { font-size:12px }
+  .micro .basic-editor .wb-kicker { font-size:10px; letter-spacing:.02em }
+  .micro .try-page .program-browse { padding:0 3px; gap:4px }
+  .micro.basic-mode .try-run .try-controls button { font-size:13px; padding-inline:7px }
+}
+@media(max-width:345px) {
+  .micro .try-page .program-browse svg { display:none }
+  .micro .work-tools button { font-size:11px }
+}

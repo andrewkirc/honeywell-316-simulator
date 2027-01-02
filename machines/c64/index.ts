@@ -1,5 +1,6 @@
 import { MOS6502, assemble, disassemble } from '../../src/mos6502'
 import type { Micro } from '../../src/micro'
+import { CommodoreDisplay } from '../../src/basic/display'
 import type { Assembly } from '../../src/computer'
 import { height, width, Video, transcript, screenStart, glyphs } from './video'
 import { programs } from './programs'
@@ -66,6 +67,7 @@ export class C64 implements Micro {
     const m = this.memory
     m.fill(0)
     this.video.underIO.fill(0)
+    this.video.caret = -1
     m[0] = 0x2f
     m[1] = 0x37
     m[0x286] = 14
@@ -213,14 +215,17 @@ export class C64 implements Micro {
   }
   private gate(address: number, control: number) {
     const voice = (address - 0xd404) / 7
-    if (!this.tone || this.ticks - this.lastGate[voice] < 1800 || !(control & 0x70) || (control & 8)) return
+    if (!this.tone || this.ticks - this.lastGate[voice] < 1800 || !(control & 0xf0) || (control & 8)) return
     const m = this.memory
     if (!(m[0xd418] & 15)) return
     const hz = (m[address - 4] + m[address - 3] * 256) * 1022727 / 16777216
     if (hz < 20) return
     this.lastGate[voice] = this.ticks
     const wave = control & 64 ? 'square' : control & 32 ? 'sawtooth' : 'triangle'
-    this.tone(hz, 0.05 + (m[address + 2] & 15) * 0.025, wave)
+    this.tone(hz, 0.05 + (m[address + 2] & 15) * 0.025, wave, {
+      voice, attackDecay: m[address + 1], sustainRelease: m[address + 2], volume: m[0xd418] & 15,
+      pulseWidth: (m[address - 2] | (m[address - 1] << 8)) & 4095, noise: !!(control & 128),
+    })
   }
 
   private print(code: number) {
@@ -276,6 +281,30 @@ export class C64 implements Micro {
     }
     if (cpu.pc === chrOut && this.memory[chrOut] === 0x60 && (this.port() & 2)) this.print(cpu.a)
     cpu.step()
+  }
+  basicDisplay() {
+    // BASIC drives the bus between 6510 sessions. Advance the existing
+    // raster and SID gates on the 100k instruction/s teaching clock.
+    const clock = () => { this.ticks = Math.floor(performance.now() * 100) }
+    return new CommodoreDisplay(this, {
+      read: at => { clock(); return this.read(at) },
+      write: (at, byte) => {
+        if (at === 0xdf00 && byte === 2) throw Error('USE SAVE')
+        clock()
+        this.write(at, byte)
+      },
+      output: byte => this.print(byte),
+      cursor: n => n === undefined ? this.cursor : (this.cursor = n),
+      overlay: n => { if (this.video.caret !== n) { this.video.caret = n; this.revision++ } },
+      keycode: byte => { clock(); return this.input(byte) ? this.queue.shift() ?? 0 : 0 },
+      count: 198, buffer: 631,
+      scanAt: [197, 203],
+      scan: code => {
+        const base = code === 145 || code === 157 || code >= 193 && code <= 218 ? code - 128 : code
+        const index = columns.flat().indexOf(base)
+        return index < 0 ? [64, 64] : [index, index]
+      },
+    })
   }
   text() { return transcript(this.memory) }
   draw(ctx: CanvasRenderingContext2D) { this.video.draw(ctx, this.memory) }
